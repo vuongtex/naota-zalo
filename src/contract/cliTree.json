@@ -1,0 +1,3657 @@
+[
+  {
+    "path": "account",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "account export",
+    "aliases": [],
+    "args": [
+      {
+        "name": "ownerId",
+        "required": false,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-o, --output <path>",
+        "default": "./zalo-creds.json",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "account info",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "account list",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "account login",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--qr-url",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-n, --name <label>",
+        "default": "",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-p, --proxy <url>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "account remove",
+    "aliases": [],
+    "args": [
+      {
+        "name": "ownerId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "account switch",
+    "aliases": [],
+    "args": [
+      {
+        "name": "ownerId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "auto-reply",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "auto-reply create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "content",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--enable",
+        "default": true,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--end <ms>",
+        "default": 0,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--no-enable",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--scope <n>",
+        "default": 0,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--start <ms>",
+        "default": 0,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--uids <ids...>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "auto-reply delete",
+    "aliases": [],
+    "args": [
+      {
+        "name": "id",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "auto-reply list",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "auto-reply update",
+    "aliases": [],
+    "args": [
+      {
+        "name": "id",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "content",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--enable",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--end <ms>",
+        "default": 0,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--no-enable",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--scope <n>",
+        "default": 0,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--start <ms>",
+        "default": 0,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--uids <ids...>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "catalog",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "catalog add-product",
+    "aliases": [],
+    "args": [
+      {
+        "name": "catalogId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "name",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "price",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "description",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--photos <urls...>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "catalog create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "name",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "catalog delete",
+    "aliases": [],
+    "args": [
+      {
+        "name": "catalogId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "catalog delete-product",
+    "aliases": [],
+    "args": [
+      {
+        "name": "catalogId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "productIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "catalog list",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "-l, --limit <n>",
+        "default": 20,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-p, --page <n>",
+        "default": 0,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "catalog products",
+    "aliases": [],
+    "args": [
+      {
+        "name": "catalogId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-l, --limit <n>",
+        "default": 100,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-p, --page <n>",
+        "default": 0,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "catalog rename",
+    "aliases": [],
+    "args": [
+      {
+        "name": "catalogId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "name",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "catalog update-product",
+    "aliases": [],
+    "args": [
+      {
+        "name": "catalogId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "productId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "name",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "price",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "description",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--photos <urls...>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "catalog upload-photo",
+    "aliases": [],
+    "args": [
+      {
+        "name": "filePath",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "conv",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "conv archived",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "conv auto-delete",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "ttl",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "conv auto-delete-status",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "conv delete",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "conv hidden",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "conv hidden-pin",
+    "aliases": [],
+    "args": [
+      {
+        "name": "pin",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "conv hidden-pin-reset",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "conv hide",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "conv mute",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-d, --duration <secs>",
+        "default": "-1",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "conv pinned",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "conv read",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "conv recent",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--friends-only",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--groups-only",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-n, --limit <n>",
+        "default": "20",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "conv unhide",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "conv unmute",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "conv unread",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "friend",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "friend accept",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend add",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-m, --msg <text>",
+        "default": "",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "friend alias",
+    "aliases": [],
+    "args": [
+      {
+        "name": "friendId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "alias",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend alias-list",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "-c, --count <n>",
+        "default": 100,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-p, --page <n>",
+        "default": 1,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "friend alias-remove",
+    "aliases": [],
+    "args": [
+      {
+        "name": "friendId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend block",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend close",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "friend find",
+    "aliases": [],
+    "args": [
+      {
+        "name": "query",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend find-phones",
+    "aliases": [],
+    "args": [
+      {
+        "name": "phones",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend find-username",
+    "aliases": [],
+    "args": [
+      {
+        "name": "username",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend info",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend last-online",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend list",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "friend online",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "friend recommendations",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "friend reject",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend remove",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend request-status",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend search",
+    "aliases": [],
+    "args": [
+      {
+        "name": "name",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend sent-requests",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "friend unblock",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "friend undo-request",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "group add-admin",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group add-member",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group approve",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group avatar",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "imagePath",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group block-member",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group blocked",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-c, --count <n>",
+        "default": 50,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-p, --page <n>",
+        "default": 1,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "group create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "name",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "memberIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group delete-invite",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": [
+      {
+        "flags": "--block",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "group disable-link",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group disperse",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group enable-link",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group history",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-n, --count <n>",
+        "default": "20",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "group info",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group invite-boxes",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "group invite-to",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "groupIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group join",
+    "aliases": [],
+    "args": [
+      {
+        "name": "link",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group join-invite",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group leave",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group link-info",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group list",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "-q, --query <text>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "group members",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group members-info",
+    "aliases": [],
+    "args": [
+      {
+        "name": "userIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group note-create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "title",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--pin",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "group note-edit",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "noteId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "title",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--keep-pin",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--pin",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--unpin",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "group note-list",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--max-pages <n>",
+        "default": 10,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-c, --count <n>",
+        "default": 20,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <type>",
+        "default": "all",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "group pending",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group reject-member",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group remove-admin",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group remove-member",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group rename",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "name",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group settings",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--block-name",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--join-appr",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--lock-msg",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--lock-poll",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--lock-post",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--lock-view-member",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--msg-history",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--no-block-name",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--no-join-appr",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--no-lock-msg",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--no-lock-poll",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--no-lock-post",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--no-lock-view-member",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--no-msg-history",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--no-sign-admin",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--sign-admin",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "group transfer-owner",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group unblock-member",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "group upgrade-community",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "label",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "label list",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "label update",
+    "aliases": [],
+    "args": [
+      {
+        "name": "json",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "listen",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--auto-accept",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--no-self",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--save <dir>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-e, --events <types>",
+        "default": "message,friend",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-f, --filter <type>",
+        "default": "all",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-w, --webhook <url>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "login",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--credentials <path>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--qr-url",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-n, --name <label>",
+        "default": "",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-p, --proxy <url>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-q, --qr-port <port>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "logout",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--purge",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "mcp",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "mcp start",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--auth <token>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--config <path>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--host <address>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--http <port>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--no-self",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      }
+    ]
+  },
+  {
+    "path": "msg",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "msg delete",
+    "aliases": [],
+    "args": [
+      {
+        "name": "msgId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg forward",
+    "aliases": [],
+    "args": [
+      {
+        "name": "msgId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg history",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--timeout <ms>",
+        "default": "15000",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-n, --limit <n>",
+        "default": "50",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg react",
+    "aliases": [],
+    "args": [
+      {
+        "name": "msgId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "reaction",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-c, --cli-msg-id <id>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg send",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "message",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--md",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--mention <specs...>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--react <icon>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--style <specs...>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg send-bank",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "accountNumber",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-b, --bank <name>",
+        "default": null,
+        "mandatory": true,
+        "negate": false
+      },
+      {
+        "flags": "-n, --name <holder>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg send-card",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "userId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--phone <num>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg send-file",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "paths",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": [
+      {
+        "flags": "--listen",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--timeout <seconds>",
+        "default": "60",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-m, --caption <text>",
+        "default": "",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg send-image",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "paths",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": [
+      {
+        "flags": "--listen",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--timeout <seconds>",
+        "default": "60",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-m, --caption <text>",
+        "default": "",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg send-link",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "url",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-m, --caption <text>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg send-qr-transfer",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "accountNumber",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--template <tpl>",
+        "default": "compact",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-a, --amount <n>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-b, --bank <name>",
+        "default": null,
+        "mandatory": true,
+        "negate": false
+      },
+      {
+        "flags": "-m, --content <text>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg send-video",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "videoUrl",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--thumb <url>",
+        "default": null,
+        "mandatory": true,
+        "negate": false
+      },
+      {
+        "flags": "-d, --duration <ms>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-H, --height <px>",
+        "default": 720,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-m, --caption <text>",
+        "default": "",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-W, --width <px>",
+        "default": 1280,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg send-voice",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "voiceUrl",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--ttl <ms>",
+        "default": 0,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg sticker",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "keyword",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "msg sticker-category",
+    "aliases": [],
+    "args": [
+      {
+        "name": "categoryId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "msg sticker-detail",
+    "aliases": [],
+    "args": [
+      {
+        "name": "stickerIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "msg sticker-list",
+    "aliases": [],
+    "args": [
+      {
+        "name": "keyword",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "msg undo",
+    "aliases": [],
+    "args": [
+      {
+        "name": "msgId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-c, --cli-msg-id <id>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "oa article",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "oa article create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "article-json",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa article detail",
+    "aliases": [],
+    "args": [
+      {
+        "name": "article-id",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa article list",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--limit <n>",
+        "default": "10",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--offset <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa conv",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "oa conv history",
+    "aliases": [],
+    "args": [
+      {
+        "name": "user-id",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--count <n>",
+        "default": "10",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--offset <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa conv recent",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--count <n>",
+        "default": "10",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--offset <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa follower",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "oa follower info",
+    "aliases": [],
+    "args": [
+      {
+        "name": "user-id",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa follower list",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--count <n>",
+        "default": "50",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--offset <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa follower update",
+    "aliases": [],
+    "args": [
+      {
+        "name": "user-id",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "updates-json",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa init",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--app-id <id>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--secret <key>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--skip-login",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--skip-webhook",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--tunnel <type>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--verify-code <code>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--webhook-url <url>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-p, --port <port>",
+        "default": "3000",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa listen",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--no-verify",
+        "default": null,
+        "mandatory": false,
+        "negate": true
+      },
+      {
+        "flags": "--path <path>",
+        "default": "/webhook",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--verify-domain <code>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-e, --events <list>",
+        "default": "all",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-p, --port <port>",
+        "default": "3000",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-s, --secret <key>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa login",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--app-id <id>",
+        "default": null,
+        "mandatory": true,
+        "negate": false
+      },
+      {
+        "flags": "--callback-host <host>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--secret <key>",
+        "default": null,
+        "mandatory": true,
+        "negate": false
+      },
+      {
+        "flags": "-p, --port <port>",
+        "default": "3456",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa menu",
+    "aliases": [],
+    "args": [
+      {
+        "name": "menu-json",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa msg",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "oa msg file",
+    "aliases": [],
+    "args": [
+      {
+        "name": "user-id",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "file-id",
+        "required": false,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-f, --file <path>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-m, --msg-type <type>",
+        "default": "cs",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa msg image",
+    "aliases": [],
+    "args": [
+      {
+        "name": "user-id",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--image-id <id>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--image-url <url>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-m, --msg-type <type>",
+        "default": "cs",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa msg list",
+    "aliases": [],
+    "args": [
+      {
+        "name": "user-id",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "elements-json",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-m, --msg-type <type>",
+        "default": "cs",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa msg status",
+    "aliases": [],
+    "args": [
+      {
+        "name": "message-id",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa msg text",
+    "aliases": [],
+    "args": [
+      {
+        "name": "user-id",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "text",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-m, --msg-type <type>",
+        "default": "cs",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa refresh",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa setup",
+    "aliases": [],
+    "args": [
+      {
+        "name": "access-token",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa store",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "oa store category-create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "category-json",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa store category-list",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa store order-create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "order-json",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa store product-create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "product-json",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa store product-info",
+    "aliases": [],
+    "args": [
+      {
+        "name": "product-id",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa store product-list",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--limit <n>",
+        "default": "10",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--offset <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa tag",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "oa tag assign",
+    "aliases": [],
+    "args": [
+      {
+        "name": "user-id",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "tag-name",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa tag list",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa tag remove",
+    "aliases": [],
+    "args": [
+      {
+        "name": "tag-name",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa tag untag",
+    "aliases": [],
+    "args": [
+      {
+        "name": "user-id",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "tag-name",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa upload",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "oa upload file",
+    "aliases": [],
+    "args": [
+      {
+        "name": "file-path",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa upload image",
+    "aliases": [],
+    "args": [
+      {
+        "name": "file-path",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "oa whoami",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "--oa-id <id>",
+        "default": "default",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "poll",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "poll add-option",
+    "aliases": [],
+    "args": [
+      {
+        "name": "pollId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "options",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": [
+      {
+        "flags": "--vote",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "poll create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "groupId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "question",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "options",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": [
+      {
+        "flags": "--add-options",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--anonymous",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--expire <minutes>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--hide-preview",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--multi",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "poll info",
+    "aliases": [],
+    "args": [
+      {
+        "name": "pollId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "poll lock",
+    "aliases": [],
+    "args": [
+      {
+        "name": "pollId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "poll share",
+    "aliases": [],
+    "args": [
+      {
+        "name": "pollId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "poll unvote",
+    "aliases": [],
+    "args": [
+      {
+        "name": "pollId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "poll vote",
+    "aliases": [],
+    "args": [
+      {
+        "name": "pollId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "optionIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "profile",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "profile avatar",
+    "aliases": [],
+    "args": [
+      {
+        "name": "imagePath",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "profile avatar-url",
+    "aliases": [],
+    "args": [
+      {
+        "name": "friendIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "profile avatars",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "-c, --count <n>",
+        "default": 50,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-p, --page <n>",
+        "default": 1,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "profile bio",
+    "aliases": [],
+    "args": [
+      {
+        "name": "text",
+        "required": false,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "profile delete-avatar",
+    "aliases": [],
+    "args": [
+      {
+        "name": "photoIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "profile full-avatar",
+    "aliases": [],
+    "args": [
+      {
+        "name": "friendId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "profile me",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "profile reuse-avatar",
+    "aliases": [],
+    "args": [
+      {
+        "name": "photoId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "profile set",
+    "aliases": [],
+    "args": [
+      {
+        "name": "setting",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "value",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "profile settings",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "profile update",
+    "aliases": [],
+    "args": [],
+    "options": [
+      {
+        "flags": "-d, --dob <YYYY-MM-DD>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-g, --gender <0|1>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-n, --name <name>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "quick-msg",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "quick-msg add",
+    "aliases": [],
+    "args": [
+      {
+        "name": "keyword",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "title",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "quick-msg list",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "quick-msg remove",
+    "aliases": [],
+    "args": [
+      {
+        "name": "itemIds",
+        "required": true,
+        "variadic": true
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "quick-msg update",
+    "aliases": [],
+    "args": [
+      {
+        "name": "itemId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "keyword",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "title",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "reminder",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "reminder create",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "title",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--emoji <emoji>",
+        "default": "⏰",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--repeat <mode>",
+        "default": "none",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--time <datetime>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "reminder edit",
+    "aliases": [],
+    "args": [
+      {
+        "name": "reminderId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "title",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "--emoji <emoji>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--repeat <mode>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "--time <datetime>",
+        "default": null,
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "reminder info",
+    "aliases": [],
+    "args": [
+      {
+        "name": "reminderId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "reminder list",
+    "aliases": [],
+    "args": [
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-n, --count <n>",
+        "default": "20",
+        "mandatory": false,
+        "negate": false
+      },
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "reminder remove",
+    "aliases": [],
+    "args": [
+      {
+        "name": "reminderId",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "threadId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "flags": "-t, --type <n>",
+        "default": "0",
+        "mandatory": false,
+        "negate": false
+      }
+    ]
+  },
+  {
+    "path": "reminder responses",
+    "aliases": [],
+    "args": [
+      {
+        "name": "reminderId",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": []
+  },
+  {
+    "path": "status",
+    "aliases": [],
+    "args": [],
+    "options": []
+  },
+  {
+    "path": "whoami",
+    "aliases": [],
+    "args": [],
+    "options": []
+  }
+]

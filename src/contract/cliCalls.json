@@ -1,0 +1,5111 @@
+{
+  "auto-reply create": {
+    "bare": {
+      "argv": "--json auto-reply create 1",
+      "calls": [
+        [
+          "createAutoReply",
+          {
+            "content": "1",
+            "isEnable": true,
+            "startTime": 0,
+            "endTime": 0,
+            "scope": 0
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createAutoReply\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json auto-reply create 1 --enable --end 1 --scope 1 --start 1 --uids 1",
+      "calls": [
+        [
+          "createAutoReply",
+          {
+            "content": "1",
+            "isEnable": true,
+            "startTime": 1,
+            "endTime": 1,
+            "scope": 1,
+            "uids": [
+              "1"
+            ]
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createAutoReply\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "auto-reply delete": {
+    "bare": {
+      "argv": "--json auto-reply delete 123",
+      "calls": [
+        [
+          "deleteAutoReply",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteAutoReply\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json auto-reply delete 123",
+      "calls": [
+        [
+          "deleteAutoReply",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteAutoReply\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "auto-reply list": {
+    "bare": {
+      "argv": "--json auto-reply list",
+      "calls": [
+        [
+          "getAutoReplyList"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAutoReplyList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json auto-reply list",
+      "calls": [
+        [
+          "getAutoReplyList"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAutoReplyList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "auto-reply update": {
+    "bare": {
+      "argv": "--json auto-reply update 123 1",
+      "calls": [
+        [
+          "updateAutoReply",
+          {
+            "id": 123,
+            "content": "1",
+            "isEnable": true,
+            "startTime": 0,
+            "endTime": 0,
+            "scope": 0
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateAutoReply\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json auto-reply update 123 1 --enable --end 1 --scope 1 --start 1 --uids 1",
+      "calls": [
+        [
+          "updateAutoReply",
+          {
+            "id": 123,
+            "content": "1",
+            "isEnable": true,
+            "startTime": 1,
+            "endTime": 1,
+            "scope": 1,
+            "uids": [
+              "1"
+            ]
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateAutoReply\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "catalog add-product": {
+    "bare": {
+      "argv": "--json catalog add-product 123 1 1 1",
+      "calls": [
+        [
+          "createProductCatalog",
+          {
+            "catalogId": "123",
+            "productName": "1",
+            "price": "1",
+            "description": "1"
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createProductCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json catalog add-product 123 1 1 1 --photos 1",
+      "calls": [
+        [
+          "createProductCatalog",
+          {
+            "catalogId": "123",
+            "productName": "1",
+            "price": "1",
+            "description": "1",
+            "product_photos": [
+              "1"
+            ]
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createProductCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "catalog create": {
+    "bare": {
+      "argv": "--json catalog create 1",
+      "calls": [
+        [
+          "createCatalog",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json catalog create 1",
+      "calls": [
+        [
+          "createCatalog",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "catalog delete": {
+    "bare": {
+      "argv": "--json catalog delete 123",
+      "calls": [
+        [
+          "deleteCatalog",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json catalog delete 123",
+      "calls": [
+        [
+          "deleteCatalog",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "catalog delete-product": {
+    "bare": {
+      "argv": "--json catalog delete-product 123 123",
+      "calls": [
+        [
+          "deleteProductCatalog",
+          {
+            "catalogId": "123",
+            "productIds": [
+              "123"
+            ]
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteProductCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json catalog delete-product 123 123",
+      "calls": [
+        [
+          "deleteProductCatalog",
+          {
+            "catalogId": "123",
+            "productIds": [
+              "123"
+            ]
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteProductCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "catalog list": {
+    "bare": {
+      "argv": "--json catalog list",
+      "calls": [
+        [
+          "getCatalogList",
+          {
+            "limit": 20,
+            "page": 0
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getCatalogList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json catalog list --limit 1 --page 1",
+      "calls": [
+        [
+          "getCatalogList",
+          {
+            "limit": 1,
+            "page": 1
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getCatalogList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "catalog products": {
+    "bare": {
+      "argv": "--json catalog products 123",
+      "calls": [
+        [
+          "getProductCatalogList",
+          {
+            "catalogId": "123",
+            "limit": 100,
+            "page": 0
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getProductCatalogList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json catalog products 123 --limit 1 --page 1",
+      "calls": [
+        [
+          "getProductCatalogList",
+          {
+            "catalogId": "123",
+            "limit": null,
+            "page": 1
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getProductCatalogList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "catalog rename": {
+    "bare": {
+      "argv": "--json catalog rename 123 1",
+      "calls": [
+        [
+          "updateCatalog",
+          {
+            "catalogId": "123",
+            "catalogName": "1"
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json catalog rename 123 1",
+      "calls": [
+        [
+          "updateCatalog",
+          {
+            "catalogId": "123",
+            "catalogName": "1"
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "catalog update-product": {
+    "bare": {
+      "argv": "--json catalog update-product 123 123 1 1 1",
+      "calls": [
+        [
+          "updateProductCatalog",
+          {
+            "catalogId": "123",
+            "productId": "123",
+            "productName": "1",
+            "price": "1",
+            "description": "1",
+            "createTime": 1767225600000
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateProductCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json catalog update-product 123 123 1 1 1 --photos 1",
+      "calls": [
+        [
+          "updateProductCatalog",
+          {
+            "catalogId": "123",
+            "productId": "123",
+            "productName": "1",
+            "price": "1",
+            "description": "1",
+            "createTime": 1767225600000,
+            "product_photos": [
+              "1"
+            ]
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateProductCatalog\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "catalog upload-photo": {
+    "bare": {
+      "argv": "--json catalog upload-photo 1",
+      "calls": [
+        [
+          "uploadProductPhoto",
+          {
+            "file": "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1"
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"uploadProductPhoto\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json catalog upload-photo 1",
+      "calls": [
+        [
+          "uploadProductPhoto",
+          {
+            "file": "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1"
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"uploadProductPhoto\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv archived": {
+    "bare": {
+      "argv": "--json conv archived",
+      "calls": [
+        [
+          "getArchivedConversations"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getArchivedConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv archived",
+      "calls": [
+        [
+          "getArchivedConversations"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getArchivedConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv auto-delete": {
+    "bare": {
+      "argv": "--json conv auto-delete 123 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Invalid TTL \"1\". Valid: off, 1d, 7d, 14d"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv auto-delete 123 1 --type 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Invalid TTL \"1\". Valid: off, 1d, 7d, 14d"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv auto-delete-status": {
+    "bare": {
+      "argv": "--json conv auto-delete-status",
+      "calls": [
+        [
+          "getAutoDeleteChat"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAutoDeleteChat\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv auto-delete-status",
+      "calls": [
+        [
+          "getAutoDeleteChat"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAutoDeleteChat\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv delete": {
+    "bare": {
+      "argv": "--json conv delete 123",
+      "calls": [
+        [
+          "deleteConversation",
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteConversation\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv delete 123 --type 1",
+      "calls": [
+        [
+          "deleteConversation",
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteConversation\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv hidden": {
+    "bare": {
+      "argv": "--json conv hidden",
+      "calls": [
+        [
+          "getHiddenConversations"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getHiddenConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv hidden",
+      "calls": [
+        [
+          "getHiddenConversations"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getHiddenConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv hidden-pin": {
+    "bare": {
+      "argv": "--json conv hidden-pin 1",
+      "calls": [
+        [
+          "updateHiddenConversPin",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateHiddenConversPin\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv hidden-pin 1",
+      "calls": [
+        [
+          "updateHiddenConversPin",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateHiddenConversPin\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv hidden-pin-reset": {
+    "bare": {
+      "argv": "--json conv hidden-pin-reset",
+      "calls": [
+        [
+          "resetHiddenConversPin"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"resetHiddenConversPin\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv hidden-pin-reset",
+      "calls": [
+        [
+          "resetHiddenConversPin"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"resetHiddenConversPin\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv hide": {
+    "bare": {
+      "argv": "--json conv hide 123",
+      "calls": [
+        [
+          "setHiddenConversations",
+          true,
+          [
+            "123"
+          ],
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"setHiddenConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv hide 123 --type 1",
+      "calls": [
+        [
+          "setHiddenConversations",
+          true,
+          [
+            "123"
+          ],
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"setHiddenConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv mute": {
+    "bare": {
+      "argv": "--json conv mute 123",
+      "calls": [
+        [
+          "setMute",
+          "123",
+          0,
+          -1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"setMute\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv mute 123 --duration 1 --type 1",
+      "calls": [
+        [
+          "setMute",
+          "123",
+          1,
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"setMute\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv pinned": {
+    "bare": {
+      "argv": "--json conv pinned",
+      "calls": [
+        [
+          "getPinnedConversations"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getPinnedConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv pinned",
+      "calls": [
+        [
+          "getPinnedConversations"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getPinnedConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv read": {
+    "bare": {
+      "argv": "--json conv read 123",
+      "calls": [
+        [
+          "sendSeenEvent",
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sendSeenEvent\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv read 123 --type 1",
+      "calls": [
+        [
+          "sendSeenEvent",
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sendSeenEvent\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv recent": {
+    "bare": {
+      "argv": "--json conv recent",
+      "calls": [
+        [
+          "getAllFriends"
+        ],
+        [
+          "getAllGroups"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "[]"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv recent --friends-only --groups-only --limit 1",
+      "calls": [],
+      "out": [
+        [
+          "out",
+          "[]"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv unhide": {
+    "bare": {
+      "argv": "--json conv unhide 123",
+      "calls": [
+        [
+          "setHiddenConversations",
+          false,
+          [
+            "123"
+          ],
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"setHiddenConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv unhide 123 --type 1",
+      "calls": [
+        [
+          "setHiddenConversations",
+          false,
+          [
+            "123"
+          ],
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"setHiddenConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv unmute": {
+    "bare": {
+      "argv": "--json conv unmute 123",
+      "calls": [
+        [
+          "setMute",
+          "123",
+          0,
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"setMute\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv unmute 123 --type 1",
+      "calls": [
+        [
+          "setMute",
+          "123",
+          1,
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"setMute\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "conv unread": {
+    "bare": {
+      "argv": "--json conv unread 123",
+      "calls": [
+        [
+          "markAsUnread",
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"markAsUnread\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json conv unread 123 --type 1",
+      "calls": [
+        [
+          "markAsUnread",
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"markAsUnread\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend accept": {
+    "bare": {
+      "argv": "--json friend accept 123",
+      "calls": [
+        [
+          "acceptFriendRequest",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"acceptFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend accept 123",
+      "calls": [
+        [
+          "acceptFriendRequest",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"acceptFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend add": {
+    "bare": {
+      "argv": "--json friend add 123",
+      "calls": [
+        [
+          "sendFriendRequest",
+          "",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sendFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend add 123 --msg 1",
+      "calls": [
+        [
+          "sendFriendRequest",
+          "1",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sendFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend alias": {
+    "bare": {
+      "argv": "--json friend alias 123 1",
+      "calls": [
+        [
+          "changeFriendAlias",
+          "1",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeFriendAlias\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend alias 123 1",
+      "calls": [
+        [
+          "changeFriendAlias",
+          "1",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeFriendAlias\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend alias-list": {
+    "bare": {
+      "argv": "--json friend alias-list",
+      "calls": [
+        [
+          "getAliasList",
+          100,
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAliasList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend alias-list --count 1 --page 1",
+      "calls": [
+        [
+          "getAliasList",
+          null,
+          null
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAliasList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend alias-remove": {
+    "bare": {
+      "argv": "--json friend alias-remove 123",
+      "calls": [
+        [
+          "removeFriendAlias",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeFriendAlias\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend alias-remove 123",
+      "calls": [
+        [
+          "removeFriendAlias",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeFriendAlias\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend block": {
+    "bare": {
+      "argv": "--json friend block 123",
+      "calls": [
+        [
+          "blockUser",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"blockUser\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend block 123",
+      "calls": [
+        [
+          "blockUser",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"blockUser\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend close": {
+    "bare": {
+      "argv": "--json friend close",
+      "calls": [
+        [
+          "getCloseFriends"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getCloseFriends\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend close",
+      "calls": [
+        [
+          "getCloseFriends"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getCloseFriends\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend find": {
+    "bare": {
+      "argv": "--json friend find 1",
+      "calls": [
+        [
+          "findUser",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ✗ No Zalo user found for \"1\". User may not exist, has disabled phone search, or phone is not registered on Zalo."
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend find 1",
+      "calls": [
+        [
+          "findUser",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ✗ No Zalo user found for \"1\". User may not exist, has disabled phone search, or phone is not registered on Zalo."
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend find-phones": {
+    "bare": {
+      "argv": "--json friend find-phones 1",
+      "calls": [
+        [
+          "getMultiUsersByPhones",
+          [
+            "1"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getMultiUsersByPhones\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend find-phones 1",
+      "calls": [
+        [
+          "getMultiUsersByPhones",
+          [
+            "1"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getMultiUsersByPhones\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend find-username": {
+    "bare": {
+      "argv": "--json friend find-username 1",
+      "calls": [
+        [
+          "findUserByUsername",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"findUserByUsername\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend find-username 1",
+      "calls": [
+        [
+          "findUserByUsername",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"findUserByUsername\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend info": {
+    "bare": {
+      "argv": "--json friend info 123",
+      "calls": [
+        [
+          "getUserInfo",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getUserInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend info 123",
+      "calls": [
+        [
+          "getUserInfo",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getUserInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend last-online": {
+    "bare": {
+      "argv": "--json friend last-online 123",
+      "calls": [
+        [
+          "getLastOnline",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getLastOnline\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend last-online 123",
+      "calls": [
+        [
+          "getLastOnline",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getLastOnline\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend list": {
+    "bare": {
+      "argv": "--json friend list",
+      "calls": [
+        [
+          "getAllFriends"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAllFriends\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend list",
+      "calls": [
+        [
+          "getAllFriends"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAllFriends\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend online": {
+    "bare": {
+      "argv": "--json friend online",
+      "calls": [
+        [
+          "getFriendOnlines"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getFriendOnlines\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend online",
+      "calls": [
+        [
+          "getFriendOnlines"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getFriendOnlines\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend recommendations": {
+    "bare": {
+      "argv": "--json friend recommendations",
+      "calls": [
+        [
+          "getFriendRecommendations"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getFriendRecommendations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend recommendations",
+      "calls": [
+        [
+          "getFriendRecommendations"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getFriendRecommendations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend reject": {
+    "bare": {
+      "argv": "--json friend reject 123",
+      "calls": [
+        [
+          "rejectFriendRequest",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"rejectFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend reject 123",
+      "calls": [
+        [
+          "rejectFriendRequest",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"rejectFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend remove": {
+    "bare": {
+      "argv": "--json friend remove 123",
+      "calls": [
+        [
+          "removeFriend",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeFriend\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend remove 123",
+      "calls": [
+        [
+          "removeFriend",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeFriend\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend request-status": {
+    "bare": {
+      "argv": "--json friend request-status 123",
+      "calls": [
+        [
+          "getFriendRequestStatus",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getFriendRequestStatus\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend request-status 123",
+      "calls": [
+        [
+          "getFriendRequestStatus",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getFriendRequestStatus\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend search": {
+    "bare": {
+      "argv": "--json friend search 1",
+      "calls": [
+        [
+          "getAllFriends"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "[]"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend search 1",
+      "calls": [
+        [
+          "getAllFriends"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "[]"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend sent-requests": {
+    "bare": {
+      "argv": "--json friend sent-requests",
+      "calls": [
+        [
+          "getSentFriendRequest"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getSentFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend sent-requests",
+      "calls": [
+        [
+          "getSentFriendRequest"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getSentFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend unblock": {
+    "bare": {
+      "argv": "--json friend unblock 123",
+      "calls": [
+        [
+          "unblockUser",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"unblockUser\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend unblock 123",
+      "calls": [
+        [
+          "unblockUser",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"unblockUser\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "friend undo-request": {
+    "bare": {
+      "argv": "--json friend undo-request 123",
+      "calls": [
+        [
+          "undoFriendRequest",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"undoFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json friend undo-request 123",
+      "calls": [
+        [
+          "undoFriendRequest",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"undoFriendRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group add-admin": {
+    "bare": {
+      "argv": "--json group add-admin 123 123",
+      "calls": [
+        [
+          "addGroupDeputy",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addGroupDeputy\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group add-admin 123 123",
+      "calls": [
+        [
+          "addGroupDeputy",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addGroupDeputy\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group add-member": {
+    "bare": {
+      "argv": "--json group add-member 123 123",
+      "calls": [
+        [
+          "addUserToGroup",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addUserToGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group add-member 123 123",
+      "calls": [
+        [
+          "addUserToGroup",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addUserToGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group approve": {
+    "bare": {
+      "argv": "--json group approve 123 123",
+      "calls": [
+        [
+          "reviewPendingMemberRequest",
+          {
+            "members": [
+              "123"
+            ],
+            "isApprove": true
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"reviewPendingMemberRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group approve 123 123",
+      "calls": [
+        [
+          "reviewPendingMemberRequest",
+          {
+            "members": [
+              "123"
+            ],
+            "isApprove": true
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"reviewPendingMemberRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group avatar": {
+    "bare": {
+      "argv": "--json group avatar 123 1",
+      "calls": [
+        [
+          "changeGroupAvatar",
+          "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeGroupAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group avatar 123 1",
+      "calls": [
+        [
+          "changeGroupAvatar",
+          "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeGroupAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group block-member": {
+    "bare": {
+      "argv": "--json group block-member 123 123",
+      "calls": [
+        [
+          "addGroupBlockedMember",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addGroupBlockedMember\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group block-member 123 123",
+      "calls": [
+        [
+          "addGroupBlockedMember",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addGroupBlockedMember\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group blocked": {
+    "bare": {
+      "argv": "--json group blocked 123",
+      "calls": [
+        [
+          "getGroupBlockedMember",
+          {
+            "page": 1,
+            "count": 50
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupBlockedMember\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group blocked 123 --count 1 --page 1",
+      "calls": [
+        [
+          "getGroupBlockedMember",
+          {
+            "page": null,
+            "count": null
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupBlockedMember\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group create": {
+    "bare": {
+      "argv": "--json group create 1 123",
+      "calls": [
+        [
+          "createGroup",
+          {
+            "members": [
+              "123"
+            ],
+            "name": "1"
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group create 1 123",
+      "calls": [
+        [
+          "createGroup",
+          {
+            "members": [
+              "123"
+            ],
+            "name": "1"
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group delete-invite": {
+    "bare": {
+      "argv": "--json group delete-invite 123",
+      "calls": [
+        [
+          "deleteGroupInviteBox",
+          [
+            "123"
+          ],
+          false
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteGroupInviteBox\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group delete-invite 123 --block",
+      "calls": [
+        [
+          "deleteGroupInviteBox",
+          [
+            "123"
+          ],
+          true
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteGroupInviteBox\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group disable-link": {
+    "bare": {
+      "argv": "--json group disable-link 123",
+      "calls": [
+        [
+          "disableGroupLink",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"disableGroupLink\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group disable-link 123",
+      "calls": [
+        [
+          "disableGroupLink",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"disableGroupLink\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group disperse": {
+    "bare": {
+      "argv": "--json group disperse 123",
+      "calls": [
+        [
+          "disperseGroup",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"disperseGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group disperse 123",
+      "calls": [
+        [
+          "disperseGroup",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"disperseGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group enable-link": {
+    "bare": {
+      "argv": "--json group enable-link 123",
+      "calls": [
+        [
+          "enableGroupLink",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"enableGroupLink\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group enable-link 123",
+      "calls": [
+        [
+          "enableGroupLink",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"enableGroupLink\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group history": {
+    "bare": {
+      "argv": "--json group history 123",
+      "calls": [
+        [
+          "getGroupChatHistory",
+          "123",
+          20
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"groupId\": \"123\",\n  \"count\": 0,\n  \"hasMore\": false,\n  \"messages\": []\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group history 123 --count 1",
+      "calls": [
+        [
+          "getGroupChatHistory",
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"groupId\": \"123\",\n  \"count\": 0,\n  \"hasMore\": false,\n  \"messages\": []\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group info": {
+    "bare": {
+      "argv": "--json group info 123",
+      "calls": [
+        [
+          "getGroupInfo",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group info 123",
+      "calls": [
+        [
+          "getGroupInfo",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group invite-boxes": {
+    "bare": {
+      "argv": "--json group invite-boxes",
+      "calls": [
+        [
+          "getGroupInviteBoxList"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupInviteBoxList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group invite-boxes",
+      "calls": [
+        [
+          "getGroupInviteBoxList"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupInviteBoxList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group invite-to": {
+    "bare": {
+      "argv": "--json group invite-to 123 123",
+      "calls": [
+        [
+          "inviteUserToGroups",
+          "123",
+          [
+            "123"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"inviteUserToGroups\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group invite-to 123 123",
+      "calls": [
+        [
+          "inviteUserToGroups",
+          "123",
+          [
+            "123"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"inviteUserToGroups\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group join": {
+    "bare": {
+      "argv": "--json group join 1",
+      "calls": [
+        [
+          "joinGroup",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"joinGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group join 1",
+      "calls": [
+        [
+          "joinGroup",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"joinGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group join-invite": {
+    "bare": {
+      "argv": "--json group join-invite 123",
+      "calls": [
+        [
+          "joinGroupInviteBox",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"joinGroupInviteBox\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group join-invite 123",
+      "calls": [
+        [
+          "joinGroupInviteBox",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"joinGroupInviteBox\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group leave": {
+    "bare": {
+      "argv": "--json group leave 123",
+      "calls": [
+        [
+          "leaveGroup",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"leaveGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group leave 123",
+      "calls": [
+        [
+          "leaveGroup",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"leaveGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group link-info": {
+    "bare": {
+      "argv": "--json group link-info 123",
+      "calls": [
+        [
+          "getGroupLinkDetail",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupLinkDetail\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group link-info 123",
+      "calls": [
+        [
+          "getGroupLinkDetail",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupLinkDetail\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group list": {
+    "bare": {
+      "argv": "--json group list",
+      "calls": [
+        [
+          "getAllGroups"
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ● No groups found."
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group list --query 1",
+      "calls": [
+        [
+          "getAllGroups"
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ● No groups found."
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group members": {
+    "bare": {
+      "argv": "--json group members 123",
+      "calls": [
+        [
+          "getGroupInfo",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group members 123",
+      "calls": [
+        [
+          "getGroupInfo",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group members-info": {
+    "bare": {
+      "argv": "--json group members-info 123",
+      "calls": [
+        [
+          "getGroupMembersInfo",
+          [
+            "123"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupMembersInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group members-info 123",
+      "calls": [
+        [
+          "getGroupMembersInfo",
+          [
+            "123"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getGroupMembersInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group note-create": {
+    "bare": {
+      "argv": "--json group note-create 123 1",
+      "calls": [
+        [
+          "createNote",
+          {
+            "title": "1",
+            "pinAct": false
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createNote\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group note-create 123 1 --pin",
+      "calls": [
+        [
+          "createNote",
+          {
+            "title": "1",
+            "pinAct": true
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createNote\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group note-edit": {
+    "bare": {
+      "argv": "--json group note-edit 123 123 1",
+      "calls": [
+        [
+          "naotaEditNote",
+          {
+            "groupId": "123",
+            "noteId": "123",
+            "title": "1",
+            "pinAct": 0
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"naotaEditNote\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group note-edit 123 123 1 --keep-pin --pin --unpin",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Edit note failed: choose one of --pin, --unpin or --keep-pin"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group note-list": {
+    "bare": {
+      "argv": "--json group note-list 123",
+      "calls": [
+        [
+          "getListBoard",
+          {
+            "page": 1,
+            "count": 20
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"groupId\": \"123\",\n  \"type\": \"all\",\n  \"items\": [],\n  \"pages\": 1,\n  \"truncated\": false\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group note-list 123 --max-pages 1 --count 1 --type 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ List notes failed: unknown type \"1\" (note, pin, poll or all)"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group pending": {
+    "bare": {
+      "argv": "--json group pending 123",
+      "calls": [
+        [
+          "getPendingGroupMembers",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getPendingGroupMembers\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group pending 123",
+      "calls": [
+        [
+          "getPendingGroupMembers",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getPendingGroupMembers\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group reject-member": {
+    "bare": {
+      "argv": "--json group reject-member 123 123",
+      "calls": [
+        [
+          "reviewPendingMemberRequest",
+          {
+            "members": [
+              "123"
+            ],
+            "isApprove": false
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"reviewPendingMemberRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group reject-member 123 123",
+      "calls": [
+        [
+          "reviewPendingMemberRequest",
+          {
+            "members": [
+              "123"
+            ],
+            "isApprove": false
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"reviewPendingMemberRequest\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group remove-admin": {
+    "bare": {
+      "argv": "--json group remove-admin 123 123",
+      "calls": [
+        [
+          "removeGroupDeputy",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeGroupDeputy\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group remove-admin 123 123",
+      "calls": [
+        [
+          "removeGroupDeputy",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeGroupDeputy\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group remove-member": {
+    "bare": {
+      "argv": "--json group remove-member 123 123",
+      "calls": [
+        [
+          "removeUserFromGroup",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeUserFromGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group remove-member 123 123",
+      "calls": [
+        [
+          "removeUserFromGroup",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeUserFromGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group rename": {
+    "bare": {
+      "argv": "--json group rename 123 1",
+      "calls": [
+        [
+          "changeGroupName",
+          "123",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeGroupName\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group rename 123 1",
+      "calls": [
+        [
+          "changeGroupName",
+          "123",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeGroupName\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group settings": {
+    "bare": {
+      "argv": "--json group settings 123",
+      "calls": [
+        [
+          "updateGroupSettings",
+          {
+            "blockName": false,
+            "signAdminMsg": false,
+            "enableMsgHistory": false,
+            "joinAppr": false,
+            "lockCreatePost": false,
+            "lockCreatePoll": false,
+            "lockSendMsg": false,
+            "lockViewMember": false
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateGroupSettings\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group settings 123 --block-name --join-appr --lock-msg --lock-poll --lock-post --lock-view-member --msg-history --sign-admin",
+      "calls": [
+        [
+          "updateGroupSettings",
+          {
+            "blockName": true,
+            "signAdminMsg": true,
+            "enableMsgHistory": true,
+            "joinAppr": true,
+            "lockCreatePost": true,
+            "lockCreatePoll": true,
+            "lockSendMsg": true,
+            "lockViewMember": true
+          },
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateGroupSettings\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group transfer-owner": {
+    "bare": {
+      "argv": "--json group transfer-owner 123 123",
+      "calls": [
+        [
+          "changeGroupOwner",
+          "123",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeGroupOwner\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group transfer-owner 123 123",
+      "calls": [
+        [
+          "changeGroupOwner",
+          "123",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeGroupOwner\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group unblock-member": {
+    "bare": {
+      "argv": "--json group unblock-member 123 123",
+      "calls": [
+        [
+          "removeGroupBlockedMember",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeGroupBlockedMember\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group unblock-member 123 123",
+      "calls": [
+        [
+          "removeGroupBlockedMember",
+          [
+            "123"
+          ],
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeGroupBlockedMember\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "group upgrade-community": {
+    "bare": {
+      "argv": "--json group upgrade-community 123",
+      "calls": [
+        [
+          "upgradeGroupToCommunity",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"upgradeGroupToCommunity\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json group upgrade-community 123",
+      "calls": [
+        [
+          "upgradeGroupToCommunity",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"upgradeGroupToCommunity\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "label list": {
+    "bare": {
+      "argv": "--json label list",
+      "calls": [
+        [
+          "getLabels"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getLabels\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json label list",
+      "calls": [
+        [
+          "getLabels"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getLabels\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "label update": {
+    "bare": {
+      "argv": "--json label update 1",
+      "calls": [
+        [
+          "updateLabels",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateLabels\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json label update 1",
+      "calls": [
+        [
+          "updateLabels",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateLabels\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "logout": {
+    "bare": {
+      "argv": "--json logout",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✓ Logged out (credentials kept — will auto-login on next command)"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json logout --purge",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✓ Logged out (credentials kept — will auto-login on next command)"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg delete": {
+    "bare": {
+      "argv": "--json msg delete 123 123",
+      "calls": [
+        [
+          "deleteMessage",
+          "123",
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg delete 123 123 --type 1",
+      "calls": [
+        [
+          "deleteMessage",
+          "123",
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg forward": {
+    "bare": {
+      "argv": "--json msg forward 123 123",
+      "calls": [
+        [
+          "forwardMessage",
+          "123",
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"forwardMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg forward 123 123 --type 1",
+      "calls": [
+        [
+          "forwardMessage",
+          "123",
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"forwardMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg react": {
+    "bare": {
+      "argv": "--json msg react 123 123 1",
+      "calls": [
+        [
+          "addReaction",
+          "1",
+          {
+            "data": {
+              "msgId": "123",
+              "cliMsgId": "123"
+            },
+            "threadId": "123",
+            "type": 0
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addReaction\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg react 123 123 1 --cli-msg-id 1 --type 1",
+      "calls": [
+        [
+          "addReaction",
+          "1",
+          {
+            "data": {
+              "msgId": "123",
+              "cliMsgId": "1"
+            },
+            "threadId": "123",
+            "type": 1
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addReaction\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg send": {
+    "bare": {
+      "argv": "--json msg send 123 1",
+      "calls": [
+        [
+          "sendMessage",
+          "1",
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sendMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0,\n  \"cliMsgId\": \"1767225600000\"\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg send 123 1 --md --mention 1 --react 1 --style 1 --type 1",
+      "calls": [
+        [
+          "sendMessage",
+          {
+            "msg": "1",
+            "mentions": [
+              {
+                "pos": 1,
+                "len": null
+              }
+            ]
+          },
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sendMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0,\n  \"cliMsgId\": \"1767225600000\"\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg send-bank": {
+    "bare": {
+      "argv": "--json msg send-bank 123 1",
+      "calls": [],
+      "out": [],
+      "exitCode": null,
+      "thrown": "commander.missingMandatoryOptionValue"
+    },
+    "all": {
+      "argv": "--json msg send-bank 123 1 --bank 1 --name 1 --type 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Unknown bank: '1'"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg send-card": {
+    "bare": {
+      "argv": "--json msg send-card 123 123",
+      "calls": [
+        [
+          "getUserInfo",
+          "123"
+        ],
+        [
+          "sendCard",
+          {
+            "userId": "123"
+          },
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sendCard\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg send-card 123 123 --phone 1 --type 1",
+      "calls": [
+        [
+          "sendCard",
+          {
+            "userId": "123",
+            "phoneNumber": "1"
+          },
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sendCard\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg send-file": {
+    "bare": {
+      "argv": "--json msg send-file 123 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Zalo confirms file uploads only over the live connection, and it is not open in this process. Send files with the MCP tool zalo_send_file (the MCP server keeps that connection open)."
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg send-file 123 1 --listen --timeout 1 --caption 1 --type 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ api.listener.once is not a function"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg send-image": {
+    "bare": {
+      "argv": "--json msg send-image 123 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Zalo confirms file uploads only over the live connection, and it is not open in this process. Send files with the MCP tool zalo_send_file (the MCP server keeps that connection open)."
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg send-image 123 1 --listen --timeout 1 --caption 1 --type 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ api.listener.once is not a function"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg send-link": {
+    "bare": {
+      "argv": "--json msg send-link 123 1",
+      "calls": [
+        [
+          "sendLink",
+          {
+            "link": "1"
+          },
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ● Sending link: 1"
+        ],
+        [
+          "out",
+          "{\n  \"fake\": \"sendLink\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg send-link 123 1 --caption 1 --type 1",
+      "calls": [
+        [
+          "sendLink",
+          {
+            "link": "1",
+            "msg": "1"
+          },
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ● Sending link: 1"
+        ],
+        [
+          "out",
+          "{\n  \"fake\": \"sendLink\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg send-qr-transfer": {
+    "bare": {
+      "argv": "--json msg send-qr-transfer 123 1",
+      "calls": [],
+      "out": [],
+      "exitCode": null,
+      "thrown": "commander.missingMandatoryOptionValue"
+    },
+    "all": {
+      "argv": "--json msg send-qr-transfer 123 1 --template 1 --amount 1 --bank 1 --content 1 --type 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Unknown bank: '1'"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg send-video": {
+    "bare": {
+      "argv": "--json msg send-video 123 123",
+      "calls": [],
+      "out": [],
+      "exitCode": null,
+      "thrown": "commander.missingMandatoryOptionValue"
+    },
+    "all": {
+      "argv": "--json msg send-video 123 123 --thumb 1 --duration 1 --height 1 --caption 1 --type 1 --width 1",
+      "calls": [
+        [
+          "sendVideo",
+          {
+            "videoUrl": "123",
+            "thumbnailUrl": "1",
+            "msg": "1",
+            "duration": 1,
+            "width": null,
+            "height": null
+          },
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ● Sending video: 123"
+        ],
+        [
+          "out",
+          "{\n  \"fake\": \"sendVideo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg send-voice": {
+    "bare": {
+      "argv": "--json msg send-voice 123 1",
+      "calls": [
+        [
+          "sendVoice",
+          {
+            "voiceUrl": "1",
+            "ttl": 0
+          },
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ● Sending voice: 1"
+        ],
+        [
+          "out",
+          "{\n  \"fake\": \"sendVoice\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg send-voice 123 1 --ttl 1 --type 1",
+      "calls": [
+        [
+          "sendVoice",
+          {
+            "voiceUrl": "1",
+            "ttl": 1
+          },
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ● Sending voice: 1"
+        ],
+        [
+          "out",
+          "{\n  \"fake\": \"sendVoice\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg sticker": {
+    "bare": {
+      "argv": "--json msg sticker 123 1",
+      "calls": [
+        [
+          "searchSticker",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ✗ No sticker found"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg sticker 123 1 --type 1",
+      "calls": [
+        [
+          "searchSticker",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "err",
+          "  ✗ No sticker found"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg sticker-category": {
+    "bare": {
+      "argv": "--json msg sticker-category 123",
+      "calls": [
+        [
+          "getStickerCategoryDetail",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getStickerCategoryDetail\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg sticker-category 123",
+      "calls": [
+        [
+          "getStickerCategoryDetail",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getStickerCategoryDetail\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg sticker-detail": {
+    "bare": {
+      "argv": "--json msg sticker-detail 123",
+      "calls": [
+        [
+          "getStickersDetail",
+          [
+            123
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getStickersDetail\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg sticker-detail 123",
+      "calls": [
+        [
+          "getStickersDetail",
+          [
+            123
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getStickersDetail\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg sticker-list": {
+    "bare": {
+      "argv": "--json msg sticker-list 1",
+      "calls": [
+        [
+          "getStickers",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getStickers\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg sticker-list 1",
+      "calls": [
+        [
+          "getStickers",
+          "1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getStickers\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "msg undo": {
+    "bare": {
+      "argv": "--json msg undo 123 123",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ cliMsgId is required for undo. Get it from: listen --json or send --json output."
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json msg undo 123 123 --cli-msg-id 1 --type 1",
+      "calls": [
+        [
+          "undo",
+          {
+            "msgId": "123",
+            "cliMsgId": "1"
+          },
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"undo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "poll add-option": {
+    "bare": {
+      "argv": "--json poll add-option 123 1",
+      "calls": [
+        [
+          "addPollOptions",
+          {
+            "pollId": 123,
+            "options": [
+              {
+                "content": "1",
+                "voted": false
+              }
+            ],
+            "votedOptionIds": []
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addPollOptions\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json poll add-option 123 1 --vote",
+      "calls": [
+        [
+          "addPollOptions",
+          {
+            "pollId": 123,
+            "options": [
+              {
+                "content": "1",
+                "voted": true
+              }
+            ],
+            "votedOptionIds": []
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addPollOptions\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "poll create": {
+    "bare": {
+      "argv": "--json poll create 123 1 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ A poll requires at least 2 options."
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json poll create 123 1 1 --add-options --anonymous --expire 1 --hide-preview --multi",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ A poll requires at least 2 options."
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "poll info": {
+    "bare": {
+      "argv": "--json poll info 123",
+      "calls": [
+        [
+          "getPollDetail",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getPollDetail\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json poll info 123",
+      "calls": [
+        [
+          "getPollDetail",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getPollDetail\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "poll lock": {
+    "bare": {
+      "argv": "--json poll lock 123",
+      "calls": [
+        [
+          "lockPoll",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"lockPoll\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json poll lock 123",
+      "calls": [
+        [
+          "lockPoll",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"lockPoll\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "poll share": {
+    "bare": {
+      "argv": "--json poll share 123",
+      "calls": [
+        [
+          "sharePoll",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sharePoll\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json poll share 123",
+      "calls": [
+        [
+          "sharePoll",
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"sharePoll\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "poll unvote": {
+    "bare": {
+      "argv": "--json poll unvote 123",
+      "calls": [
+        [
+          "votePoll",
+          123,
+          []
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"votePoll\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json poll unvote 123",
+      "calls": [
+        [
+          "votePoll",
+          123,
+          []
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"votePoll\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "poll vote": {
+    "bare": {
+      "argv": "--json poll vote 123 123",
+      "calls": [
+        [
+          "votePoll",
+          123,
+          [
+            123
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"votePoll\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json poll vote 123 123",
+      "calls": [
+        [
+          "votePoll",
+          123,
+          [
+            123
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"votePoll\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile avatar": {
+    "bare": {
+      "argv": "--json profile avatar 1",
+      "calls": [
+        [
+          "changeAccountAvatar",
+          "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeAccountAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile avatar 1",
+      "calls": [
+        [
+          "changeAccountAvatar",
+          "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"changeAccountAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile avatar-url": {
+    "bare": {
+      "argv": "--json profile avatar-url 123",
+      "calls": [
+        [
+          "getAvatarUrlProfile",
+          [
+            "123"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAvatarUrlProfile\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile avatar-url 123",
+      "calls": [
+        [
+          "getAvatarUrlProfile",
+          [
+            "123"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAvatarUrlProfile\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile avatars": {
+    "bare": {
+      "argv": "--json profile avatars",
+      "calls": [
+        [
+          "getAvatarList",
+          50,
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAvatarList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile avatars --count 1 --page 1",
+      "calls": [
+        [
+          "getAvatarList",
+          null,
+          null
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getAvatarList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile bio": {
+    "bare": {
+      "argv": "--json profile bio",
+      "calls": [
+        [
+          "fetchAccountInfo"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"bio\": \"(empty)\"\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile bio",
+      "calls": [
+        [
+          "fetchAccountInfo"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"bio\": \"(empty)\"\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile delete-avatar": {
+    "bare": {
+      "argv": "--json profile delete-avatar 123",
+      "calls": [
+        [
+          "deleteAvatar",
+          [
+            "123"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile delete-avatar 123",
+      "calls": [
+        [
+          "deleteAvatar",
+          [
+            "123"
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"deleteAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile full-avatar": {
+    "bare": {
+      "argv": "--json profile full-avatar 123",
+      "calls": [
+        [
+          "getFullAvatar",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getFullAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile full-avatar 123",
+      "calls": [
+        [
+          "getFullAvatar",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getFullAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile me": {
+    "bare": {
+      "argv": "--json profile me",
+      "calls": [
+        [
+          "fetchAccountInfo"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"fetchAccountInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile me",
+      "calls": [
+        [
+          "fetchAccountInfo"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"fetchAccountInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile reuse-avatar": {
+    "bare": {
+      "argv": "--json profile reuse-avatar 123",
+      "calls": [
+        [
+          "reuseAvatar",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"reuseAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile reuse-avatar 123",
+      "calls": [
+        [
+          "reuseAvatar",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"reuseAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile set": {
+    "bare": {
+      "argv": "--json profile set 1 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Unknown setting: \"1\". Valid: online-status, seen-status, birthday, receive-msg, accept-call, add-by-phone, add-by-qr, add-by-group, recommend"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile set 1 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Unknown setting: \"1\". Valid: online-status, seen-status, birthday, receive-msg, accept-call, add-by-phone, add-by-qr, add-by-group, recommend"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile settings": {
+    "bare": {
+      "argv": "--json profile settings",
+      "calls": [
+        [
+          "getSettings"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getSettings\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile settings",
+      "calls": [
+        [
+          "getSettings"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getSettings\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "profile update": {
+    "bare": {
+      "argv": "--json profile update",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Provide at least one: --name, --dob, or --gender"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json profile update --dob 1 --gender 1 --name 1",
+      "calls": [
+        [
+          "fetchAccountInfo"
+        ],
+        [
+          "updateProfile",
+          {
+            "profile": {
+              "name": "1",
+              "dob": "1",
+              "gender": 1
+            }
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateProfile\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "quick-msg add": {
+    "bare": {
+      "argv": "--json quick-msg add 1 1",
+      "calls": [
+        [
+          "addQuickMessage",
+          {
+            "keyword": "1",
+            "title": "1"
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addQuickMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json quick-msg add 1 1",
+      "calls": [
+        [
+          "addQuickMessage",
+          {
+            "keyword": "1",
+            "title": "1"
+          }
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"addQuickMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "quick-msg list": {
+    "bare": {
+      "argv": "--json quick-msg list",
+      "calls": [
+        [
+          "getQuickMessageList"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getQuickMessageList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json quick-msg list",
+      "calls": [
+        [
+          "getQuickMessageList"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getQuickMessageList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "quick-msg remove": {
+    "bare": {
+      "argv": "--json quick-msg remove 123",
+      "calls": [
+        [
+          "removeQuickMessage",
+          [
+            123
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeQuickMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json quick-msg remove 123",
+      "calls": [
+        [
+          "removeQuickMessage",
+          [
+            123
+          ]
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeQuickMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "quick-msg update": {
+    "bare": {
+      "argv": "--json quick-msg update 123 1 1",
+      "calls": [
+        [
+          "updateQuickMessage",
+          {
+            "keyword": "1",
+            "title": "1"
+          },
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateQuickMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json quick-msg update 123 1 1",
+      "calls": [
+        [
+          "updateQuickMessage",
+          {
+            "keyword": "1",
+            "title": "1"
+          },
+          123
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"updateQuickMessage\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "reminder create": {
+    "bare": {
+      "argv": "--json reminder create 123 1",
+      "calls": [
+        [
+          "createReminder",
+          {
+            "title": "1",
+            "emoji": "⏰",
+            "startTime": 1767225600000,
+            "repeat": 0
+          },
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"createReminder\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json reminder create 123 1 --emoji 1 --repeat 1 --time 1 --type 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Invalid repeat mode: \"1\". Valid: none, daily, weekly, monthly"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "reminder edit": {
+    "bare": {
+      "argv": "--json reminder edit 123 123 1",
+      "calls": [
+        [
+          "editReminder",
+          {
+            "title": "1",
+            "topicId": "123"
+          },
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"editReminder\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json reminder edit 123 123 1 --emoji 1 --repeat 1 --time 1 --type 1",
+      "calls": [],
+      "out": [
+        [
+          "err",
+          "  ✗ Invalid repeat mode: \"1\". Valid: none, daily, weekly, monthly"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "reminder info": {
+    "bare": {
+      "argv": "--json reminder info 123",
+      "calls": [
+        [
+          "getReminder",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getReminder\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json reminder info 123",
+      "calls": [
+        [
+          "getReminder",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getReminder\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "reminder list": {
+    "bare": {
+      "argv": "--json reminder list 123",
+      "calls": [
+        [
+          "getListReminder",
+          {
+            "count": 20
+          },
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "[]"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json reminder list 123 --count 1 --type 1",
+      "calls": [
+        [
+          "getListReminder",
+          {
+            "count": 1
+          },
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "[]"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "reminder remove": {
+    "bare": {
+      "argv": "--json reminder remove 123 123",
+      "calls": [
+        [
+          "removeReminder",
+          "123",
+          "123",
+          0
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeReminder\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json reminder remove 123 123 --type 1",
+      "calls": [
+        [
+          "removeReminder",
+          "123",
+          "123",
+          1
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"removeReminder\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "reminder responses": {
+    "bare": {
+      "argv": "--json reminder responses 123",
+      "calls": [
+        [
+          "getReminderResponses",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getReminderResponses\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json reminder responses 123",
+      "calls": [
+        [
+          "getReminderResponses",
+          "123"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"getReminderResponses\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "status": {
+    "bare": {
+      "argv": "--json status",
+      "calls": [],
+      "out": [
+        [
+          "out",
+          "{\n  \"loggedIn\": true,\n  \"ownId\": \"999\",\n  \"activeAccount\": null\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json status",
+      "calls": [],
+      "out": [
+        [
+          "out",
+          "{\n  \"loggedIn\": true,\n  \"ownId\": \"999\",\n  \"activeAccount\": null\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  },
+  "whoami": {
+    "bare": {
+      "argv": "--json whoami",
+      "calls": [
+        [
+          "fetchAccountInfo"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"fetchAccountInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    },
+    "all": {
+      "argv": "--json whoami",
+      "calls": [
+        [
+          "fetchAccountInfo"
+        ]
+      ],
+      "out": [
+        [
+          "out",
+          "{\n  \"fake\": \"fetchAccountInfo\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+        ]
+      ],
+      "exitCode": null,
+      "thrown": null
+    }
+  }
+}
