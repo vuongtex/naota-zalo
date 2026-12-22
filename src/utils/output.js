@@ -1,21 +1,26 @@
 /**
- * Output formatting utilities — JSON mode and colored human-readable output.
+ * Printing results: machine-readable JSON on stdout, or colored status lines
+ * on stderr for people.
  */
 
 import chalk from "chalk";
 
-/** Emit JSON or call human formatter based on --json flag. */
+/**
+ * Print `data`. Pretty JSON goes to stdout when jsonMode is on or when no
+ * human formatter is given; otherwise the formatter does the printing.
+ */
 export function output(data, jsonMode, humanFormatter) {
-    if (jsonMode) {
-        console.log(JSON.stringify(data, null, 2));
-    } else if (humanFormatter) {
+    if (!jsonMode && humanFormatter) {
         humanFormatter(data);
-    } else {
-        console.log(JSON.stringify(data, null, 2));
+        return;
     }
+    console.log(JSON.stringify(data, null, 2));
 }
 
-export const success = (msg) => console.error(chalk.green("  ✓ " + msg));
-export const error = (msg) => console.error(chalk.red("  ✗ " + msg));
-export const info = (msg) => console.error(chalk.cyan("  ● " + msg));
-export const warning = (msg) => console.error(chalk.yellow("  ⚠ " + msg));
+/** Build a stderr printer: two spaces, a symbol, a space, then the message, all in one color. */
+const statusLine = (paint, symbol) => (msg) => console.error(paint(`  ${symbol} ` + msg));
+
+export const success = statusLine(chalk.green, "✓");
+export const error = statusLine(chalk.red, "✗");
+export const info = statusLine(chalk.cyan, "●");
+export const warning = statusLine(chalk.yellow, "⚠");

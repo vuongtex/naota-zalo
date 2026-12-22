@@ -1,14 +1,16 @@
 /**
- * Proxy URL helpers — masking passwords for safe display.
+ * Showing proxy addresses without leaking their password.
  */
 
+/** user:password@ right after the scheme; the password part is replaced. */
+const CREDENTIALS = /(\/\/[^:]+:)[^@]+(@)/;
+
 /**
- * Mask password in proxy URL for safe display.
- * Example: http://user:secret@host:8080 → http://user:***@host:8080
- * @param {string|null} proxyUrl
- * @returns {string}
+ * Hide the password of a proxy URL so it can be printed.
+ * "http://user:secret@host:8080" becomes "http://user:***@host:8080".
+ * @param {string|null|undefined} proxyUrl
+ * @returns {string} the masked URL, or "none" when there is no proxy
  */
 export function maskProxy(proxyUrl) {
-    if (!proxyUrl) return "none";
-    return proxyUrl.replace(/(\/\/[^:]+:)[^@]+(@)/, "$1***$2");
+    return proxyUrl ? proxyUrl.replace(CREDENTIALS, "$1***$2") : "none";
 }

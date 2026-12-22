@@ -1,274 +1,247 @@
 /**
- * Profile commands — view/update profile, avatar, bio, and privacy settings.
+ * `profile` command group: the signed-in account's own card (name, birthday, gender, bio),
+ * its avatar gallery, and the privacy switches Zalo exposes through getSettings/updateSettings.
  */
 
 import { resolve } from "path";
 import { getApi } from "../core/zalo-client.js";
 import { success, error, info, output } from "../utils/output.js";
 
-/** Valid privacy setting keys and their human-readable labels + value descriptions. */
-const SETTING_MAP = {
-    "online-status": {
-        key: "show_online_status",
-        label: "Show online status",
-        values: { 0: "hidden", 1: "visible" },
-    },
-    "seen-status": {
-        key: "display_seen_status",
-        label: "Display seen status",
-        values: { 0: "hidden", 1: "visible" },
-    },
-    birthday: {
-        key: "view_birthday",
-        label: "Birthday visibility",
-        values: { 0: "hidden", 1: "full (day/month/year)", 2: "partial (day/month)" },
-    },
-    "receive-msg": {
-        key: "receive_message",
-        label: "Receive messages from",
-        values: { 1: "everyone", 2: "friends only" },
-    },
-    "accept-call": {
-        key: "accept_stranger_call",
-        label: "Accept calls from",
-        values: { 2: "friends only", 3: "everyone", 4: "friends + contacted" },
-    },
-    "add-by-phone": {
-        key: "add_friend_via_phone",
-        label: "Find by phone number",
-        values: { 0: "disabled", 1: "enabled" },
-    },
-    "add-by-qr": {
-        key: "add_friend_via_qr",
-        label: "Find by QR code",
-        values: { 0: "disabled", 1: "enabled" },
-    },
-    "add-by-group": {
-        key: "add_friend_via_group",
-        label: "Find via group",
-        values: { 0: "disabled", 1: "enabled" },
-    },
-    recommend: {
-        key: "display_on_recommend_friend",
-        label: "Show in friend recommendations",
-        values: { 0: "disabled", 1: "enabled" },
-    },
-};
+const OFF_ON = { 0: "disabled", 1: "enabled" };
+const HIDE_SHOW = { 0: "hidden", 1: "visible" };
+
+/**
+ * CLI slug -> [Zalo settings field, printed label, allowed numeric values with their meaning].
+ * Insertion order is the order `profile settings` prints them in.
+ */
+const PRIVACY = new Map([
+    ["online-status", ["show_online_status", "Show online status", HIDE_SHOW]],
+    ["seen-status", ["display_seen_status", "Display seen status", HIDE_SHOW]],
+    [
+        "birthday",
+        ["view_birthday", "Birthday visibility", { 0: "hidden", 1: "full (day/month/year)", 2: "partial (day/month)" }],
+    ],
+    ["receive-msg", ["receive_message", "Receive messages from", { 1: "everyone", 2: "friends only" }]],
+    [
+        "accept-call",
+        ["accept_stranger_call", "Accept calls from", { 2: "friends only", 3: "everyone", 4: "friends + contacted" }],
+    ],
+    ["add-by-phone", ["add_friend_via_phone", "Find by phone number", OFF_ON]],
+    ["add-by-qr", ["add_friend_via_qr", "Find by QR code", OFF_ON]],
+    ["add-by-group", ["add_friend_via_group", "Find via group", OFF_ON]],
+    ["recommend", ["display_on_recommend_friend", "Show in friend recommendations", OFF_ON]],
+]);
+
+function genderWord(code) {
+    if (code === 0) return "Male";
+    if (code === 1) return "Female";
+    return "?";
+}
+
+/** Zalo hands back "DD/MM/YYYY" but updateProfile wants "YYYY-MM-DD"; anything unexpected falls back to 2000-01-01. */
+function isoBirthday(sdob) {
+    const bits = sdob ? sdob.split("/") : [];
+    if (bits.length !== 3) return "2000-01-01";
+    const [day, month, year] = bits;
+    return `${year}-${month}-${day}`;
+}
+
+/** Some settings come back as booleans; the CLI always speaks 0/1. */
+const asNumber = (v) => (typeof v === "boolean" ? Number(v) : v);
+
+/**
+ * Builds a commander action that runs `body` and reports any thrown error.
+ * `failText` prefixes the message ("<failText>: <reason>"); null prints the reason alone.
+ */
+function guarded(failText, body) {
+    return async (...args) => {
+        try {
+            await body(...args);
+        } catch (e) {
+            error(failText ? `${failText}: ${e.message}` : e.message);
+        }
+    };
+}
 
 export function registerProfileCommands(program) {
-    const profile = program.command("profile").description("View and update your Zalo profile and settings");
+    const asJson = () => program.opts().json;
+    const profile = program
+        .command("profile")
+        .description("Read and change your own Zalo profile, avatars and privacy");
 
     profile
         .command("me")
-        .description("Show current account profile")
-        .action(async () => {
-            try {
-                const result = await getApi().fetchAccountInfo();
-                const p = result?.profile || {};
-                output(result, program.opts().json, () => {
-                    info(`Name: ${p.displayName || p.zaloName || "?"}`);
-                    info(`User ID: ${p.userId || "?"}`);
-                    info(`Phone: ${p.phoneNumber || "?"}`);
-                    info(`Gender: ${p.gender === 0 ? "Male" : p.gender === 1 ? "Female" : "?"}`);
-                    info(`DOB: ${p.sdob || "?"}`);
-                    info(`Status: ${p.status || "(none)"}`);
-                    info(`Avatar: ${p.avatar || "?"}`);
+        .description("Print the signed-in account's profile")
+        .action(
+            guarded(null, async () => {
+                const account = await getApi().fetchAccountInfo();
+                const me = account?.profile || {};
+                output(account, asJson(), () => {
+                    const rows = [
+                        ["Name", me.displayName || me.zaloName || "?"],
+                        ["User ID", me.userId || "?"],
+                        ["Phone", me.phoneNumber || "?"],
+                        ["Gender", genderWord(me.gender)],
+                        ["DOB", me.sdob || "?"],
+                        ["Status", me.status || "(none)"],
+                        ["Avatar", me.avatar || "?"],
+                    ];
+                    for (const [label, value] of rows) info(`${label}: ${value}`);
                 });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+            }),
+        );
 
     profile
         .command("avatar <imagePath>")
-        .description("Change your profile avatar")
-        .action(async (imagePath) => {
-            try {
-                const absPath = resolve(imagePath);
-                const result = await getApi().changeAccountAvatar(absPath);
-                output(result, program.opts().json, () => success("Avatar updated"));
-            } catch (e) {
-                error(`Avatar update failed: ${e.message}`);
-            }
-        });
+        .description("Upload an image file as the new profile picture")
+        .action(
+            guarded("Avatar update failed", async (imagePath) => {
+                const reply = await getApi().changeAccountAvatar(resolve(imagePath));
+                output(reply, asJson(), () => success("Avatar updated"));
+            }),
+        );
 
     profile
         .command("bio [text]")
-        .description("View or update your profile bio/status")
-        .action(async (text) => {
-            try {
+        .description("Without text, print the bio; with text, set it")
+        .action(
+            guarded("Bio update failed", async (text) => {
+                const api = getApi();
                 if (text === undefined) {
-                    const result = await getApi().fetchAccountInfo();
-                    const bio = result?.profile?.status || "(empty)";
-                    output({ bio }, program.opts().json, () => info(`Bio: ${bio}`));
-                } else {
-                    await getApi().updateProfileBio(text);
-                    // Verify by reading back (Zalo may cache, so check)
-                    const verify = await getApi().fetchAccountInfo();
-                    const newBio = verify?.profile?.status || "";
-                    if (newBio === text) {
-                        output({ bio: newBio }, program.opts().json, () => success(`Bio updated to: "${text}"`));
-                    } else {
-                        output({ bio: newBio, requested: text }, program.opts().json, () => {
-                            success(`Bio update request sent: "${text}"`);
-                            info(
-                                "Note: Zalo may take time to reflect changes, or bio may not be supported for your account type.",
-                            );
-                        });
-                    }
+                    const account = await api.fetchAccountInfo();
+                    const bio = account?.profile?.status || "(empty)";
+                    output({ bio }, asJson(), () => info(`Bio: ${bio}`));
+                    return;
                 }
-            } catch (e) {
-                error(`Bio update failed: ${e.message}`);
-            }
-        });
+                await api.updateProfileBio(text);
+                // Read it back: Zalo sometimes keeps serving the old value for a while.
+                const after = (await api.fetchAccountInfo())?.profile?.status || "";
+                if (after === text) {
+                    output({ bio: after }, asJson(), () => success(`Bio updated to: "${text}"`));
+                    return;
+                }
+                output({ bio: after, requested: text }, asJson(), () => {
+                    success(`Bio update request sent: "${text}"`);
+                    info(
+                        "Note: Zalo may take time to reflect changes, or bio may not be supported for your account type.",
+                    );
+                });
+            }),
+        );
 
     profile
         .command("update")
-        .description("Update profile name, birthday, or gender")
-        .option("-n, --name <name>", "Display name")
-        .option("-d, --dob <YYYY-MM-DD>", "Date of birth")
-        .option("-g, --gender <0|1>", "Gender: 0=Male, 1=Female")
-        .action(async (opts) => {
-            try {
-                if (!opts.name && !opts.dob && !opts.gender) {
+        .description("Change display name, birthday and/or gender")
+        .option("-n, --name <name>", "New display name")
+        .option("-d, --dob <YYYY-MM-DD>", "New birthday")
+        .option("-g, --gender <0|1>", "New gender (0 male, 1 female)")
+        .action(
+            guarded("Profile update failed", async ({ name, dob, gender }) => {
+                if (!name && !dob && !gender) {
                     error("Provide at least one: --name, --dob, or --gender");
                     return;
                 }
-                // Fetch current profile to fill missing fields (API requires all 3)
-                const current = await getApi().fetchAccountInfo();
-                const p = current?.profile || {};
-                // Convert sdob (DD/MM/YYYY) to YYYY-MM-DD format required by API
-                let currentDob = "2000-01-01";
-                if (p.sdob) {
-                    const parts = p.sdob.split("/");
-                    if (parts.length === 3) currentDob = `${parts[2]}-${parts[1]}-${parts[0]}`;
-                }
-                const payload = {
-                    profile: {
-                        name: opts.name || p.displayName || p.zaloName,
-                        dob: opts.dob || currentDob,
-                        gender: opts.gender !== undefined ? Number(opts.gender) : (p.gender ?? 0),
-                    },
+                // updateProfile needs all three fields, so unchanged ones are copied from the live profile.
+                const now = (await getApi().fetchAccountInfo())?.profile || {};
+                const fields = {
+                    name: name || now.displayName || now.zaloName,
+                    dob: dob || isoBirthday(now.sdob),
+                    gender: gender === undefined ? (now.gender ?? 0) : Number(gender),
                 };
-                const result = await getApi().updateProfile(payload);
-                output(result, program.opts().json, () => success("Profile updated"));
-            } catch (e) {
-                error(`Profile update failed: ${e.message}`);
-            }
-        });
+                const reply = await getApi().updateProfile({ profile: fields });
+                output(reply, asJson(), () => success("Profile updated"));
+            }),
+        );
 
     profile
         .command("settings")
-        .description("View current privacy settings")
-        .action(async () => {
-            try {
-                const result = await getApi().getSettings();
-                output(result, program.opts().json, () => {
+        .description("Print every privacy switch and its current value")
+        .action(
+            guarded(null, async () => {
+                const current = await getApi().getSettings();
+                output(current, asJson(), () => {
                     info("Privacy settings:");
                     console.log();
-                    for (const [slug, meta] of Object.entries(SETTING_MAP)) {
-                        const raw = result[meta.key];
-                        // Normalize booleans to 0/1 (API returns bool for some settings)
-                        const val = raw === true ? 1 : raw === false ? 0 : raw;
-                        const label = meta.values[val] || String(val);
-                        console.log(`  ${meta.label.padEnd(30)} ${label}  (${slug}=${val})`);
-                    }
+                    PRIVACY.forEach(([field, label, meanings], slug) => {
+                        const v = asNumber(current[field]);
+                        console.log(`  ${label.padEnd(30)} ${meanings[v] || String(v)}  (${slug}=${v})`);
+                    });
                     console.log();
                     info("Update: naota-zalo profile set <setting> <value>");
                     info("Example: naota-zalo profile set online-status 0");
                 });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+            }),
+        );
 
     profile
         .command("avatars")
-        .description("List your avatar gallery")
-        .option("-c, --count <n>", "Page size", parseInt, 50)
-        .option("-p, --page <n>", "Page number", parseInt, 1)
-        .action(async (opts) => {
-            try {
-                const result = await getApi().getAvatarList(opts.count, opts.page);
-                output(result, program.opts().json);
-            } catch (e) {
-                error(`Get avatars failed: ${e.message}`);
-            }
-        });
+        .description("List pictures in your avatar gallery")
+        .option("-c, --count <n>", "How many per page", parseInt, 50)
+        .option("-p, --page <n>", "Which page", parseInt, 1)
+        .action(
+            guarded("Get avatars failed", async ({ count, page }) => {
+                output(await getApi().getAvatarList(count, page), asJson());
+            }),
+        );
 
     profile
         .command("full-avatar <friendId>")
-        .description("Get full-size avatar URL for a user")
-        .action(async (friendId) => {
-            try {
-                const result = await getApi().getFullAvatar(friendId);
-                output(result, program.opts().json, () => {
-                    info(`Avatar: ${result?.avatar || "?"}`);
-                });
-            } catch (e) {
-                error(`Get full avatar failed: ${e.message}`);
-            }
-        });
+        .description("Print the full-resolution avatar link of a user")
+        .action(
+            guarded("Get full avatar failed", async (friendId) => {
+                const reply = await getApi().getFullAvatar(friendId);
+                output(reply, asJson(), () => info(`Avatar: ${reply?.avatar || "?"}`));
+            }),
+        );
 
     profile
         .command("avatar-url <friendIds...>")
-        .description("Get avatar URLs for one or more users")
-        .action(async (friendIds) => {
-            try {
-                const result = await getApi().getAvatarUrlProfile(friendIds);
-                output(result, program.opts().json);
-            } catch (e) {
-                error(`Get avatar URLs failed: ${e.message}`);
-            }
-        });
+        .description("Look up avatar links for several users at once")
+        .action(
+            guarded("Get avatar URLs failed", async (friendIds) => {
+                output(await getApi().getAvatarUrlProfile(friendIds), asJson());
+            }),
+        );
 
     profile
         .command("delete-avatar <photoIds...>")
-        .description("Delete avatar(s) from your gallery")
-        .action(async (photoIds) => {
-            try {
-                const result = await getApi().deleteAvatar(photoIds);
-                output(result, program.opts().json, () => success(`Deleted ${photoIds.length} avatar(s)`));
-            } catch (e) {
-                error(`Delete avatar failed: ${e.message}`);
-            }
-        });
+        .description("Remove pictures from your avatar gallery")
+        .action(
+            guarded("Delete avatar failed", async (photoIds) => {
+                const reply = await getApi().deleteAvatar(photoIds);
+                output(reply, asJson(), () => success(`Deleted ${photoIds.length} avatar(s)`));
+            }),
+        );
 
     profile
         .command("reuse-avatar <photoId>")
-        .description("Reuse a previous avatar from your gallery")
-        .action(async (photoId) => {
-            try {
-                const result = await getApi().reuseAvatar(photoId);
-                output(result, program.opts().json, () => success("Avatar reused"));
-            } catch (e) {
-                error(`Reuse avatar failed: ${e.message}`);
-            }
-        });
+        .description("Make an older gallery picture the current avatar again")
+        .action(
+            guarded("Reuse avatar failed", async (photoId) => {
+                const reply = await getApi().reuseAvatar(photoId);
+                output(reply, asJson(), () => success("Avatar reused"));
+            }),
+        );
 
     profile
         .command("set <setting> <value>")
-        .description("Update a privacy setting (use 'profile settings' to see options)")
-        .action(async (setting, value) => {
-            try {
-                const meta = SETTING_MAP[setting];
-                if (!meta) {
-                    error(`Unknown setting: "${setting}". Valid: ${Object.keys(SETTING_MAP).join(", ")}`);
+        .description("Change one privacy switch (see 'profile settings' for names and values)")
+        .action(
+            guarded("Setting update failed", async (setting, value) => {
+                const entry = PRIVACY.get(setting);
+                if (!entry) {
+                    error(`Unknown setting: "${setting}". Valid: ${[...PRIVACY.keys()].join(", ")}`);
                     return;
                 }
-                const numVal = Number(value);
-                if (!(numVal in meta.values)) {
-                    error(
-                        `Invalid value for ${setting}. Valid: ${Object.entries(meta.values)
-                            .map(([k, v]) => `${k}=${v}`)
-                            .join(", ")}`,
-                    );
+                const [field, label, meanings] = entry;
+                const wanted = Number(value);
+                if (!(wanted in meanings)) {
+                    const choices = Object.keys(meanings).map((k) => `${k}=${meanings[k]}`);
+                    error(`Invalid value for ${setting}. Valid: ${choices.join(", ")}`);
                     return;
                 }
-                const result = await getApi().updateSettings(meta.key, numVal);
-                output(result, program.opts().json, () => success(`${meta.label}: ${meta.values[numVal]} (${numVal})`));
-            } catch (e) {
-                error(`Setting update failed: ${e.message}`);
-            }
-        });
+                const reply = await getApi().updateSettings(field, wanted);
+                output(reply, asJson(), () => success(`${label}: ${meanings[wanted]} (${wanted})`));
+            }),
+        );
 }

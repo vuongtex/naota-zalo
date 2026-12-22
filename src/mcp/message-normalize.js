@@ -1,118 +1,116 @@
 /**
- * Pure helpers that normalize raw zca-js message events into the shapes used by the
- * MCP live buffer and history store. Kept dependency-light (only extractMessageText)
- * so the zca-js field mapping can be unit-tested in isolation.
+ * Mapping from the raw message events zca-js emits to the two shapes the MCP server stores:
+ * the live buffer entry (normalizeMessage) and the history entry (toHistoryMessage).
+ * Only depends on extractMessageText, so the field mapping is easy to test on its own.
  */
 
 import { extractMessageText } from "../utils/extract-message-text.js";
 
-/** Map a zca-js thread type (0/1) to the string label used across the buffer/history. */
+/** Present-and-not-null check that keeps 0 and "" (ids and timestamps can legitimately be 0). */
+const has = (v) => v !== null && v !== undefined;
+
+/** String form of an id, or null when Zalo did not send one. */
+const idOrNull = (v) => (has(v) ? String(v) : null);
+
+/** zca-js thread type to label: 0 is a direct chat, every other value a group. */
 export function threadTypeLabel(type) {
-    return type === 0 ? "dm" : "group";
+    if (type === 0) return "dm";
+    return "group";
 }
 
 /**
- * Resolve a zca-js message's content into a plain-text string and a type label.
- * Text messages carry a string content; everything else is an object we flatten
- * via extractMessageText (reply/bubble/link/etc.).
- * @param {*} rawContent - msg.data.content
- * @param {string} [msgType] - msg.data.msgType
+ * Split message content into text and a type label. A string is a plain text message; an object
+ * (reply card, bubble, link, media...) is flattened to a readable line and keeps Zalo's msgType.
+ * @param {*} rawContent - the event's data.content
+ * @param {string} [msgType] - the event's data.msgType
  * @returns {{ isText: boolean, text: string, type: string }}
  */
 export function resolveContent(rawContent, msgType) {
-    const isText = typeof rawContent === "string";
-    return {
-        isText,
-        text: isText ? rawContent : extractMessageText(rawContent, msgType),
-        type: isText ? "text" : msgType || "attachment",
-    };
+    if (typeof rawContent === "string") return { isText: true, text: rawContent, type: "text" };
+    return { isText: false, text: extractMessageText(rawContent, msgType), type: msgType || "attachment" };
 }
 
 /**
- * Extract reply/quote info from a zca-js message (who/what this message replies to).
- * Note: for replies to media (image/sticker/file), `text` may be a serialized non-text
- * payload rather than plain text, mirroring how Zalo stores the quoted content.
- * @param {object} msg - Raw zca-js message event
+ * The message this one quotes, if any. When the quoted message is media, `text` holds whatever
+ * Zalo stored for it (often a serialized payload, not readable text).
+ * @param {object} msg - zca-js message event
  * @returns {{ senderId: string|null, senderName: string|null, text: string|null, msgId: string|null } | null}
  */
 export function extractReplyTo(msg) {
-    const q = msg.data?.quote;
-    if (!q) return null;
+    const quote = msg.data?.quote;
+    if (!quote) return null;
+    const { ownerId, fromD, msg: quotedText, globalMsgId } = quote;
     return {
-        senderId: q.ownerId ?? null,
-        senderName: q.fromD ?? null,
-        text: q.msg ?? null,
-        msgId: q.globalMsgId !== null && q.globalMsgId !== undefined ? String(q.globalMsgId) : null,
+        senderId: has(ownerId) ? ownerId : null,
+        senderName: has(fromD) ? fromD : null,
+        text: has(quotedText) ? quotedText : null,
+        msgId: idOrNull(globalMsgId),
     };
 }
 
 /**
- * Extract mentioned user IDs from a group message.
- * @param {object} msg - Raw zca-js message event
- * @returns {string[]|null} Mentioned uids, or null if none
+ * User ids tagged in a group message.
+ * @param {object} msg - zca-js message event
+ * @returns {string[]|null} null when nobody is tagged
  */
 export function extractMentions(msg) {
-    return Array.isArray(msg.data?.mentions) && msg.data.mentions.length > 0
-        ? msg.data.mentions.map((m) => m.uid)
-        : null;
+    const list = msg.data?.mentions;
+    if (!Array.isArray(list) || list.length === 0) return null;
+    return list.map((entry) => entry.uid);
 }
 
 /**
- * Normalize a raw zca-js message event into the live buffer's message shape.
- * @param {object} msg - Raw zca-js message event
- * @param {number} [timestamp] - Receive time in ms (defaults to Date.now())
- * @returns {object} Normalized message
+ * Live buffer entry for one incoming (or self-sent) message.
+ * @param {object} msg - zca-js message event
+ * @param {number} [timestamp] - when it was received, ms (now by default)
+ * @returns {object}
  */
 export function normalizeMessage(msg, timestamp = Date.now()) {
-    const rawContent = msg.data.content;
-    const { isText, text, type } = resolveContent(rawContent, msg.data.msgType);
+    const d = msg.data;
+    const body = resolveContent(d.content, d.msgType);
+    const media = !body.isText && d.content;
     return {
-        id: msg.data.msgId,
-        // Zalo's client-side id of the same message. Reacting to it needs both ids (zalo_add_reaction).
-        cliMsgId: msg.data.cliMsgId !== null && msg.data.cliMsgId !== undefined ? String(msg.data.cliMsgId) : null,
+        id: d.msgId,
+        // Zalo's client-side id for the same message; zalo_add_reaction needs it next to `id`.
+        cliMsgId: idOrNull(d.cliMsgId),
         threadId: msg.threadId,
         threadType: threadTypeLabel(msg.type),
-        senderId: msg.data.uidFrom || null,
-        senderName: msg.data.dName || null,
-        // Sent from THIS account (the owner's phone, staff on the same account, or an agent's own reply).
-        // Consumers use it to show hand-typed replies and to drop echoes of what they just sent.
+        senderId: d.uidFrom || null,
+        senderName: d.dName || null,
+        // True for anything sent from this very account: the owner's phone, staff sharing the login,
+        // or an agent's reply. Readers show these as hand-typed replies and skip echoes of their own sends.
         isSelf: msg.isSelf === true,
-        text,
+        text: body.text,
         timestamp,
-        type,
-        attachment:
-            !isText && rawContent
-                ? {
-                      type: msg.data.msgType,
-                      url: rawContent.href || null,
-                      description: rawContent.title || null,
-                  }
-                : null,
+        type: body.type,
+        attachment: media
+            ? { type: d.msgType, url: d.content.href || null, description: d.content.title || null }
+            : null,
         replyTo: extractReplyTo(msg),
     };
 }
 
 /**
- * Normalize a raw zca-js message into the HistoryStore shape.
- * Unlike normalizeMessage(), this preserves the real Zalo timestamp (msg.data.ts)
- * so historical messages sort chronologically.
- * @param {object} msg - Raw zca-js message event (live or old_messages backfill)
- * @param {number} [fallbackTs] - Timestamp used when msg.data.ts is absent (defaults to Date.now())
- * @returns {object} History message
+ * History store entry for a message, live or from Zalo's old_messages backfill. Unlike the live
+ * entry it keeps Zalo's own send time (data.ts) so a backfilled thread sorts in the right order.
+ * @param {object} msg - zca-js message event
+ * @param {number} [fallbackTs] - used when data.ts is missing (now by default)
+ * @returns {object}
  */
 export function toHistoryMessage(msg, fallbackTs = Date.now()) {
-    const { text, type } = resolveContent(msg.data?.content, msg.data?.msgType);
+    const d = msg.data ?? {};
+    const body = resolveContent(d.content, d.msgType);
     return {
-        msgId: msg.data?.msgId,
-        cliMsgId: msg.data?.cliMsgId !== null && msg.data?.cliMsgId !== undefined ? String(msg.data.cliMsgId) : null,
+        msgId: d.msgId,
+        cliMsgId: idOrNull(d.cliMsgId),
         threadId: msg.threadId,
         threadType: threadTypeLabel(msg.type),
-        senderId: msg.data?.uidFrom || null,
-        senderName: msg.data?.dName || null,
+        senderId: d.uidFrom || null,
+        senderName: d.dName || null,
         isSelf: msg.isSelf === true,
-        text,
-        timestamp: msg.data?.ts !== null && msg.data?.ts !== undefined ? Number(msg.data.ts) : fallbackTs,
-        type,
+        text: body.text,
+        timestamp: has(d.ts) ? Number(d.ts) : fallbackTs,
+        type: body.type,
         replyTo: extractReplyTo(msg),
         mentions: extractMentions(msg),
     };

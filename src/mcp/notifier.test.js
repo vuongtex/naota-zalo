@@ -1,269 +1,251 @@
-import { describe, it } from "node:test";
+import { describe, it, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { ZaloNotifier } from "./notifier.js";
 
-/** Create a spy api.sendMessage that records calls */
-function makeSpy() {
-    const calls = [];
-    const api = {
-        sendMessage: async (text, thread, type) => {
-            calls.push({ text, thread, type });
-        },
-    };
-    return { api, calls };
-}
+const GROUP = "alerts_group_1";
 
-/** Minimal enabled config for ZaloNotifier */
-function enabledConfig(overrides = {}) {
+/** Fake zca-js api that remembers every sendMessage call. */
+function fakeApi({ fail = false } = {}) {
+    const sent = [];
     return {
-        notify: {
-            enabled: true,
-            thread: "notify_group_123",
-            on: ["dm"],
-            cooldown: "10ms", // very short for tests
-            ...overrides,
+        sent,
+        sendMessage: async (text, threadId, threadType) => {
+            sent.push({ text, threadId, threadType });
+            if (fail) throw new Error("network down");
         },
     };
 }
 
-/** Disabled config */
-function disabledConfig() {
-    return {
-        notify: {
-            enabled: false,
-            thread: "notify_group_123",
-            on: ["dm"],
-            cooldown: "10ms",
-        },
-    };
+function notifyConfig(extra = {}) {
+    return { notify: { enabled: true, thread: GROUP, on: ["dm"], cooldown: "1m", ...extra } };
 }
 
-/** A normalised DM message */
-function dmMsg(text = "hello", overrides = {}) {
-    return { threadType: "dm", senderId: "user_1", senderName: "Alice", text, ...overrides };
+function dm(text, extra = {}) {
+    return { threadType: "dm", senderId: "uid_7", senderName: "Lan", text, ...extra };
 }
 
-/** Wait for ms milliseconds */
-function wait(ms) {
-    return new Promise((r) => setTimeout(r, ms));
+/** Let the async flush run past its await. */
+async function settle() {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
 }
 
-describe("ZaloNotifier constructor", () => {
-    it("is disabled by default when config.notify.enabled=false", () => {
-        const { api } = makeSpy();
-        const n = new ZaloNotifier(api, disabledConfig());
-        assert.equal(n._enabled, false);
+describe("ZaloNotifier", () => {
+    beforeEach(() => mock.timers.enable({ apis: ["setTimeout"] }));
+    afterEach(() => mock.timers.reset());
+
+    describe("when it stays quiet", () => {
+        it("sends nothing while notify.enabled is false", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig({ enabled: false }));
+            n.onMessage(dm("hi"));
+            mock.timers.tick(60_000);
+            n.destroy();
+            assert.equal(api.sent.length, 0);
+        });
+
+        it("sends nothing without a notify thread", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig({ thread: null }));
+            n.onMessage(dm("hi"));
+            mock.timers.tick(60_000);
+            assert.equal(api.sent.length, 0);
+        });
+
+        it("sends nothing when the config has no notify section", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, {});
+            n.onMessage(dm("hi"));
+            mock.timers.tick(10 * 60_000);
+            assert.equal(api.sent.length, 0);
+        });
+
+        it("holds back while an agent is connected and resumes after it leaves", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig());
+            n.setAgentConnected(true);
+            n.onMessage(dm("dropped"));
+            mock.timers.tick(60_000);
+            assert.equal(api.sent.length, 0);
+
+            n.setAgentConnected(false);
+            n.onMessage(dm("kept"));
+            mock.timers.tick(60_000);
+            assert.equal(api.sent.length, 1);
+            assert.ok(!api.sent[0].text.includes("dropped"));
+            assert.ok(api.sent[0].text.includes("kept"));
+        });
+
+        it("skips thread types that are not listed in notify.on", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig({ on: ["dm"] }));
+            n.onMessage(dm("from group", { threadType: "group" }));
+            mock.timers.tick(60_000);
+            assert.equal(api.sent.length, 0);
+        });
+
+        it("accepts group messages when notify.on lists group", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig({ on: ["dm", "group"] }));
+            n.onMessage(dm("from group", { threadType: "group" }));
+            mock.timers.tick(60_000);
+            assert.equal(api.sent.length, 1);
+        });
     });
 
-    it("is enabled when config.notify.enabled=true", () => {
-        const { api } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        assert.equal(n._enabled, true);
+    describe("batching", () => {
+        it("waits for the full cooldown, then sends one message to the group (type 1)", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig({ cooldown: "2m" }));
+            n.onMessage(dm("a"));
+            mock.timers.tick(60_000);
+            n.onMessage(dm("b"));
+            mock.timers.tick(59_999);
+            assert.equal(api.sent.length, 0);
+            mock.timers.tick(1);
+            assert.equal(api.sent.length, 1);
+            assert.equal(api.sent[0].threadId, GROUP);
+            assert.equal(api.sent[0].threadType, 1);
+        });
+
+        it("defaults to a 5 minute window", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, { notify: { enabled: true, thread: GROUP } });
+            n.onMessage(dm("x"));
+            mock.timers.tick(299_999);
+            assert.equal(api.sent.length, 0);
+            mock.timers.tick(1);
+            assert.match(api.sent[0].text, /trong 5 phút:/);
+        });
+
+        it("starts a separate batch after a flush", async () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig());
+            n.onMessage(dm("first"));
+            mock.timers.tick(60_000);
+            await settle();
+            n.onMessage(dm("second"));
+            mock.timers.tick(60_000);
+            assert.equal(api.sent.length, 2);
+            assert.ok(api.sent[1].text.startsWith("🔔 1 tin nhắn mới"));
+            assert.ok(!api.sent[1].text.includes("first"));
+        });
+
+        it("keeps going after a failed send and logs it to stderr", async () => {
+            const api = fakeApi({ fail: true });
+            const logged = [];
+            const restore = console.error;
+            console.error = (...args) => logged.push(args);
+            try {
+                const n = new ZaloNotifier(api, notifyConfig());
+                n.onMessage(dm("one"));
+                mock.timers.tick(60_000);
+                await settle();
+                n.onMessage(dm("two"));
+                mock.timers.tick(60_000);
+                await settle();
+            } finally {
+                console.error = restore;
+            }
+            assert.equal(api.sent.length, 2);
+            assert.ok(api.sent[1].text.startsWith("🔔 1 tin nhắn mới"));
+            assert.deepEqual(logged[0], ["Notifier send failed:", "network down"]);
+        });
     });
 
-    it("stores notify thread and onTypes from config", () => {
-        const { api } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig({ thread: "grp_99", on: ["dm", "group"] }));
-        assert.equal(n._notifyThread, "grp_99");
-        assert.ok(n._onTypes.has("dm"));
-        assert.ok(n._onTypes.has("group"));
+    describe("message text", () => {
+        it("formats a single text message exactly", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig());
+            n.onMessage(dm("xin chao"));
+            mock.timers.tick(60_000);
+            assert.equal(api.sent[0].text, "🔔 1 tin nhắn mới [1 text] trong 1 phút:\n- Lan: 💬 xin chao");
+        });
+
+        it("quotes three messages, counts the rest, and tallies types in first-seen order", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig());
+            n.onMessage(dm("[photo]", { type: "image", senderName: "An" }));
+            n.onMessage(dm("plain", { senderName: "Binh" }));
+            n.onMessage(dm("[clip]", { type: "voice", senderName: undefined, senderId: "uid_9" }));
+            n.onMessage(dm("more", { type: "text" }));
+            n.onMessage(dm("[photo2]", { type: "image" }));
+            mock.timers.tick(60_000);
+            assert.equal(
+                api.sent[0].text,
+                "🔔 5 tin nhắn mới [2 ảnh, 2 text, 1 voice] trong 1 phút:\n" +
+                    "- An: 📷 [ảnh]\n" +
+                    "- Binh: 💬 plain\n" +
+                    "- uid_9: 🎤 [voice]\n" +
+                    "...và 2 tin nhắn khác",
+            );
+        });
+
+        it("uses the right icon and label for every known type", () => {
+            const expected = {
+                file: "📎 [file]",
+                link: "🔗 [link]",
+                video: "🎬 [video]",
+                audio: "🎵 [audio]",
+                gif: "🎞️ [gif]",
+            };
+            for (const [type, tail] of Object.entries(expected)) {
+                const api = fakeApi();
+                const n = new ZaloNotifier(api, notifyConfig());
+                n.onMessage(dm("ignored", { type }));
+                mock.timers.tick(60_000);
+                assert.ok(api.sent[0].text.endsWith(`- Lan: ${tail}`), `${type}: ${api.sent[0].text}`);
+                assert.ok(api.sent[0].text.includes(`[1 ${type}]`));
+            }
+        });
+
+        it("falls back to the speech icon and raw type name for unknown types", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig());
+            n.onMessage(dm("x", { type: "sticker" }));
+            mock.timers.tick(60_000);
+            assert.equal(api.sent[0].text, "🔔 1 tin nhắn mới [1 sticker] trong 1 phút:\n- Lan: 💬 [sticker]");
+        });
+
+        it("cuts text previews to 50 characters and tolerates missing text", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig());
+            n.onMessage(dm("y".repeat(80)));
+            n.onMessage(dm(undefined));
+            mock.timers.tick(60_000);
+            const lines = api.sent[0].text.split("\n");
+            assert.equal(lines[1], `- Lan: 💬 ${"y".repeat(50)}`);
+            assert.equal(lines[2], "- Lan: 💬 ");
+        });
+
+        it("describes the window in hours from 60 minutes up", () => {
+            const cases = { "30s": "1 phút", "10ms": "0 phút", "59m": "59 phút", "60m": "1h", "90m": "2h", "2h": "2h" };
+            for (const [cooldown, words] of Object.entries(cases)) {
+                const api = fakeApi();
+                const n = new ZaloNotifier(api, notifyConfig({ cooldown }));
+                n.onMessage(dm("t"));
+                mock.timers.tick(3 * 60 * 60_000);
+                assert.ok(api.sent[0].text.includes(` trong ${words}:\n`), `${cooldown}: ${api.sent[0].text}`);
+            }
+        });
     });
 
-    it("agentConnected starts as false", () => {
-        const { api } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        assert.equal(n._agentConnected, false);
-    });
-});
+    describe("destroy", () => {
+        it("sends the waiting batch immediately and cancels the timer", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig({ cooldown: "1h" }));
+            n.onMessage(dm("urgent"));
+            n.destroy();
+            assert.equal(api.sent.length, 1);
+            mock.timers.tick(2 * 60 * 60_000);
+            assert.equal(api.sent.length, 1);
+        });
 
-describe("ZaloNotifier onMessage - disabled", () => {
-    it("does not queue messages when disabled", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, disabledConfig());
-        n.onMessage(dmMsg());
-        await wait(30);
-        assert.equal(calls.length, 0);
-        assert.equal(n._pending.length, 0);
-        n.destroy();
-    });
-});
-
-describe("ZaloNotifier onMessage - agent connected", () => {
-    it("does not notify when agent is connected", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        n.setAgentConnected(true);
-        n.onMessage(dmMsg());
-        await wait(30);
-        assert.equal(calls.length, 0);
-        n.destroy();
-    });
-
-    it("notifies again after agent disconnects", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        n.setAgentConnected(true);
-        n.onMessage(dmMsg("ignored"));
-        n.setAgentConnected(false);
-        n.onMessage(dmMsg("should notify"));
-        await wait(30);
-        assert.equal(calls.length, 1);
-        n.destroy();
-    });
-});
-
-describe("ZaloNotifier onMessage - type filtering", () => {
-    it("queues messages matching onTypes (dm)", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig({ on: ["dm"] }));
-        n.onMessage(dmMsg("queued"));
-        await wait(30);
-        assert.equal(calls.length, 1);
-    });
-
-    it("ignores messages not matching onTypes", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig({ on: ["dm"] }));
-        n.onMessage({ threadType: "group", senderId: "u1", senderName: "Bob", text: "hi" });
-        await wait(30);
-        assert.equal(calls.length, 0);
-    });
-
-    it("notifies for group type when configured", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig({ on: ["group"] }));
-        n.onMessage({ threadType: "group", senderId: "u1", senderName: "Bob", text: "hi" });
-        await wait(30);
-        assert.equal(calls.length, 1);
-    });
-});
-
-describe("ZaloNotifier _flush notification format", () => {
-    it("sends to the configured notify thread", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig({ thread: "grp_notify" }));
-        n.onMessage(dmMsg("test message"));
-        await wait(30);
-        assert.equal(calls[0].thread, "grp_notify");
-        assert.equal(calls[0].type, 1); // Group conversation type
-    });
-
-    it("notification text includes sender name and message preview", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        n.onMessage(dmMsg("hello world", { senderName: "Alice" }));
-        await wait(30);
-        assert.ok(calls[0].text.includes("Alice"));
-        assert.ok(calls[0].text.includes("hello world"));
-    });
-
-    it("shows up to 3 message previews in a single flush", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        n.onMessage(dmMsg("msg1", { senderName: "A" }));
-        n.onMessage(dmMsg("msg2", { senderName: "B" }));
-        n.onMessage(dmMsg("msg3", { senderName: "C" }));
-        await wait(30);
-        // Only one batched send
-        assert.equal(calls.length, 1);
-        assert.ok(calls[0].text.includes("msg1"));
-        assert.ok(calls[0].text.includes("msg2"));
-        assert.ok(calls[0].text.includes("msg3"));
-    });
-
-    it("includes overflow count when more than 3 messages", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        for (let i = 1; i <= 5; i++) {
-            n.onMessage(dmMsg(`msg${i}`, { senderName: `User${i}` }));
-        }
-        await wait(30);
-        assert.equal(calls.length, 1);
-        // Should mention the extra 2 messages
-        assert.ok(calls[0].text.includes("2"));
-    });
-
-    it("sends total message count in notification text", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        n.onMessage(dmMsg("one"));
-        n.onMessage(dmMsg("two"));
-        await wait(30);
-        assert.ok(calls[0].text.includes("2"));
-    });
-
-    it("shows type breakdown with mixed media types", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        n.onMessage(dmMsg("hello", { type: "text" }));
-        n.onMessage(dmMsg("[image]", { type: "image" }));
-        n.onMessage(dmMsg("[voice]", { type: "voice" }));
-        await wait(30);
-        assert.ok(calls[0].text.includes("1 text"));
-        assert.ok(calls[0].text.includes("1 ảnh"));
-        assert.ok(calls[0].text.includes("1 voice"));
-    });
-
-    it("uses emoji prefix for audio and video types", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        n.onMessage(dmMsg("[audio]", { type: "audio", senderName: "Bob" }));
-        n.onMessage(dmMsg("[video]", { type: "video", senderName: "Eve" }));
-        await wait(30);
-        assert.ok(calls[0].text.includes("🎵"));
-        assert.ok(calls[0].text.includes("🎬"));
-    });
-
-    it("uses microphone emoji for voice messages", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        n.onMessage(dmMsg("[voice]", { type: "voice" }));
-        await wait(30);
-        assert.ok(calls[0].text.includes("🎤"));
-    });
-});
-
-describe("ZaloNotifier cooldown batching", () => {
-    it("batches multiple messages within cooldown into a single send", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig({ cooldown: "20ms" }));
-        n.onMessage(dmMsg("first"));
-        n.onMessage(dmMsg("second"));
-        n.onMessage(dmMsg("third"));
-        await wait(50); // wait for cooldown to fire
-        assert.equal(calls.length, 1);
-    });
-
-    it("clears pending after flush so next batch is independent", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig({ cooldown: "20ms" }));
-        n.onMessage(dmMsg("batch1"));
-        await wait(40); // first flush
-
-        n.onMessage(dmMsg("batch2"));
-        await wait(40); // second flush
-
-        assert.equal(calls.length, 2);
-    });
-});
-
-describe("ZaloNotifier destroy", () => {
-    it("flushes pending messages on destroy", async () => {
-        const { api, calls } = makeSpy();
-        // Long cooldown so timer wouldn't fire naturally
-        const n = new ZaloNotifier(api, enabledConfig({ cooldown: "60000ms" }));
-        n.onMessage(dmMsg("urgent"));
-        n.destroy(); // should flush immediately
-        // _flush is async, give it a tick
-        await wait(10);
-        assert.equal(calls.length, 1);
-    });
-
-    it("destroy with no pending messages does not send", async () => {
-        const { api, calls } = makeSpy();
-        const n = new ZaloNotifier(api, enabledConfig());
-        n.destroy(); // nothing pending, no timer
-        await wait(10);
-        assert.equal(calls.length, 0);
+        it("does nothing when nothing is waiting", () => {
+            const api = fakeApi();
+            const n = new ZaloNotifier(api, notifyConfig());
+            n.destroy();
+            mock.timers.tick(60_000);
+            assert.equal(api.sent.length, 0);
+        });
     });
 });

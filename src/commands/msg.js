@@ -1,658 +1,564 @@
 /**
- * Message commands — send text, images, files, cards, bank cards, QR transfers,
- * stickers, reactions, delete, forward.
+ * `msg` command group: everything that puts a message into a chat (text with formatting, pictures,
+ * files, contact and bank cards, VietQR, stickers, voice, links, video) plus the follow-up actions on
+ * a message (react, delete, recall, forward) and reading old messages over the live connection.
  */
 
 import { resolve } from "path";
 import { getApi } from "../core/zalo-client.js";
-import { success, error, info, output } from "../utils/output.js";
-import { extractMessageText } from "../utils/extract-message-text.js";
 import { isListening, needsLiveConfirm, sendAttachments, UPLOAD_CONFIRM_TIMEOUT_MS } from "../core/send-files.js";
+import { extractMessageText } from "../utils/extract-message-text.js";
+import { success, error, info, output } from "../utils/output.js";
 
-/** Seconds to wait for the WebSocket when `--listen` opens one. */
-const LISTEN_CONNECT_TIMEOUT_S = 15;
+/** How long `--listen` waits for its own WebSocket to come up, in seconds. */
+const OWN_SOCKET_WAIT_S = 15;
+/** How long `msg history` waits for its WebSocket to come up, in milliseconds. */
+const HISTORY_CONNECT_MS = 10000;
+
+const REACTION_CODES = ":> (haha), /-heart (heart), /-strong (like), :o (wow), :-(( (cry), :-h (angry)";
+
+const LISTEN_HELP =
+    "Open a live WebSocket just for this send (non-image files need one). Zalo allows one Web session per " +
+    "account, so this kicks out any other, including a running MCP server; if one is running, use its zalo_send_file tool";
+
+/** Adds the shared `-t, --type` option (0 = person, 1 = group) to a sub-command. */
+const withThreadType = (cmd, about = "Conversation kind: 0=User, 1=Group") => cmd.option("-t, --type <n>", about, "0");
 
 /**
- * Open this process's own listener and wait until it is connected.
- * Zalo keeps one Web connection per account, so this disconnects any other session of it
- * (a running `mcp start` exits when evicted). Only for machines with no MCP server running.
+ * Wraps a command body so a failure prints as one red line, optionally prefixed
+ * (`"<prefix>: <reason>"`). `after` runs once that line is out.
  */
-function openOwnListener(api) {
-    return new Promise((res, rej) => {
-        const timer = setTimeout(
-            () => rej(new Error(`Zalo live connection did not open within ${LISTEN_CONNECT_TIMEOUT_S}s`)),
-            LISTEN_CONNECT_TIMEOUT_S * 1000,
+function guarded(prefix, body, after) {
+    return async (...args) => {
+        try {
+            await body(...args);
+        } catch (e) {
+            error(prefix ? `${prefix}: ${e.message}` : e.message);
+            if (after) after();
+        }
+    };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Text formatting: names accepted by --style / {name:...} and the zca-js TextStyle code of each.
+// ---------------------------------------------------------------------------------------------
+
+const STYLE_CODE = Object.fromEntries(
+    [
+        [["bold", "b"], "b"],
+        [["italic", "i"], "i"],
+        [["underline", "u"], "u"],
+        [["strikethrough", "s"], "s"],
+        [["red"], "c_db342e"],
+        [["orange"], "c_f27806"],
+        [["yellow"], "c_f7b503"],
+        [["green"], "c_15a85f"],
+        [["small"], "f_13"],
+        [["big"], "f_18"],
+    ].flatMap(([names, code]) => names.map((n) => [n, code])),
+);
+
+/**
+ * Markup passes, applied one after another over the text as it shrinks. Each entry gives the
+ * pattern and how to read [style code, inner text] out of a hit. `**` has to run before `*`.
+ */
+const MARKUP_PASSES = [
+    [/\*\*(.+?)\*\*/g, (hit) => ["b", hit[1]]],
+    [/\*(.+?)\*/g, (hit) => ["i", hit[1]]],
+    [/__(.+?)__/g, (hit) => ["u", hit[1]]],
+    [/~~(.+?)~~/g, (hit) => ["s", hit[1]]],
+    [/\{(red|orange|yellow|green|big|small):(.+?)\}/g, (hit) => [STYLE_CODE[hit[1]], hit[2]]],
+];
+
+/**
+ * `--md`: unwrap `**b** *i* __u__ ~~s~~ {red|orange|yellow|green|big|small:text}` and return the bare
+ * text with one `{ start, len, st }` range per unwrapped span. Each offset is taken on the text as it
+ * stood when that span was unwrapped; later passes do not move ranges found earlier.
+ */
+function markdownToStyles(text) {
+    const ranges = [];
+    let current = text;
+    for (const [pattern, read] of MARKUP_PASSES) {
+        // exec() on a /g pattern resumes at lastIndex and resets it to 0 when nothing is left.
+        pattern.lastIndex = 0;
+        let hit;
+        while ((hit = pattern.exec(current))) {
+            const [st, inner] = read(hit);
+            current = current.slice(0, hit.index) + inner + current.slice(hit.index + hit[0].length);
+            ranges.push({ start: hit.index, len: inner.length, st });
+            pattern.lastIndex = hit.index + inner.length;
+        }
+    }
+    return { plain: current, styles: ranges };
+}
+
+/** `--style start:len:name` items to ranges; names missing from STYLE_CODE are ignored. */
+function styleSpecsToRanges(specs) {
+    const ranges = [];
+    for (const spec of specs) {
+        const [start, len, name] = spec.split(":");
+        const st = STYLE_CODE[name];
+        if (st) ranges.push({ start: Number(start), len: Number(len), st });
+    }
+    return ranges;
+}
+
+/** `--mention pos:uid:len` items (uid -1 = @All). */
+const mentionSpecs = (specs = []) =>
+    specs.map((spec) => {
+        const [pos, uid, len] = spec.split(":");
+        return { pos: Number(pos), uid, len: Number(len) };
+    });
+
+/** What `sendMessage` receives: the bare string, or an object once mentions or styles exist. */
+function messagePayload(text, mentions, styles) {
+    if (!mentions.length && !styles.length) return text;
+    const payload = { msg: text };
+    if (mentions.length) payload.mentions = mentions;
+    if (styles.length) payload.styles = styles;
+    return payload;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Attachments
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Start this process's own listener and resolve once it reports `connected`. Zalo keeps a single Web
+ * connection per account, so this evicts any other session (an `mcp start` exits when that happens);
+ * it is only meant for a machine where no MCP server runs.
+ */
+function connectOwnSocket(api) {
+    return new Promise((ok, fail) => {
+        const deadline = setTimeout(
+            () => fail(new Error(`Zalo live connection did not open within ${OWN_SOCKET_WAIT_S}s`)),
+            OWN_SOCKET_WAIT_S * 1000,
         );
         api.listener.once("connected", () => {
-            clearTimeout(timer);
-            res();
+            clearTimeout(deadline);
+            ok();
         });
         api.listener.once("closed", (code) => {
-            clearTimeout(timer);
-            rej(new Error(`Zalo live connection closed (code ${code})`));
+            clearTimeout(deadline);
+            fail(new Error(`Zalo live connection closed (code ${code})`));
         });
         api.listener.start({ retryOnClose: false });
     });
 }
 
 /**
- * After a timed-out send, zca-js still holds the upload callback (5-minute timer) and would keep
- * the process alive. Exit shortly unless the event loop is already empty.
+ * zca-js keeps a 5-minute upload callback alive after a send that timed out, which would hold the
+ * process open; quit a moment later unless nothing else is pending.
  */
-function exitSoon() {
-    setTimeout(() => process.exit(), 200).unref();
-}
+const quitShortly = () => setTimeout(() => process.exit(), 200).unref();
 
-/** Shared action of send-image and send-file: same zca-js call, deadline on file uploads. */
-async function sendPaths(threadId, paths, opts) {
+/** send-image and send-file share this: one zca-js call, with a deadline on upload confirmation. */
+async function sendLocalFiles(threadId, paths, opts) {
     const api = getApi();
-    const absPaths = paths.map((p) => resolve(p));
-    const timeoutS = Number(opts.timeout);
-    const timeoutMs = timeoutS > 0 ? timeoutS * 1000 : UPLOAD_CONFIRM_TIMEOUT_MS;
-    const own = Boolean(opts.listen) && absPaths.some(needsLiveConfirm) && !isListening(api);
-    if (own) await openOwnListener(api);
+    const files = paths.map((p) => resolve(p));
+    const seconds = Number(opts.timeout);
+    const timeoutMs = seconds > 0 ? seconds * 1000 : UPLOAD_CONFIRM_TIMEOUT_MS;
+    const openHere = Boolean(opts.listen) && files.some(needsLiveConfirm) && !isListening(api);
+    if (openHere) await connectOwnSocket(api);
     try {
-        return await sendAttachments(api, { msg: opts.caption, paths: absPaths }, threadId, Number(opts.type), {
-            timeoutMs,
-        });
+        const content = { msg: opts.caption, paths: files };
+        return await sendAttachments(api, content, threadId, Number(opts.type), { timeoutMs });
     } finally {
-        if (own) api.listener.stop();
+        if (openHere) api.listener.stop();
     }
 }
 
-const LISTEN_HELP =
-    "Open a live connection for this send (needed for non-image files). Disconnects any other Zalo Web " +
-    "session of this account, including a running MCP server; with one running, use its zalo_send_file tool";
+/** Loaded on demand: only the bank commands need it (and its fetch dependency). */
+const bankHelpers = () => import("../utils/bank-helpers.js");
 
-/**
- * TextStyle codes matching zca-js TextStyle enum.
- * Used for --style option and markdown parsing.
- */
-const TEXT_STYLES = {
-    bold: "b",
-    b: "b",
-    italic: "i",
-    i: "i",
-    underline: "u",
-    u: "u",
-    strikethrough: "s",
-    s: "s",
-    red: "c_db342e",
-    orange: "c_f27806",
-    yellow: "c_f7b503",
-    green: "c_15a85f",
-    small: "f_13",
-    big: "f_18",
-};
+// ---------------------------------------------------------------------------------------------
+// History over the live connection
+// ---------------------------------------------------------------------------------------------
 
-/**
- * Parse markdown-like syntax from message text into plain text + styles array.
- * Supports: **bold**, *italic*, __underline__, ~~strikethrough~~,
- *           {red:text}, {orange:text}, {green:text}, {yellow:text},
- *           {big:text}, {small:text}
- */
-function parseMarkdownStyles(input) {
-    const styles = [];
-    let plain = input;
+/** Start the listener for `msg history`; rejects on timeout or on a listener `error`. */
+function startHistoryListener(api) {
+    return new Promise((ok, fail) => {
+        const deadline = setTimeout(() => fail(new Error("Listener connection timeout")), HISTORY_CONNECT_MS);
+        api.listener.on("connected", () => {
+            clearTimeout(deadline);
+            ok();
+        });
+        api.listener.on("error", (err) => {
+            clearTimeout(deadline);
+            fail(err);
+        });
+        api.listener.start({ retryOnClose: false });
+    });
+}
 
-    // Process markdown patterns (order matters: ** before *)
-    const patterns = [
-        { regex: /\*\*(.+?)\*\*/g, st: "b" },
-        { regex: /\*(.+?)\*/g, st: "i" },
-        { regex: /__(.+?)__/g, st: "u" },
-        { regex: /~~(.+?)~~/g, st: "s" },
-        { regex: /\{(red|orange|yellow|green|big|small):(.+?)\}/g, st: null },
-    ];
+/** Ask for one page of older messages; resolves with `[]` when nothing arrives within `waitMs`. */
+function requestPage(api, threadType, beforeId, waitMs) {
+    return new Promise((done) => {
+        let timer = null;
+        const onPage = (messages) => {
+            clearTimeout(timer);
+            api.listener.removeListener("old_messages", onPage);
+            done(messages);
+        };
+        timer = setTimeout(() => {
+            api.listener.removeListener("old_messages", onPage);
+            done([]);
+        }, waitMs);
+        api.listener.on("old_messages", onPage);
+        api.listener.requestOldMessages(threadType, beforeId);
+    });
+}
 
-    for (const p of patterns) {
-        let match;
-        // Re-run from scratch each time since offsets shift
-        while ((match = p.regex.exec(plain)) !== null) {
-            const fullMatch = match[0];
-            const start = match.index;
-            let content, st;
-            if (p.st === null) {
-                // Color/size pattern: {color:text}
-                st = TEXT_STYLES[match[1]];
-                content = match[2];
-            } else {
-                st = p.st;
-                content = match[1];
-            }
-            // Replace the markdown syntax with plain content
-            plain = plain.slice(0, start) + content + plain.slice(start + fullMatch.length);
-            styles.push({ start, len: content.length, st });
-            // Reset regex since string changed
-            p.regex.lastIndex = start + content.length;
+/** Flatten a raw zca-js message into the row printed by `msg history`. */
+function historyRow(raw) {
+    const d = raw.data;
+    const isText = typeof d?.content === "string";
+    return {
+        msgId: d?.msgId,
+        threadId: raw.threadId,
+        senderId: d?.uidFrom || null,
+        senderName: d?.dName || null,
+        text: isText ? d.content : extractMessageText(d?.content, d?.msgType),
+        timestamp: d?.ts ? Number(d.ts) : null,
+        type: isText ? "text" : d?.msgType || "attachment",
+    };
+}
+
+/** Old messages come back for every chat: keep those in the thread or sent by that user id. */
+function belongsTo(raw, threadId) {
+    const want = String(threadId);
+    return String(raw.threadId || "") === want || String(raw.data?.uidFrom || "") === want;
+}
+
+/** Page backwards until `limit` rows are kept, a page is empty, or the cursor stops moving. */
+async function collectHistory(api, threadId, threadType, limit, waitMs) {
+    const rows = [];
+    let cursor = null;
+    let more = true;
+    while (more && rows.length < limit) {
+        const page = await requestPage(api, threadType, cursor, waitMs);
+        if (!page || page.length === 0) break;
+        for (const raw of page) {
+            if (rows.length >= limit) break;
+            if (belongsTo(raw, threadId)) rows.push(historyRow(raw));
         }
+        const tail = page[page.length - 1]?.data;
+        const next = tail?.actionId || tail?.msgId;
+        if (!next || next === cursor) more = false;
+        cursor = next;
     }
-
-    return { plain, styles };
+    return rows.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 }
 
-/**
- * Parse manual style specs: "start:len:style" → { start, len, st }
- * Style names: bold, italic, underline, strikethrough, red, orange, yellow, green, big, small
- */
-function parseStyleSpecs(specs) {
-    return specs
-        .map((spec) => {
-            const [start, len, style] = spec.split(":");
-            const st = TEXT_STYLES[style];
-            if (!st) return null;
-            return { start: Number(start), len: Number(len), st };
-        })
-        .filter(Boolean);
-}
+// ---------------------------------------------------------------------------------------------
+// Commands
+// ---------------------------------------------------------------------------------------------
 
 export function registerMsgCommands(program) {
-    const msg = program.command("msg").description("Send and manage messages");
+    const json = () => program.opts().json;
+    const msg = program.command("msg").description("Send messages and act on them");
 
-    msg.command("send <threadId> <message>")
-        .description("Send a text message with optional formatting")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
+    withThreadType(msg.command("send <threadId> <message>").description("Send a text message, optionally formatted"))
         .option(
             "--mention <specs...>",
-            "Mention users in group message. Format: pos:userId:len (e.g. 0:USER_ID:5). Use userId=-1 for @All.",
+            "Tag people in a group message, each as pos:userId:len (e.g. 0:USER_ID:5); userId -1 tags @All.",
         )
-        .option("--style <specs...>", "Text styles. Format: start:len:style (e.g. 0:5:bold 6:5:italic)")
-        .option("--md", "Parse markdown-like formatting: **bold** *italic* __underline__ ~~strike~~ {red:text}")
-        .option(
-            "--react <icon>",
-            "Auto-react to sent message. Codes: :> (haha), /-heart (heart), /-strong (like), :o (wow), :-(( (cry), :-h (angry)",
-        )
-        .action(async (threadId, message, opts) => {
-            try {
-                // Parse mention specs: "pos:uid:len" → { pos, uid, len }
-                const mentions = (opts.mention || []).map((spec) => {
-                    const [pos, uid, len] = spec.split(":");
-                    return { pos: Number(pos), uid, len: Number(len) };
-                });
-
-                // Parse text styles
-                let styles = [];
-                let finalMsg = message;
-
-                if (opts.md) {
-                    // Markdown-like parsing: **bold** *italic* __underline__ ~~strike~~
-                    const parsed = parseMarkdownStyles(message);
-                    finalMsg = parsed.plain;
-                    styles = parsed.styles;
-                }
-
-                if (opts.style) {
-                    // Manual style specs: start:len:style
-                    styles = styles.concat(parseStyleSpecs(opts.style));
-                }
-
-                // Build message content
-                const hasExtras = mentions.length > 0 || styles.length > 0;
-                const msgContent = hasExtras
-                    ? { msg: finalMsg, ...(mentions.length > 0 && { mentions }), ...(styles.length > 0 && { styles }) }
-                    : finalMsg;
-
+        .option("--style <specs...>", "Style ranges as start:len:style (e.g. 0:5:bold 6:5:italic)")
+        .option("--md", "Read inline markup: **bold** *italic* __underline__ ~~strike~~ {red:text}")
+        .option("--react <icon>", `React to the message right after sending it. Codes: ${REACTION_CODES}`)
+        .action(
+            guarded(null, async (threadId, message, opts) => {
+                const mentions = mentionSpecs(opts.mention);
+                const formatted = opts.md ? markdownToStyles(message) : { plain: message, styles: [] };
+                const styles = opts.style ? formatted.styles.concat(styleSpecsToRanges(opts.style)) : formatted.styles;
+                const type = Number(opts.type);
                 const cliMsgId = String(Date.now());
-                const result = await getApi().sendMessage(msgContent, threadId, Number(opts.type));
+                const payload = messagePayload(formatted.plain, mentions, styles);
+                const result = await getApi().sendMessage(payload, threadId, type);
                 result.cliMsgId = cliMsgId;
-                output(result, program.opts().json, () => success("Message sent"));
+                output(result, json(), () => success("Message sent"));
+                const sentId = result.message?.msgId;
+                if (!opts.react || !sentId) return;
+                await getApi().addReaction(opts.react, { data: { msgId: String(sentId), cliMsgId }, threadId, type });
+                success(`Auto-reacted with '${opts.react}'`);
+            }),
+        );
 
-                // Auto-react if --react flag provided
-                if (opts.react && result.message?.msgId) {
-                    const dest = {
-                        data: { msgId: String(result.message.msgId), cliMsgId },
-                        threadId,
-                        type: Number(opts.type),
-                    };
-                    await getApi().addReaction(opts.react, dest);
-                    success(`Auto-reacted with '${opts.react}'`);
-                }
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    const fileCommand = (spec, about, timeoutHelp, doneText) =>
+        withThreadType(msg.command(spec).description(about))
+            .option("-m, --caption <text>", "Text to send along with them", "")
+            .option("--timeout <seconds>", timeoutHelp, "60")
+            .option("--listen", LISTEN_HELP)
+            .action(
+                guarded(
+                    null,
+                    async (threadId, paths, opts) => {
+                        const result = await sendLocalFiles(threadId, paths, opts);
+                        output(result, json(), () => success(doneText(threadId)));
+                    },
+                    quitShortly,
+                ),
+            );
+    fileCommand(
+        "send-image <threadId> <paths...>",
+        "Send one or more pictures",
+        "Stop waiting if Zalo has not confirmed a file upload within this many seconds",
+        (t) => `Image(s) sent to ${t}`,
+    );
+    fileCommand(
+        "send-file <threadId> <paths...>",
+        "Send documents or other files (docx, pdf, zip, ...)",
+        "Stop waiting if Zalo has not confirmed the upload within this many seconds",
+        (t) => `File(s) sent to ${t}`,
+    );
 
-    msg.command("send-image <threadId> <paths...>")
-        .description("Send one or more images")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("-m, --caption <text>", "Caption text", "")
-        .option("--timeout <seconds>", "Give up when Zalo has not confirmed a file upload by then", "60")
-        .option("--listen", LISTEN_HELP)
-        .action(async (threadId, paths, opts) => {
-            try {
-                const result = await sendPaths(threadId, paths, opts);
-                output(result, program.opts().json, () => success(`Image(s) sent to ${threadId}`));
-            } catch (e) {
-                error(e.message);
-                exitSoon();
-            }
-        });
-
-    msg.command("send-file <threadId> <paths...>")
-        .description("Send files (docx, pdf, zip, etc.)")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("-m, --caption <text>", "Caption text", "")
-        .option("--timeout <seconds>", "Give up when Zalo has not confirmed the upload by then", "60")
-        .option("--listen", LISTEN_HELP)
-        .action(async (threadId, paths, opts) => {
-            try {
-                const result = await sendPaths(threadId, paths, opts);
-                output(result, program.opts().json, () => success(`File(s) sent to ${threadId}`));
-            } catch (e) {
-                error(e.message);
-                exitSoon();
-            }
-        });
-
-    msg.command("send-card <threadId> <userId>")
-        .description("Send a contact card (danh thiếp)")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("--phone <num>", "Phone number (auto-fetched if omitted)")
-        .action(async (threadId, userId, opts) => {
-            try {
+    withThreadType(
+        msg.command("send-card <threadId> <userId>").description("Share someone's contact card (danh thiếp)"),
+    )
+        .option("--phone <num>", "Phone number to show (looked up from the profile when left out)")
+        .action(
+            guarded(null, async (threadId, userId, opts) => {
                 const api = getApi();
                 let phone = opts.phone;
                 if (!phone) {
-                    const userInfo = await api.getUserInfo(userId);
-                    const profiles = userInfo?.changed_profiles || {};
-                    phone = profiles[userId]?.phoneNumber || "";
+                    const profile = (await api.getUserInfo(userId))?.changed_profiles?.[userId];
+                    phone = profile?.phoneNumber || "";
                     if (phone) info(`Auto-detected phone: ${phone}`);
                 }
-                const cardOpts = { userId };
-                if (phone) cardOpts.phoneNumber = phone;
-                const result = await api.sendCard(cardOpts, threadId, Number(opts.type));
-                output(result, program.opts().json, () => success("Card sent"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+                const card = phone ? { userId, phoneNumber: phone } : { userId };
+                const result = await api.sendCard(card, threadId, Number(opts.type));
+                output(result, json(), () => success("Card sent"));
+            }),
+        );
 
-    msg.command("send-bank <threadId> <accountNumber>")
-        .description("Send a bank card (số tài khoản)")
-        .requiredOption("-b, --bank <name>", "Bank name (ocb, vcb, bidv) or BIN code")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("-n, --name <holder>", "Account holder name")
-        .action(async (threadId, accountNumber, opts) => {
-            try {
-                const { resolveBankBin, BIN_TO_DISPLAY } = await import("../utils/bank-helpers.js");
+    withThreadType(
+        msg
+            .command("send-bank <threadId> <accountNumber>")
+            .description("Send a bank account card (số tài khoản)")
+            .requiredOption("-b, --bank <name>", "Bank short name (ocb, vcb, bidv, ...) or its BIN"),
+    )
+        .option("-n, --name <holder>", "Name of the account holder")
+        .action(
+            guarded(null, async (threadId, accountNumber, opts) => {
+                const { resolveBankBin, BIN_TO_DISPLAY } = await bankHelpers();
                 const bin = resolveBankBin(opts.bank);
-                if (!bin) {
-                    error(`Unknown bank: '${opts.bank}'`);
-                    return;
-                }
+                if (!bin) return error(`Unknown bank: '${opts.bank}'`);
                 info(`Bank: ${BIN_TO_DISPLAY[bin] || bin} (BIN ${bin})`);
+                const card = { binBank: bin, numAccBank: accountNumber };
+                if (opts.name) card.nameAccBank = opts.name;
+                const result = await getApi().sendBankCard(card, threadId, Number(opts.type));
+                output(result, json(), () => success(`Bank card sent: ${BIN_TO_DISPLAY[bin]} / ${accountNumber}`));
+            }),
+        );
 
-                const payload = { binBank: bin, numAccBank: accountNumber };
-                if (opts.name) payload.nameAccBank = opts.name;
-                const result = await getApi().sendBankCard(payload, threadId, Number(opts.type));
-                output(result, program.opts().json, () =>
-                    success(`Bank card sent: ${BIN_TO_DISPLAY[bin]} / ${accountNumber}`),
-                );
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    withThreadType(
+        msg
+            .command("send-qr-transfer <threadId> <accountNumber>")
+            .description("Make a VietQR transfer code and send it as a picture")
+            .requiredOption("-b, --bank <name>", "Bank short name or its BIN")
+            .option("-a, --amount <n>", "Amount to transfer, in VND", parseInt)
+            .option("-m, --content <text>", "Transfer note (50 characters at most)")
+            .option("--template <tpl>", "Look of the QR picture: compact, print or qronly", "compact"),
+    ).action(
+        guarded(null, async (threadId, accountNumber, opts) => {
+            const { resolveBankBin, BIN_TO_DISPLAY, generateQrTransferImage } = await bankHelpers();
+            const bin = resolveBankBin(opts.bank);
+            if (!bin) return error(`Unknown bank: '${opts.bank}'`);
+            const note = opts.content;
+            if (note && note.length > 50) return error(`Content too long (${note.length} chars). VietQR max is 50.`);
+            const bankName = BIN_TO_DISPLAY[bin];
+            const money = opts.amount ? `${opts.amount.toLocaleString()}đ` : null;
+            info(`Generating QR: ${bankName} / ${accountNumber}${money ? ` / ${money}` : ""}`);
 
-    msg.command("send-qr-transfer <threadId> <accountNumber>")
-        .description("Generate VietQR and send as image")
-        .requiredOption("-b, --bank <name>", "Bank name or BIN code")
-        .option("-a, --amount <n>", "Transfer amount in VND", parseInt)
-        .option("-m, --content <text>", "Transfer content (max 50 chars)")
-        .option("--template <tpl>", "QR style: compact, print, qronly", "compact")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .action(async (threadId, accountNumber, opts) => {
+            const picture = await generateQrTransferImage(bin, accountNumber, opts.amount, note, opts.template);
+            if (!picture) return error("Failed to generate QR image");
+
+            const caption = [`QR chuyển khoản ${bankName} - ${accountNumber}`, money, note || null]
+                .filter(Boolean)
+                .join(" - ");
+            const result = await getApi().sendMessage(
+                { msg: caption, attachments: [picture] },
+                threadId,
+                Number(opts.type),
+            );
+            // The picture sat in a temp folder only for this send.
             try {
-                const { resolveBankBin, BIN_TO_DISPLAY, generateQrTransferImage } =
-                    await import("../utils/bank-helpers.js");
-                const bin = resolveBankBin(opts.bank);
-                if (!bin) {
-                    error(`Unknown bank: '${opts.bank}'`);
-                    return;
-                }
-                if (opts.content && opts.content.length > 50) {
-                    error(`Content too long (${opts.content.length} chars). VietQR max is 50.`);
-                    return;
-                }
-                info(
-                    `Generating QR: ${BIN_TO_DISPLAY[bin]} / ${accountNumber}${opts.amount ? ` / ${opts.amount.toLocaleString()}đ` : ""}`,
-                );
-
-                const qrPath = await generateQrTransferImage(
-                    bin,
-                    accountNumber,
-                    opts.amount,
-                    opts.content,
-                    opts.template,
-                );
-                if (!qrPath) {
-                    error("Failed to generate QR image");
-                    return;
-                }
-
-                const caption = [
-                    `QR chuyển khoản ${BIN_TO_DISPLAY[bin]} - ${accountNumber}`,
-                    opts.amount ? `${opts.amount.toLocaleString()}đ` : null,
-                    opts.content || null,
-                ]
-                    .filter(Boolean)
-                    .join(" - ");
-
-                const result = await getApi().sendMessage(
-                    { msg: caption, attachments: [qrPath] },
-                    threadId,
-                    Number(opts.type),
-                );
-
-                // Cleanup temp file
-                try {
-                    (await import("fs")).unlinkSync(qrPath);
-                } catch {}
-
-                output(result, program.opts().json, () => success(`QR transfer sent to ${threadId}`));
-            } catch (e) {
-                error(e.message);
+                (await import("fs")).unlinkSync(picture);
+            } catch {
+                /* already gone */
             }
-        });
+            output(result, json(), () => success(`QR transfer sent to ${threadId}`));
+        }),
+    );
 
-    msg.command("sticker <threadId> <keyword>")
-        .description("Search and send a sticker")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .action(async (threadId, keyword, opts) => {
-            try {
-                const api = getApi();
-                const search = await api.searchSticker(keyword);
-                const first = search?.[0];
-                if (!first) {
-                    error("No sticker found");
-                    return;
-                }
-                // sendSticker expects {id, cateId, type} object
-                const stickerObj = {
-                    id: first.sticker_id || first.stickerId || first.id,
-                    cateId: first.cate_id || first.cateId,
-                    type: first.type || 7,
-                };
-                const result = await api.sendSticker(stickerObj, threadId, Number(opts.type));
-                output(result, program.opts().json, () => success("Sticker sent"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    withThreadType(
+        msg.command("sticker <threadId> <keyword>").description("Find a sticker by keyword and send it"),
+    ).action(
+        guarded(null, async (threadId, keyword, opts) => {
+            const api = getApi();
+            const hit = (await api.searchSticker(keyword))?.[0];
+            if (!hit) return error("No sticker found");
+            // sendSticker takes { id, cateId, type }; search results spell the fields either way.
+            const sticker = {
+                id: hit.sticker_id || hit.stickerId || hit.id,
+                cateId: hit.cate_id || hit.cateId,
+                type: hit.type || 7,
+            };
+            const result = await api.sendSticker(sticker, threadId, Number(opts.type));
+            output(result, json(), () => success("Sticker sent"));
+        }),
+    );
 
-    msg.command("send-voice <threadId> <voiceUrl>")
-        .description("Send a voice message from URL")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("--ttl <ms>", "Time to live in milliseconds", parseInt, 0)
-        .action(async (threadId, voiceUrl, opts) => {
-            try {
+    withThreadType(msg.command("send-voice <threadId> <voiceUrl>").description("Send a voice message hosted at a URL"))
+        .option("--ttl <ms>", "Lifetime of the message in milliseconds", parseInt, 0)
+        .action(
+            guarded("Send voice failed", async (threadId, voiceUrl, opts) => {
                 info(`Sending voice: ${voiceUrl}`);
                 const result = await getApi().sendVoice({ voiceUrl, ttl: opts.ttl }, threadId, Number(opts.type));
-                output(result, program.opts().json, () => success(`Voice sent to ${threadId}`));
-            } catch (e) {
-                error(`Send voice failed: ${e.message}`);
-            }
-        });
+                output(result, json(), () => success(`Voice sent to ${threadId}`));
+            }),
+        );
 
-    msg.command("send-link <threadId> <url>")
-        .description("Send a link with auto-preview (title, description, thumbnail)")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("-m, --caption <text>", "Caption text")
-        .action(async (threadId, url, opts) => {
-            try {
+    withThreadType(
+        msg
+            .command("send-link <threadId> <url>")
+            .description("Send a link; Zalo builds the preview (title, text, picture)"),
+    )
+        .option("-m, --caption <text>", "Text to send with the link")
+        .action(
+            guarded("Send link failed", async (threadId, url, opts) => {
                 info(`Sending link: ${url}`);
                 const result = await getApi().sendLink({ link: url, msg: opts.caption }, threadId, Number(opts.type));
-                output(result, program.opts().json, () => success(`Link sent to ${threadId}`));
-            } catch (e) {
-                error(`Send link failed: ${e.message}`);
-            }
-        });
+                output(result, json(), () => success(`Link sent to ${threadId}`));
+            }),
+        );
 
-    msg.command("send-video <threadId> <videoUrl>")
-        .description("Send a video from URL")
-        .requiredOption("--thumb <url>", "Thumbnail image URL")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("-m, --caption <text>", "Caption text", "")
-        .option("-d, --duration <ms>", "Video duration in milliseconds", parseInt)
-        .option("-W, --width <px>", "Video width", parseInt, 1280)
-        .option("-H, --height <px>", "Video height", parseInt, 720)
-        .action(async (threadId, videoUrl, opts) => {
-            try {
+    withThreadType(
+        msg
+            .command("send-video <threadId> <videoUrl>")
+            .description("Send a video hosted at a URL")
+            .requiredOption("--thumb <url>", "URL of the preview picture"),
+    )
+        .option("-m, --caption <text>", "Text to send with the video", "")
+        .option("-d, --duration <ms>", "Length of the video in milliseconds", parseInt)
+        .option("-W, --width <px>", "Frame width in pixels", parseInt, 1280)
+        .option("-H, --height <px>", "Frame height in pixels", parseInt, 720)
+        .action(
+            guarded("Send video failed", async (threadId, videoUrl, opts) => {
                 info(`Sending video: ${videoUrl}`);
-                const result = await getApi().sendVideo(
-                    {
-                        videoUrl,
-                        thumbnailUrl: opts.thumb,
-                        msg: opts.caption,
-                        duration: opts.duration,
-                        width: opts.width,
-                        height: opts.height,
-                    },
-                    threadId,
-                    Number(opts.type),
-                );
-                output(result, program.opts().json, () => success(`Video sent to ${threadId}`));
-            } catch (e) {
-                error(`Send video failed: ${e.message}`);
-            }
-        });
+                const { thumb, caption, duration, width, height } = opts;
+                const video = { videoUrl, thumbnailUrl: thumb, msg: caption, duration, width, height };
+                const result = await getApi().sendVideo(video, threadId, Number(opts.type));
+                output(result, json(), () => success(`Video sent to ${threadId}`));
+            }),
+        );
 
     msg.command("sticker-list <keyword>")
-        .description("Search stickers by keyword (returns sticker IDs)")
-        .action(async (keyword) => {
-            try {
+        .description("Look up sticker IDs for a keyword")
+        .action(
+            guarded("Sticker search failed", async (keyword) => {
                 const result = await getApi().getStickers(keyword);
-                output(result, program.opts().json, () => {
+                output(result, json(), () => {
                     const ids = Array.isArray(result) ? result : [];
                     info(`${ids.length} sticker(s) found for "${keyword}"`);
-                    for (const id of ids) console.log(`  ${id}`);
+                    ids.forEach((id) => console.log(`  ${id}`));
                 });
-            } catch (e) {
-                error(`Sticker search failed: ${e.message}`);
-            }
-        });
+            }),
+        );
 
     msg.command("sticker-detail <stickerIds...>")
-        .description("Get sticker details by IDs")
-        .action(async (stickerIds) => {
-            try {
-                const ids = stickerIds.map(Number);
-                const result = await getApi().getStickersDetail(ids);
-                output(result, program.opts().json);
-            } catch (e) {
-                error(`Sticker detail failed: ${e.message}`);
-            }
-        });
+        .description("Show details of the given sticker IDs")
+        .action(
+            guarded("Sticker detail failed", async (stickerIds) => {
+                output(await getApi().getStickersDetail(stickerIds.map(Number)), json());
+            }),
+        );
 
     msg.command("sticker-category <categoryId>")
-        .description("Get sticker category details")
-        .action(async (categoryId) => {
-            try {
-                const result = await getApi().getStickerCategoryDetail(Number(categoryId));
-                output(result, program.opts().json);
-            } catch (e) {
-                error(`Sticker category failed: ${e.message}`);
-            }
-        });
+        .description("Show one sticker category")
+        .action(
+            guarded("Sticker category failed", async (categoryId) => {
+                output(await getApi().getStickerCategoryDetail(Number(categoryId)), json());
+            }),
+        );
 
-    msg.command("react <msgId> <threadId> <reaction>")
-        .description(
-            "React to a message. Reaction codes: :> (haha), /-heart (heart), /-strong (like), :o (wow), :-(( (cry), :-h (angry)",
-        )
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("-c, --cli-msg-id <id>", "Client message ID (required for reaction to appear, get from listen --json)")
-        .action(async (msgId, threadId, reaction, opts) => {
-            try {
-                // zca-js addReaction(icon, dest) — dest needs msgId + cliMsgId
-                const dest = {
-                    data: { msgId, cliMsgId: opts.cliMsgId || msgId },
-                    threadId,
-                    type: Number(opts.type),
-                };
+    withThreadType(
+        msg.command("react <msgId> <threadId> <reaction>").description(`React to a message. Codes: ${REACTION_CODES}`),
+    )
+        .option("-c, --cli-msg-id <id>", "Client message ID; without it the reaction may not show (see listen --json)")
+        .action(
+            guarded("React failed", async (msgId, threadId, reaction, opts) => {
+                // addReaction(icon, dest): dest carries both ids; the server id stands in for a missing client id.
+                const dest = { data: { msgId, cliMsgId: opts.cliMsgId || msgId }, threadId, type: Number(opts.type) };
                 const result = await getApi().addReaction(reaction, dest);
-                output(result, program.opts().json, () => success(`Reacted with '${reaction}'`));
-            } catch (e) {
-                error(`React failed: ${e.message}`);
-            }
-        });
+                output(result, json(), () => success(`Reacted with '${reaction}'`));
+            }),
+        );
 
-    msg.command("delete <msgId> <threadId>")
-        .description("Delete a message you sent")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .action(async (msgId, threadId, opts) => {
-            try {
-                const result = await getApi().deleteMessage(msgId, threadId, Number(opts.type));
-                output(result, program.opts().json, () => success("Message deleted"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    withThreadType(msg.command("delete <msgId> <threadId>").description("Delete one of your own messages")).action(
+        guarded(null, async (msgId, threadId, opts) => {
+            const result = await getApi().deleteMessage(msgId, threadId, Number(opts.type));
+            output(result, json(), () => success("Message deleted"));
+        }),
+    );
 
-    msg.command("undo <msgId> <threadId>")
-        .description("Recall/undo a message for both sides (like Zalo app recall). Requires cliMsgId.")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("-c, --cli-msg-id <id>", "Client message ID (required, get from listen --json or send --json)")
-        .action(async (msgId, threadId, opts) => {
-            try {
+    withThreadType(
+        msg
+            .command("undo <msgId> <threadId>")
+            .description("Recall a message for everyone, like recall in the Zalo app (needs the cliMsgId)"),
+    )
+        .option("-c, --cli-msg-id <id>", "Client message ID, required (shown by listen --json or send --json)")
+        .action(
+            guarded("Undo failed", async (msgId, threadId, opts) => {
                 if (!opts.cliMsgId) {
-                    error("cliMsgId is required for undo. Get it from: listen --json or send --json output.");
-                    return;
+                    return error("cliMsgId is required for undo. Get it from: listen --json or send --json output.");
                 }
-                const payload = { msgId, cliMsgId: opts.cliMsgId };
-                const result = await getApi().undo(payload, threadId, Number(opts.type));
-                output(result, program.opts().json, () => success("Message recalled (undone)"));
-            } catch (e) {
-                error(`Undo failed: ${e.message}`);
-            }
-        });
+                const result = await getApi().undo({ msgId, cliMsgId: opts.cliMsgId }, threadId, Number(opts.type));
+                output(result, json(), () => success("Message recalled (undone)"));
+            }),
+        );
 
-    msg.command("forward <msgId> <threadId>")
-        .description("Forward a message to another thread")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .action(async (msgId, threadId, opts) => {
-            try {
-                const result = await getApi().forwardMessage(msgId, threadId, Number(opts.type));
-                output(result, program.opts().json, () => success("Message forwarded"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    withThreadType(
+        msg.command("forward <msgId> <threadId>").description("Forward a message into another conversation"),
+    ).action(
+        guarded(null, async (msgId, threadId, opts) => {
+            const result = await getApi().forwardMessage(msgId, threadId, Number(opts.type));
+            output(result, json(), () => success("Message forwarded"));
+        }),
+    );
 
-    msg.command("history <threadId>")
-        .description("Fetch message history from a DM or group conversation via WebSocket")
-        .option("-t, --type <n>", "Thread type: 0=User(DM), 1=Group", "0")
-        .option("-n, --limit <n>", "Max messages to fetch (fetches in pages until limit)", "50")
-        .option("--timeout <ms>", "Timeout in milliseconds waiting for response", "15000")
+    withThreadType(
+        msg.command("history <threadId>").description("Read past messages of a chat or group over the live WebSocket"),
+        "Conversation kind: 0=User (DM), 1=Group",
+    )
+        .option("-n, --limit <n>", "Most messages to return (pages are fetched until this many)", "50")
+        .option("--timeout <ms>", "Milliseconds to wait for each page", "15000")
         .action(async (threadId, opts) => {
-            const jsonMode = program.opts().json;
+            const jsonMode = json();
             const threadType = Number(opts.type);
             const limit = Number(opts.limit);
-            const timeout = Number(opts.timeout);
-
             try {
                 if (!jsonMode && limit > 100) {
                     info(
                         `Warning: fetching up to ${limit} messages. Large history may use significant memory and bandwidth.`,
                     );
                 }
-
                 const api = getApi();
-                const allMessages = [];
-                let lastMsgId = null;
-                let done = false;
-
-                // Start listener (required for WebSocket requestOldMessages)
-                await new Promise((resolve, reject) => {
-                    const timer = setTimeout(() => reject(new Error("Listener connection timeout")), 10000);
-                    api.listener.on("connected", () => {
-                        clearTimeout(timer);
-                        resolve();
-                    });
-                    api.listener.on("error", (err) => {
-                        clearTimeout(timer);
-                        reject(err);
-                    });
-                    api.listener.start({ retryOnClose: false });
+                await startHistoryListener(api);
+                const messages = await collectHistory(api, threadId, threadType, limit, Number(opts.timeout));
+                const kind = threadType === 0 ? "dm" : "group";
+                output({ threadId, threadType: kind, count: messages.length, messages }, jsonMode, () => {
+                    success(`${messages.length} message(s) from ${threadId}`);
+                    for (const row of messages) {
+                        const when = row.timestamp ? new Date(row.timestamp).toLocaleString() : "?";
+                        const who = row.senderName || row.senderId || "?";
+                        console.log(`  [${when}] ${who}: ${(row.text || "").slice(0, 200)}`);
+                    }
                 });
-
-                // Fetch pages until limit reached or no more messages
-                while (!done && allMessages.length < limit) {
-                    const pageMessages = await new Promise((resolve) => {
-                        const handler = (messages) => {
-                            clearTimeout(timer);
-                            api.listener.removeListener("old_messages", handler);
-                            resolve(messages);
-                        };
-                        const timer = setTimeout(() => {
-                            api.listener.removeListener("old_messages", handler);
-                            resolve([]);
-                        }, timeout);
-
-                        api.listener.on("old_messages", handler);
-                        api.listener.requestOldMessages(threadType, lastMsgId);
-                    });
-
-                    if (!pageMessages || pageMessages.length === 0) {
-                        done = true;
-                        break;
-                    }
-
-                    for (const msg of pageMessages) {
-                        if (allMessages.length >= limit) break;
-                        // API returns messages globally — filter to requested thread
-                        const msgThread = String(msg.threadId || "");
-                        const msgSender = String(msg.data?.uidFrom || "");
-                        const target = String(threadId);
-                        if (msgThread !== target && msgSender !== target) continue;
-                        allMessages.push({
-                            msgId: msg.data?.msgId,
-                            threadId: msg.threadId,
-                            senderId: msg.data?.uidFrom || null,
-                            senderName: msg.data?.dName || null,
-                            text:
-                                typeof msg.data?.content === "string"
-                                    ? msg.data.content
-                                    : extractMessageText(msg.data?.content, msg.data?.msgType),
-                            timestamp: msg.data?.ts ? Number(msg.data.ts) : null,
-                            type: typeof msg.data?.content === "string" ? "text" : msg.data?.msgType || "attachment",
-                        });
-                    }
-
-                    // Use last message's actionId for pagination
-                    const lastMsg = pageMessages[pageMessages.length - 1];
-                    const nextId = lastMsg?.data?.actionId || lastMsg?.data?.msgId;
-                    if (!nextId || nextId === lastMsgId) {
-                        done = true;
-                    }
-                    lastMsgId = nextId;
-                }
-
-                // Sort by timestamp (oldest first)
-                allMessages.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-
-                output(
-                    {
-                        threadId,
-                        threadType: threadType === 0 ? "dm" : "group",
-                        count: allMessages.length,
-                        messages: allMessages,
-                    },
-                    jsonMode,
-                    () => {
-                        success(`${allMessages.length} message(s) from ${threadId}`);
-                        for (const m of allMessages) {
-                            const date = m.timestamp ? new Date(m.timestamp).toLocaleString() : "?";
-                            const name = m.senderName || m.senderId || "?";
-                            console.log(`  [${date}] ${name}: ${(m.text || "").slice(0, 200)}`);
-                        }
-                    },
-                );
-
-                // Clean up listener
                 api.listener.stop();
                 process.exit(0);
             } catch (e) {
-                try {
-                    api.listener.stop();
-                } catch {}
+                // The listener is left as is here: the process ends on the next line.
                 error(`History fetch failed: ${e.message}`);
                 process.exit(1);
             }

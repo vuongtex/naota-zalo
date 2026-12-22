@@ -1,25 +1,35 @@
 name: CI
 
+# Every push to main and every pull request into it runs lint, format and tests on the Node versions NAOTA supports.
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
 
 jobs:
-  lint-and-test:
+  check:
+    name: Check on Node ${{ matrix.node }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [20, 22]
+        node: [20, 22]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Get the code
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm test
-      - run: node src/index.js --version
-      - run: node src/index.js --help
+          node-version: ${{ matrix.node }}
+      - name: Install exact dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
+      - name: Tests (includes the outside-contract snapshot)
+        run: npm test
+      - name: The CLI starts
+        run: |
+          node src/index.js --version
+          node src/index.js --help

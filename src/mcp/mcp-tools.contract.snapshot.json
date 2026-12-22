@@ -1,0 +1,1291 @@
+[
+    {
+        "label": "get_messages all",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "messages": [
+                {
+                    "id": "b1",
+                    "cliMsgId": "c1",
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "hi",
+                    "type": "text",
+                    "timestamp": 100,
+                    "threadName": "Nhom A"
+                },
+                {
+                    "id": "b2",
+                    "cliMsgId": "c2",
+                    "threadId": "d1",
+                    "senderId": "u2",
+                    "text": "[photo]",
+                    "type": "photo",
+                    "timestamp": 200,
+                    "attachment": {
+                        "type": "photo",
+                        "url": "https://x/p.jpg",
+                        "description": null,
+                        "localPath": "/tmp/p.jpg"
+                    },
+                    "threadName": "Lan"
+                },
+                {
+                    "id": "b3",
+                    "cliMsgId": "c3",
+                    "threadId": "d1",
+                    "senderId": "u2",
+                    "text": "x",
+                    "type": "file",
+                    "timestamp": 300,
+                    "threadName": "Lan"
+                }
+            ],
+            "cursor": 7,
+            "hasMore": false,
+            "sync": {
+                "complete": true,
+                "from": null,
+                "to": null
+            }
+        },
+        "calls": [
+            ["buffer", "read", "<undefined>", 0, 20],
+            ["sync", "status", null, null]
+        ]
+    },
+    {
+        "label": "get_messages one thread",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "messages": [
+                {
+                    "id": "b2",
+                    "cliMsgId": "c2",
+                    "threadId": "d1",
+                    "senderId": "u2",
+                    "text": "[photo]",
+                    "type": "photo",
+                    "timestamp": 200,
+                    "attachment": {
+                        "type": "photo",
+                        "url": "https://x/p.jpg",
+                        "description": null,
+                        "localPath": "/tmp/p.jpg"
+                    },
+                    "threadName": "Lan"
+                },
+                {
+                    "id": "b3",
+                    "cliMsgId": "c3",
+                    "threadId": "d1",
+                    "senderId": "u2",
+                    "text": "x",
+                    "type": "file",
+                    "timestamp": 300,
+                    "threadName": "Lan"
+                }
+            ],
+            "cursor": 7,
+            "hasMore": false,
+            "sync": {
+                "complete": true,
+                "from": null,
+                "to": null
+            }
+        },
+        "calls": [
+            ["buffer", "read", "d1", 4, 5],
+            ["sync", "status", null, null]
+        ]
+    },
+    {
+        "label": "get_messages no stores",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "messages": [
+                {
+                    "id": "b1",
+                    "cliMsgId": "c1",
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "hi",
+                    "type": "text",
+                    "timestamp": 100,
+                    "threadName": "Nhom A"
+                },
+                {
+                    "id": "b2",
+                    "cliMsgId": "c2",
+                    "threadId": "d1",
+                    "senderId": "u2",
+                    "text": "[photo]",
+                    "type": "photo",
+                    "timestamp": 200,
+                    "attachment": {
+                        "type": "photo",
+                        "url": "https://x/p.jpg",
+                        "description": null,
+                        "localPath": "/tmp/p.jpg"
+                    },
+                    "threadName": "Lan"
+                },
+                {
+                    "id": "b3",
+                    "cliMsgId": "c3",
+                    "threadId": "d1",
+                    "senderId": "u2",
+                    "text": "x",
+                    "type": "file",
+                    "timestamp": 300,
+                    "threadName": "Lan"
+                }
+            ],
+            "cursor": 7,
+            "hasMore": false
+        },
+        "calls": [["buffer", "read", "<undefined>", 0, 20]]
+    },
+    {
+        "label": "send plain",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "messageId": 111
+        },
+        "calls": [["api", "sendMessage", "hello", "d1", 0]]
+    },
+    {
+        "label": "send styles partly kept",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "messageId": 111
+        },
+        "calls": [
+            [
+                "api",
+                "sendMessage",
+                {
+                    "msg": "abcdef",
+                    "styles": [
+                        {
+                            "start": 0,
+                            "len": 2,
+                            "st": "b"
+                        }
+                    ]
+                },
+                "g1",
+                1
+            ]
+        ]
+    },
+    {
+        "label": "send styles all dropped",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "messageId": 111
+        },
+        "calls": [["api", "sendMessage", "ab", "g1", 1]]
+    },
+    {
+        "label": "send quote from history",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "messageId": 111
+        },
+        "calls": [
+            [
+                "api",
+                "sendMessage",
+                {
+                    "msg": "re",
+                    "quote": {
+                        "content": "old",
+                        "msgType": "webchat",
+                        "propertyExt": "<undefined>",
+                        "uidFrom": "u1",
+                        "msgId": "h1",
+                        "cliMsgId": "hc1",
+                        "ts": "50",
+                        "ttl": 0
+                    }
+                },
+                "g1",
+                1
+            ]
+        ]
+    },
+    {
+        "label": "send quote from buffer with styles",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "messageId": 111
+        },
+        "calls": [
+            [
+                "api",
+                "sendMessage",
+                {
+                    "msg": "reply",
+                    "styles": [
+                        {
+                            "start": 0,
+                            "len": 1,
+                            "st": "b"
+                        }
+                    ],
+                    "quote": {
+                        "content": "hi",
+                        "msgType": "webchat",
+                        "propertyExt": "<undefined>",
+                        "uidFrom": "u1",
+                        "msgId": "b1",
+                        "cliMsgId": "c1",
+                        "ts": "100",
+                        "ttl": 0
+                    }
+                },
+                "g1",
+                1
+            ]
+        ]
+    },
+    {
+        "label": "send quote unknown",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Message zz is not in the live buffer or history of thread g1, so it cannot be quoted. Read it first with zalo_get_messages / zalo_get_history, or send without replyToMsgId.",
+        "calls": []
+    },
+    {
+        "label": "send quote no cli",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Message h2 has no client id (cliMsgId), so it cannot be quoted.",
+        "calls": []
+    },
+    {
+        "label": "send quote not text",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Message h3 is not a text message (type: photo); only text messages can be quoted.",
+        "calls": []
+    },
+    {
+        "label": "send api error",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: sendMessage failed",
+        "calls": [["api", "sendMessage", "x", "d1", 0]]
+    },
+    {
+        "label": "send via live session",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "messageId": 111
+        },
+        "calls": [["liveApi", "sendMessage", "live", "d1", 0]]
+    },
+    {
+        "label": "typing",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true
+        },
+        "calls": [["api", "sendTypingEvent", "d1", 0]]
+    },
+    {
+        "label": "typing error",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: sendTypingEvent failed",
+        "calls": [["api", "sendTypingEvent", "g1", 1]]
+    },
+    {
+        "label": "send file outside outbox",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: <OUTBOX> does not exist; copy the files to send there first",
+        "calls": []
+    },
+    {
+        "label": "react with given cli",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "msgId": "b1",
+            "reaction": "heart",
+            "emoji": "❤️",
+            "removed": false
+        },
+        "calls": [
+            [
+                "api",
+                "addReaction",
+                "/-heart",
+                {
+                    "data": {
+                        "msgId": "b1",
+                        "cliMsgId": "9"
+                    },
+                    "threadId": "g1",
+                    "type": 1
+                }
+            ]
+        ]
+    },
+    {
+        "label": "react lookup buffer",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "msgId": "b1",
+            "reaction": "like",
+            "emoji": "👍",
+            "removed": false
+        },
+        "calls": [
+            [
+                "api",
+                "addReaction",
+                "/-strong",
+                {
+                    "data": {
+                        "msgId": "b1",
+                        "cliMsgId": "c1"
+                    },
+                    "threadId": "g1",
+                    "type": 1
+                }
+            ]
+        ]
+    },
+    {
+        "label": "react lookup history",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "msgId": "h1",
+            "reaction": null,
+            "emoji": null,
+            "removed": true
+        },
+        "calls": [
+            [
+                "api",
+                "addReaction",
+                "",
+                {
+                    "data": {
+                        "msgId": "h1",
+                        "cliMsgId": "hc1"
+                    },
+                    "threadId": "g1",
+                    "type": 1
+                }
+            ]
+        ]
+    },
+    {
+        "label": "react unknown reaction",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Unknown reaction \"zzz\". Use one of: heart, like, haha, wow, cry, angry, kiss, tears_of_joy, rose, broken_heart, dislike, love, confused, wink, ok, peace, thanks, pray, handclap, sad, big_laugh, cool, the emoji itself, or \"none\" to remove.",
+        "calls": []
+    },
+    {
+        "label": "react unknown message",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Message nn is not in the live buffer or history, so its cliMsgId is unknown. Pass cliMsgId (it is on every message from zalo_get_messages / zalo_get_history).",
+        "calls": []
+    },
+    {
+        "label": "list threads all",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threads": [
+                {
+                    "threadId": "g1",
+                    "unread": 2,
+                    "threadType": "group",
+                    "name": "Nhom A",
+                    "memberCount": 12
+                },
+                {
+                    "threadId": "d1",
+                    "unread": 1,
+                    "threadType": "dm",
+                    "name": "Lan"
+                },
+                {
+                    "threadId": "q9",
+                    "unread": 0,
+                    "threadType": "unknown",
+                    "name": null
+                }
+            ],
+            "total": 3
+        },
+        "calls": [["buffer", "getStats", 0]]
+    },
+    {
+        "label": "list threads dm",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threads": [
+                {
+                    "threadId": "d1",
+                    "unread": 1,
+                    "threadType": "dm",
+                    "name": "Lan"
+                }
+            ],
+            "total": 1
+        },
+        "calls": [["buffer", "getStats", 0]]
+    },
+    {
+        "label": "list threads group",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threads": [
+                {
+                    "threadId": "g1",
+                    "unread": 2,
+                    "threadType": "group",
+                    "name": "Nhom A",
+                    "memberCount": 12
+                }
+            ],
+            "total": 1
+        },
+        "calls": [["buffer", "getStats", 0]]
+    },
+    {
+        "label": "search threads",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "results": [
+                {
+                    "threadId": "g1",
+                    "name": "Nhom A",
+                    "type": "group",
+                    "score": 1
+                }
+            ],
+            "total": 1
+        },
+        "calls": [["nameCache", "search", "nhom", "all", 10]]
+    },
+    {
+        "label": "search threads cache not ready",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Thread name cache not initialized yet. Try again shortly.",
+        "calls": []
+    },
+    {
+        "label": "mark read",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "discarded": 3
+        },
+        "calls": [["buffer", "markRead", 5]]
+    },
+    {
+        "label": "history plain",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "g1",
+            "threadType": "group",
+            "count": 2,
+            "messages": [
+                {
+                    "msgId": "h1",
+                    "cliMsgId": "hc1",
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "old",
+                    "type": "text",
+                    "timestamp": 50,
+                    "threadName": "Nhom A"
+                },
+                {
+                    "msgId": "h2",
+                    "cliMsgId": null,
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "nocli",
+                    "type": "text",
+                    "timestamp": 60,
+                    "threadName": "Nhom A"
+                }
+            ],
+            "cursor": "h1",
+            "hasMore": false,
+            "sync": {
+                "complete": true,
+                "from": null,
+                "to": null
+            }
+        },
+        "calls": [
+            [
+                "history",
+                "query",
+                {
+                    "threadId": "g1",
+                    "senderId": null,
+                    "since": null,
+                    "until": null,
+                    "limit": 50,
+                    "before": null
+                }
+            ],
+            ["sync", "status", null, null]
+        ]
+    },
+    {
+        "label": "history filters",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "g1",
+            "threadType": "dm",
+            "count": 2,
+            "messages": [
+                {
+                    "msgId": "h1",
+                    "cliMsgId": "hc1",
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "old",
+                    "type": "text",
+                    "timestamp": 50,
+                    "threadName": "Nhom A"
+                },
+                {
+                    "msgId": "h2",
+                    "cliMsgId": null,
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "nocli",
+                    "type": "text",
+                    "timestamp": 60,
+                    "threadName": "Nhom A"
+                }
+            ],
+            "cursor": "h1",
+            "hasMore": true,
+            "sync": {
+                "complete": true,
+                "from": 1767312000000,
+                "to": 1767607200000
+            }
+        },
+        "calls": [
+            [
+                "history",
+                "query",
+                {
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "since": 1767312000000,
+                    "until": 1767607200000,
+                    "limit": 2,
+                    "before": null
+                }
+            ],
+            ["sync", "status", 1767312000000, 1767607200000]
+        ]
+    },
+    {
+        "label": "history paged",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "g1",
+            "threadType": "group",
+            "count": 2,
+            "messages": [
+                {
+                    "msgId": "h1",
+                    "cliMsgId": "hc1",
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "old",
+                    "type": "text",
+                    "timestamp": 50,
+                    "threadName": "Nhom A"
+                },
+                {
+                    "msgId": "h2",
+                    "cliMsgId": null,
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "nocli",
+                    "type": "text",
+                    "timestamp": 60,
+                    "threadName": "Nhom A"
+                }
+            ],
+            "cursor": "h1",
+            "hasMore": true,
+            "sync": {
+                "complete": true,
+                "from": 50,
+                "to": null
+            }
+        },
+        "calls": [
+            [
+                "history",
+                "query",
+                {
+                    "threadId": "g1",
+                    "senderId": null,
+                    "since": null,
+                    "until": null,
+                    "limit": 2,
+                    "before": "h9"
+                }
+            ],
+            ["sync", "status", 50, null]
+        ]
+    },
+    {
+        "label": "history hasMore no cursor",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "g1",
+            "threadType": "group",
+            "count": 2,
+            "messages": [
+                {
+                    "msgId": "h1",
+                    "cliMsgId": "hc1",
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "old",
+                    "type": "text",
+                    "timestamp": 50,
+                    "threadName": "Nhom A"
+                },
+                {
+                    "msgId": "h2",
+                    "cliMsgId": null,
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "nocli",
+                    "type": "text",
+                    "timestamp": 60,
+                    "threadName": "Nhom A"
+                }
+            ],
+            "cursor": "h1",
+            "hasMore": true,
+            "sync": {
+                "complete": true,
+                "from": 50,
+                "to": null
+            }
+        },
+        "calls": [
+            [
+                "history",
+                "query",
+                {
+                    "threadId": "g1",
+                    "senderId": null,
+                    "since": null,
+                    "until": null,
+                    "limit": 1,
+                    "before": null
+                }
+            ],
+            ["sync", "status", 50, null]
+        ]
+    },
+    {
+        "label": "history epoch since",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "g1",
+            "threadType": "group",
+            "count": 2,
+            "messages": [
+                {
+                    "msgId": "h1",
+                    "cliMsgId": "hc1",
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "old",
+                    "type": "text",
+                    "timestamp": 50,
+                    "threadName": "Nhom A"
+                },
+                {
+                    "msgId": "h2",
+                    "cliMsgId": null,
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "nocli",
+                    "type": "text",
+                    "timestamp": 60,
+                    "threadName": "Nhom A"
+                }
+            ],
+            "cursor": "h1",
+            "hasMore": false,
+            "sync": {
+                "complete": true,
+                "from": 0,
+                "to": null
+            }
+        },
+        "calls": [
+            [
+                "history",
+                "query",
+                {
+                    "threadId": "g1",
+                    "senderId": null,
+                    "since": 0,
+                    "until": null,
+                    "limit": 50,
+                    "before": null
+                }
+            ],
+            ["sync", "status", 0, null]
+        ]
+    },
+    {
+        "label": "history no store",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: History store unavailable — restart the MCP server.",
+        "calls": []
+    },
+    {
+        "label": "search history no filter",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Provide at least one filter: senderId, threadId, since, or until.",
+        "calls": []
+    },
+    {
+        "label": "search history empty strings",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Provide at least one filter: senderId, threadId, since, or until.",
+        "calls": []
+    },
+    {
+        "label": "search history epoch 0",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "count": 2,
+            "messages": [
+                {
+                    "msgId": "h1",
+                    "cliMsgId": "hc1",
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "old",
+                    "type": "text",
+                    "timestamp": 50,
+                    "threadName": "Nhom A"
+                },
+                {
+                    "msgId": "h2",
+                    "cliMsgId": null,
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "nocli",
+                    "type": "text",
+                    "timestamp": 60,
+                    "threadName": "Nhom A"
+                }
+            ],
+            "cursor": "h1",
+            "hasMore": false,
+            "sync": {
+                "complete": true,
+                "from": 0,
+                "to": null
+            }
+        },
+        "calls": [
+            [
+                "history",
+                "query",
+                {
+                    "threadId": null,
+                    "senderId": null,
+                    "since": 0,
+                    "until": null,
+                    "limit": 50,
+                    "before": null
+                }
+            ],
+            ["sync", "status", 0, null]
+        ]
+    },
+    {
+        "label": "search history full",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "count": 2,
+            "messages": [
+                {
+                    "msgId": "h1",
+                    "cliMsgId": "hc1",
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "old",
+                    "type": "text",
+                    "timestamp": 50,
+                    "threadName": "Nhom A"
+                },
+                {
+                    "msgId": "h2",
+                    "cliMsgId": null,
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "text": "nocli",
+                    "type": "text",
+                    "timestamp": 60,
+                    "threadName": "Nhom A"
+                }
+            ],
+            "cursor": "h1",
+            "hasMore": false,
+            "sync": {
+                "complete": true,
+                "from": 1000,
+                "to": 1772323200000
+            }
+        },
+        "calls": [
+            [
+                "history",
+                "query",
+                {
+                    "threadId": "g1",
+                    "senderId": "u1",
+                    "since": 1000,
+                    "until": 1772323200000,
+                    "limit": 10,
+                    "before": "h5"
+                }
+            ],
+            ["sync", "status", 1000, 1772323200000]
+        ]
+    },
+    {
+        "label": "search history no store",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: History store unavailable — restart the MCP server.",
+        "calls": []
+    },
+    {
+        "label": "group joins",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "count": 3,
+            "total": 5,
+            "joins": [
+                {
+                    "threadId": "g1",
+                    "groupName": "Nhom A",
+                    "userId": "u5",
+                    "userName": "Hoa",
+                    "addedBy": null,
+                    "addedByMe": false,
+                    "time": 1700000000000,
+                    "timeISO": "2023-11-14T22:13:20.000Z"
+                },
+                {
+                    "threadId": "g7",
+                    "groupName": "Saved",
+                    "userId": "u6",
+                    "userName": "Binh",
+                    "addedBy": "u1",
+                    "addedByMe": true,
+                    "time": 1700000500000,
+                    "timeISO": "2023-11-14T22:21:40.000Z"
+                },
+                {
+                    "threadId": "g8",
+                    "groupName": null,
+                    "userId": "u7",
+                    "userName": null,
+                    "addedBy": null,
+                    "addedByMe": false,
+                    "time": 1700000900000,
+                    "timeISO": "2023-11-14T22:28:20.000Z"
+                }
+            ]
+        },
+        "calls": [
+            [
+                "joins",
+                "query",
+                {
+                    "threadId": null,
+                    "userId": null,
+                    "since": null,
+                    "until": null,
+                    "limit": 50
+                }
+            ]
+        ]
+    },
+    {
+        "label": "group joins filtered",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "count": 3,
+            "total": 5,
+            "joins": [
+                {
+                    "threadId": "g1",
+                    "groupName": "Nhom A",
+                    "userId": "u5",
+                    "userName": "Hoa",
+                    "addedBy": null,
+                    "addedByMe": false,
+                    "time": 1700000000000,
+                    "timeISO": "2023-11-14T22:13:20.000Z"
+                },
+                {
+                    "threadId": "g7",
+                    "groupName": "Saved",
+                    "userId": "u6",
+                    "userName": "Binh",
+                    "addedBy": "u1",
+                    "addedByMe": true,
+                    "time": 1700000500000,
+                    "timeISO": "2023-11-14T22:21:40.000Z"
+                },
+                {
+                    "threadId": "g8",
+                    "groupName": null,
+                    "userId": "u7",
+                    "userName": null,
+                    "addedBy": null,
+                    "addedByMe": false,
+                    "time": 1700000900000,
+                    "timeISO": "2023-11-14T22:28:20.000Z"
+                }
+            ]
+        },
+        "calls": [
+            [
+                "joins",
+                "query",
+                {
+                    "threadId": "g1",
+                    "userId": "u5",
+                    "since": 1767254400000,
+                    "until": 5000,
+                    "limit": 3
+                }
+            ]
+        ]
+    },
+    {
+        "label": "group joins no log",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Join log unavailable - restart the MCP server.",
+        "calls": []
+    },
+    {
+        "label": "join requests",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "g1",
+            "groupName": "Nhom A",
+            "count": 2,
+            "requests": [
+                {
+                    "userId": "p1",
+                    "name": "Mai",
+                    "avatar": "a.png"
+                },
+                {
+                    "userId": "22",
+                    "name": null,
+                    "avatar": null
+                }
+            ],
+            "time": 1700
+        },
+        "calls": [["api", "getPendingGroupMembers", "g1"]]
+    },
+    {
+        "label": "join requests unknown group",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "zz",
+            "groupName": null,
+            "count": 2,
+            "requests": [
+                {
+                    "userId": "p1",
+                    "name": "Mai",
+                    "avatar": "a.png"
+                },
+                {
+                    "userId": "22",
+                    "name": null,
+                    "avatar": null
+                }
+            ],
+            "time": 1700
+        },
+        "calls": [["api", "getPendingGroupMembers", "zz"]]
+    },
+    {
+        "label": "join requests error",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: getPendingGroupMembers failed. This account must be the group's owner or a deputy, and the group must require approval for new members.",
+        "calls": [["api", "getPendingGroupMembers", "g1"]]
+    },
+    {
+        "label": "review approve",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "g1",
+            "action": "approve",
+            "done": 1,
+            "results": [
+                {
+                    "userId": "p1",
+                    "outcome": "done",
+                    "code": 0
+                },
+                {
+                    "userId": "p2",
+                    "outcome": "already_member",
+                    "code": 178
+                },
+                {
+                    "userId": "p3",
+                    "outcome": "error_999",
+                    "code": 999
+                },
+                {
+                    "userId": "p4",
+                    "outcome": "unknown",
+                    "code": null
+                }
+            ]
+        },
+        "calls": [
+            [
+                "api",
+                "reviewPendingMemberRequest",
+                {
+                    "members": ["p1", "p2", "p3", "p4"],
+                    "isApprove": true
+                },
+                "g1"
+            ]
+        ]
+    },
+    {
+        "label": "review reject",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "g1",
+            "action": "reject",
+            "done": 0,
+            "results": [
+                {
+                    "userId": "p2",
+                    "outcome": "already_member",
+                    "code": 178
+                }
+            ]
+        },
+        "calls": [
+            [
+                "api",
+                "reviewPendingMemberRequest",
+                {
+                    "members": ["p2"],
+                    "isApprove": false
+                },
+                "g1"
+            ]
+        ]
+    },
+    {
+        "label": "review blank ids",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: No userIds given.",
+        "calls": []
+    },
+    {
+        "label": "review error",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: reviewPendingMemberRequest failed. This account must be the group's owner or a deputy, and the group must require approval for new members.",
+        "calls": [
+            [
+                "api",
+                "reviewPendingMemberRequest",
+                {
+                    "members": ["p1"],
+                    "isApprove": false
+                },
+                "g1"
+            ]
+        ]
+    },
+    {
+        "label": "labels all",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "count": 1,
+            "labels": [
+                {
+                    "id": 1,
+                    "name": "Khach",
+                    "emoji": "",
+                    "color": "#f00",
+                    "threads": [
+                        {
+                            "threadId": "1",
+                            "threadType": 1
+                        },
+                        {
+                            "threadId": "d1",
+                            "threadType": 0
+                        }
+                    ]
+                }
+            ],
+            "version": 4,
+            "cached": false
+        },
+        "calls": [["api", "getLabels"]]
+    },
+    {
+        "label": "labels thread",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "d1",
+            "labels": [
+                {
+                    "id": 1,
+                    "name": "Khach",
+                    "emoji": "",
+                    "color": "#f00"
+                }
+            ],
+            "version": 4,
+            "cached": false
+        },
+        "calls": [["api", "getLabels"]]
+    },
+    {
+        "label": "labels thread none",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "threadId": "x9",
+            "labels": [],
+            "version": 4,
+            "cached": false
+        },
+        "calls": [["api", "getLabels"]]
+    },
+    {
+        "label": "labels error",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: getLabels failed",
+        "calls": [["api", "getLabels"]]
+    },
+    {
+        "label": "view media local",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "path": "/tmp/p.jpg",
+            "mediaType": "photo"
+        },
+        "calls": [["buffer", "read", "<undefined>", 0, 9999]]
+    },
+    {
+        "label": "view media in thread",
+        "isError": false,
+        "contentType": "text",
+        "body": {
+            "success": true,
+            "path": "/tmp/p.jpg",
+            "mediaType": "photo"
+        },
+        "calls": [["buffer", "read", "d1", 0, 9999]]
+    },
+    {
+        "label": "view media missing",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Message nope not found in buffer",
+        "calls": [["buffer", "read", "<undefined>", 0, 9999]]
+    },
+    {
+        "label": "view media no attachment",
+        "isError": true,
+        "contentType": "text",
+        "body": "Error: Message b1 has no media attachment",
+        "calls": [["buffer", "read", "<undefined>", 0, 9999]]
+    }
+]

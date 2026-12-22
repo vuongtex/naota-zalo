@@ -1,65 +1,80 @@
 /**
- * In-memory cache mapping threadId → {name, type, memberCount}.
- * Built on startup by fetching all groups + friends from Zalo API.
- * Provides fuzzy Vietnamese-aware search for thread discovery.
+ * Names of the account's conversations, kept in memory: threadId → {name, type, memberCount}.
+ * Filled at start-up from the full group and friend lists, then patched by live events
+ * and on-demand lookups. Search ignores Vietnamese accents and letter case.
  */
 
+const LOG = "[thread-name-cache]";
+const GROUP_BATCH = 50;
+const PLACEHOLDER = "?";
+
 /**
- * Normalize Vietnamese text for fuzzy matching.
- * Strips diacritics and lowercases for accent-insensitive comparison.
+ * Fold a name for accent-free comparison: decompose, drop combining marks, map đ/Đ to d,
+ * then lowercase.
  * @param {string} text
  * @returns {string}
  */
-function normalizeVietnamese(text) {
-    return text
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/Đ/g, "D")
-        .toLowerCase();
+function fold(text) {
+    const bare = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return bare.replace(/[đĐ]/g, (ch) => (ch === "đ" ? "d" : "D")).toLowerCase();
+}
+
+/**
+ * A promise that rejects with "timeout" after `ms`, plus the function that cancels it.
+ * @param {number} ms
+ */
+function deadline(ms) {
+    let handle;
+    const promise = new Promise((_, reject) => {
+        handle = setTimeout(() => reject(new Error("timeout")), ms);
+    });
+    return { promise, cancel: () => clearTimeout(handle) };
 }
 
 export class ThreadNameCache {
     constructor() {
-        /** @type {Map<string, { name: string, type: "group"|"dm", memberCount?: number }>} */
-        this._cache = new Map();
         this._ready = false;
-        /** @type {Map<string, Promise<string|null>>} group lookups in flight, so a burst of messages asks once */
+        /** @type {Map<string, { name: string, type: "group"|"dm", memberCount?: number }>} id → entry */
+        this._cache = new Map();
+        /** @type {Map<string, Promise<string|null>>} running group lookups; concurrent callers share one */
         this._inflight = new Map();
-        /** @type {Map<string, number>} last failed lookup per group (ms), to back off */
+        /** @type {Map<string, number>} when a group lookup last failed (ms), for the back-off */
         this._failedAt = new Map();
     }
 
     /**
-     * Whether a group's real name is still unknown: not cached, or cached with the "?" placeholder (a group
-     * created by `set()` from an event that had no name).
+     * True when the group's real name is not known yet: no entry at all, or only the "?"
+     * placeholder that `set()` puts in for an event without a name.
      * @param {string} threadId
      * @returns {boolean}
      */
     needsName(threadId) {
-        const name = this._cache.get(threadId)?.name;
-        return !name || name === "?";
+        const entry = this._cache.get(threadId);
+        if (!entry || !entry.name) return true;
+        return entry.name === PLACEHOLDER;
     }
 
     /**
-     * Record a group's name seen in a live event (a rename, the account being added to a group...). An empty name
-     * leaves the cache alone.
+     * Remember a group name carried by a live event (rename, being added to a group...).
+     * Blank names are ignored.
      * @param {string} groupId
      * @param {string} name
      */
     noteGroupName(groupId, name) {
-        const n = String(name || "").trim();
-        if (!groupId || !n) return;
-        this.set(String(groupId), { name: n, type: "group" });
-        this._failedAt.delete(String(groupId));
+        const clean = String(name || "").trim();
+        if (!groupId || clean === "") return;
+        const key = String(groupId);
+        this.set(key, { name: clean, type: "group" });
+        this._failedAt.delete(key);
     }
 
     /**
-     * Look a group's name up on Zalo when the cache does not know it. The cache is built once at start-up, so a group
-     * the account joined later (or one whose start-up batch failed) had no name until the next restart, and the
-     * consumer showed it as a bare id. Resolves to the name, or null on failure, timeout or when there is nothing to
-     * do; never rejects. One lookup per group at a time; after a failure the group is not asked again for
-     * `retryMs`, so a broken group cannot turn every message into a Zalo call.
+     * Fetch a group's name from Zalo when the cache lacks it. The start-up load runs once, so
+     * a group joined afterwards (or one in a start-up batch that failed) would otherwise show
+     * as a bare id until the next restart. Settles with the name, or with null on failure,
+     * timeout or when there is nothing to fetch; it never rejects. Concurrent calls for the
+     * same group share one request, and a group whose lookup failed is left alone for
+     * `retryMs` so that one broken group cannot trigger a Zalo call per message.
      * @param {object} api - zca-js API instance
      * @param {string} groupId
      * @param {{ timeoutMs?: number, retryMs?: number, now?: () => number }} [opts]
@@ -67,176 +82,159 @@ export class ThreadNameCache {
      */
     ensureGroupName(api, groupId, { timeoutMs = 4000, retryMs = 10 * 60 * 1000, now = Date.now } = {}) {
         const id = String(groupId || "");
-        if (!id || !this.needsName(id) || typeof api?.getGroupInfo !== "function") {
-            return Promise.resolve(this.getName(id));
-        }
-        const pending = this._inflight.get(id);
-        if (pending) return pending;
-        const failed = this._failedAt.get(id);
-        if (failed !== undefined && now() - failed < retryMs) return Promise.resolve(null);
+        const canAsk = typeof api?.getGroupInfo === "function";
+        if (id === "" || !canAsk || !this.needsName(id)) return Promise.resolve(this.getName(id));
 
-        let timer;
-        const lookup = Promise.race([
-            Promise.resolve().then(() => api.getGroupInfo(id)),
-            new Promise((_, reject) => {
-                timer = setTimeout(() => reject(new Error("timeout")), timeoutMs);
-            }),
-        ])
-            .then((info) => {
-                const g = info?.gridInfoMap?.[id];
-                const name = String(g?.name || "").trim();
-                if (!name) throw new Error("no name in the reply");
-                this.set(id, {
-                    name,
-                    type: "group",
-                    ...(g.totalMember !== undefined && { memberCount: g.totalMember }),
-                });
-                this._failedAt.delete(id);
-                return name;
-            })
-            .catch((e) => {
+        const running = this._inflight.get(id);
+        if (running) return running;
+        if (this._failedAt.has(id) && now() - this._failedAt.get(id) < retryMs) return Promise.resolve(null);
+
+        const timer = deadline(timeoutMs);
+        const ask = Promise.resolve().then(() => api.getGroupInfo(id));
+        const job = Promise.race([ask, timer.promise])
+            .then((reply) => this._storeLookedUpGroup(id, reply))
+            .catch((err) => {
                 this._failedAt.set(id, now());
-                console.error(`[thread-name-cache] getGroupInfo ${id} failed: ${e?.message || e}`);
+                console.error(`${LOG} getGroupInfo ${id} failed: ${err?.message || err}`);
                 return null;
             })
             .finally(() => {
-                clearTimeout(timer);
+                timer.cancel();
                 this._inflight.delete(id);
             });
-        this._inflight.set(id, lookup);
-        return lookup;
+        this._inflight.set(id, job);
+        return job;
+    }
+
+    /** Save the group found in a getGroupInfo reply; a reply without a name counts as a failure. */
+    _storeLookedUpGroup(id, reply) {
+        const group = reply?.gridInfoMap?.[id];
+        const name = String(group?.name || "").trim();
+        if (name === "") throw new Error("no name in the reply");
+        const entry = { name, type: "group" };
+        if (group.totalMember !== undefined) entry.memberCount = group.totalMember;
+        this.set(id, entry);
+        this._failedAt.delete(id);
+        return name;
     }
 
     /**
-     * Initialize cache by fetching all groups and friends from Zalo API.
-     * Batches group info requests (50 per batch) to avoid rate limits.
+     * Load every group and friend of the account from Zalo. Group details are requested
+     * 50 ids at a time to stay clear of rate limits; a failing step is logged and skipped.
      * @param {object} api - zca-js API instance
      */
     async init(api) {
-        const start = Date.now();
-        let groupCount = 0;
-        let friendCount = 0;
-
-        // Load groups: getAllGroups() → IDs → batched getGroupInfo()
-        try {
-            const groupsResult = await api.getAllGroups();
-            const groupIds = Object.keys(groupsResult?.gridVerMap || {});
-            const batchSize = 50;
-
-            for (let i = 0; i < groupIds.length; i += batchSize) {
-                const batch = groupIds.slice(i, i + batchSize);
-                try {
-                    const info = await api.getGroupInfo(batch);
-                    const map = info?.gridInfoMap || {};
-                    for (const [gid, g] of Object.entries(map)) {
-                        this._cache.set(gid, {
-                            name: g.name || "?",
-                            type: "group",
-                            memberCount: g.totalMember || 0,
-                        });
-                        groupCount++;
-                    }
-                } catch (e) {
-                    console.error(`[thread-name-cache] Batch getGroupInfo failed (offset ${i}):`, e.message);
-                }
-            }
-        } catch (e) {
-            console.error("[thread-name-cache] getAllGroups failed:", e.message);
-        }
-
-        // Load friends (DM threads)
-        try {
-            const friends = await api.getAllFriends();
-            const list = Array.isArray(friends) ? friends : [];
-            for (const f of list) {
-                if (f.userId) {
-                    this._cache.set(f.userId, {
-                        name: f.displayName || f.zaloName || "?",
-                        type: "dm",
-                    });
-                    friendCount++;
-                }
-            }
-        } catch (e) {
-            console.error("[thread-name-cache] getAllFriends failed:", e.message);
-        }
-
+        const startedAt = Date.now();
+        const groups = await this._loadGroups(api);
+        const friends = await this._loadFriends(api);
         this._ready = true;
-        const elapsed = Date.now() - start;
-        console.error(`[thread-name-cache] Ready: ${groupCount} groups, ${friendCount} friends (${elapsed}ms)`);
+        const took = Date.now() - startedAt;
+        console.error(`${LOG} Ready: ${groups} groups, ${friends} friends (${took}ms)`);
+    }
+
+    /** getAllGroups → ids → getGroupInfo per batch. Returns how many groups were stored. */
+    async _loadGroups(api) {
+        let stored = 0;
+        let ids;
+        try {
+            const all = await api.getAllGroups();
+            ids = Object.keys(all?.gridVerMap || {});
+        } catch (e) {
+            console.error(`${LOG} getAllGroups failed:`, e.message);
+            return 0;
+        }
+        for (let offset = 0; offset < ids.length; offset += GROUP_BATCH) {
+            try {
+                const reply = await api.getGroupInfo(ids.slice(offset, offset + GROUP_BATCH));
+                for (const [gid, g] of Object.entries(reply?.gridInfoMap || {})) {
+                    this._cache.set(gid, {
+                        name: g.name || PLACEHOLDER,
+                        type: "group",
+                        memberCount: g.totalMember || 0,
+                    });
+                    stored += 1;
+                }
+            } catch (e) {
+                console.error(`${LOG} Batch getGroupInfo failed (offset ${offset}):`, e.message);
+            }
+        }
+        return stored;
+    }
+
+    /** getAllFriends → one "dm" entry per friend with a userId. Returns how many were stored. */
+    async _loadFriends(api) {
+        let stored = 0;
+        try {
+            const reply = await api.getAllFriends();
+            for (const friend of Array.isArray(reply) ? reply : []) {
+                if (!friend.userId) continue;
+                const name = friend.displayName || friend.zaloName || PLACEHOLDER;
+                this._cache.set(friend.userId, { name, type: "dm" });
+                stored += 1;
+            }
+        } catch (e) {
+            console.error(`${LOG} getAllFriends failed:`, e.message);
+        }
+        return stored;
     }
 
     /**
-     * Get thread info by ID. Returns null if not cached.
+     * The cached entry for a conversation, or null.
      * @param {string} threadId
      * @returns {{ name: string, type: "group"|"dm", memberCount?: number } | null}
      */
     get(threadId) {
-        return this._cache.get(threadId) || null;
+        return this._cache.get(threadId) ?? null;
     }
 
     /**
-     * Get thread name by ID. Returns null if not cached.
+     * The cached name of a conversation, or null.
      * @param {string} threadId
      * @returns {string | null}
      */
     getName(threadId) {
-        return this._cache.get(threadId)?.name || null;
+        const entry = this._cache.get(threadId);
+        return (entry && entry.name) || null;
     }
 
     /**
-     * Search threads by name with Vietnamese-aware fuzzy matching.
-     * @param {string} query - Search keyword
-     * @param {"group"|"dm"|"all"} [type="all"] - Filter by thread type
+     * Find conversations whose name contains `query`, ignoring accents and case.
+     * Names starting with the query come first, the rest alphabetically.
+     * @param {string} query - Search text
+     * @param {"group"|"dm"|"all"} [type="all"] - Restrict to one kind
      * @param {number} [limit=10] - Max results
      * @returns {Array<{ threadId: string, name: string, type: "group"|"dm", memberCount?: number }>}
      */
     search(query, type = "all", limit = 10) {
-        const normalizedQuery = normalizeVietnamese(query);
-        const results = [];
-
-        for (const [threadId, info] of this._cache) {
-            if (type !== "all" && info.type !== type) continue;
-
-            const normalizedName = normalizeVietnamese(info.name);
-            if (normalizedName.includes(normalizedQuery)) {
-                results.push({ threadId, ...info });
-            }
+        const needle = fold(query);
+        const hits = [];
+        for (const [threadId, entry] of this._cache) {
+            if (type !== "all" && entry.type !== type) continue;
+            const key = fold(entry.name);
+            if (key.includes(needle)) hits.push({ key, item: { threadId, ...entry } });
         }
-
-        // Sort: exact prefix match first, then alphabetical
-        results.sort((a, b) => {
-            const aNorm = normalizeVietnamese(a.name);
-            const bNorm = normalizeVietnamese(b.name);
-            const aPrefix = aNorm.startsWith(normalizedQuery) ? 0 : 1;
-            const bPrefix = bNorm.startsWith(normalizedQuery) ? 0 : 1;
-            if (aPrefix !== bPrefix) return aPrefix - bPrefix;
-            return aNorm.localeCompare(bNorm);
-        });
-
-        return results.slice(0, limit);
+        const rank = (key) => (key.startsWith(needle) ? 0 : 1);
+        hits.sort((a, b) => rank(a.key) - rank(b.key) || a.key.localeCompare(b.key));
+        return hits.slice(0, limit).map((h) => h.item);
     }
 
     /**
-     * Update a single thread entry (e.g. on group rename event).
+     * Merge fields into a conversation's entry (a group rename, for example). A new entry
+     * starts as a group named "?".
      * @param {string} threadId
-     * @param {object} info - Partial update: { name?, type?, memberCount? }
+     * @param {object} info - Fields to change: { name?, type?, memberCount? }
      */
     set(threadId, info) {
-        const existing = this._cache.get(threadId);
-        if (existing) {
-            this._cache.set(threadId, { ...existing, ...info });
-        } else {
-            this._cache.set(threadId, { name: "?", type: "group", ...info });
-        }
+        const base = this._cache.get(threadId) || { name: PLACEHOLDER, type: "group" };
+        this._cache.set(threadId, { ...base, ...info });
     }
 
-    /** @returns {boolean} Whether cache has been initialized */
+    /** @returns {boolean} True once init() has finished */
     get ready() {
         return this._ready;
     }
 
-    /** @returns {number} Total cached entries */
+    /** @returns {number} Number of cached conversations */
     get size() {
         return this._cache.size;
     }

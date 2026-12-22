@@ -1,55 +1,59 @@
 /**
- * Quick message commands — list, add, update, remove saved quick messages.
+ * `quick-msg` command group: the account's saved replies (keyword -> text) kept by Zalo.
  */
 
 import { getApi } from "../core/zalo-client.js";
 import { success, error, output } from "../utils/output.js";
 
+/**
+ * One row per sub-command: its usage, help line, the label used when it fails, the zca-js call,
+ * and (optionally) the confirmation printed in human mode.
+ */
+const QUICK_MSG_ACTIONS = [
+    {
+        usage: "list",
+        about: "Show every saved quick message",
+        failure: "Get quick messages failed",
+        call: (api) => api.getQuickMessageList(),
+    },
+    {
+        usage: "add <keyword> <title>",
+        about: "Save a new quick message",
+        failure: "Add quick message failed",
+        call: (api, keyword, title) => api.addQuickMessage({ keyword, title }),
+        done: (keyword, title) => `Quick message added: "${keyword}" → "${title}"`,
+    },
+    {
+        usage: "update <itemId> <keyword> <title>",
+        about: "Change the keyword and text of a saved quick message",
+        failure: "Update quick message failed",
+        call: (api, itemId, keyword, title) => api.updateQuickMessage({ keyword, title }, Number(itemId)),
+        done: (itemId) => `Quick message ${itemId} updated`,
+    },
+    {
+        usage: "remove <itemIds...>",
+        about: "Delete one or more saved quick messages",
+        failure: "Remove quick message failed",
+        call: (api, itemIds) => api.removeQuickMessage(itemIds.map(Number)),
+        done: (itemIds) => `Removed ${itemIds.length} quick message(s)`,
+    },
+];
+
 export function registerQuickMsgCommands(program) {
-    const qm = program.command("quick-msg").description("Manage quick/saved messages");
-
-    qm.command("list")
-        .description("List all quick messages")
-        .action(async () => {
-            try {
-                const result = await getApi().getQuickMessageList();
-                output(result, program.opts().json);
-            } catch (e) {
-                error(`Get quick messages failed: ${e.message}`);
-            }
-        });
-
-    qm.command("add <keyword> <title>")
-        .description("Add a quick message")
-        .action(async (keyword, title) => {
-            try {
-                const result = await getApi().addQuickMessage({ keyword, title });
-                output(result, program.opts().json, () => success(`Quick message added: "${keyword}" → "${title}"`));
-            } catch (e) {
-                error(`Add quick message failed: ${e.message}`);
-            }
-        });
-
-    qm.command("update <itemId> <keyword> <title>")
-        .description("Update a quick message")
-        .action(async (itemId, keyword, title) => {
-            try {
-                const result = await getApi().updateQuickMessage({ keyword, title }, Number(itemId));
-                output(result, program.opts().json, () => success(`Quick message ${itemId} updated`));
-            } catch (e) {
-                error(`Update quick message failed: ${e.message}`);
-            }
-        });
-
-    qm.command("remove <itemIds...>")
-        .description("Remove quick message(s)")
-        .action(async (itemIds) => {
-            try {
-                const ids = itemIds.map(Number);
-                const result = await getApi().removeQuickMessage(ids);
-                output(result, program.opts().json, () => success(`Removed ${ids.length} quick message(s)`));
-            } catch (e) {
-                error(`Remove quick message failed: ${e.message}`);
-            }
-        });
+    const group = program.command("quick-msg").description("Work with saved quick replies");
+    for (const { usage, about, failure, call, done } of QUICK_MSG_ACTIONS) {
+        group
+            .command(usage)
+            .description(about)
+            .action(async (...args) => {
+                // commander appends (options, command) after the declared arguments
+                const values = args.slice(0, -2);
+                try {
+                    const result = await call(getApi(), ...values);
+                    output(result, program.opts().json, done && (() => success(done(...values))));
+                } catch (e) {
+                    error(`${failure}: ${e.message}`);
+                }
+            });
+    }
 }

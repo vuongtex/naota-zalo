@@ -1,577 +1,535 @@
 /**
- * MCP server command — starts a Model Context Protocol server over stdio transport.
- * Allows Claude Code and other MCP clients to read/send Zalo messages via tool calls.
+ * `mcp start`: the Model Context Protocol server NAOTA (or a Claude client) keeps running for one Zalo account.
  *
- * IMPORTANT: All diagnostic output uses console.error() — stdout is the MCP transport channel.
+ * It signs in, opens the stdio or HTTP transport, then holds the Zalo socket: live messages, reactions and
+ * group events go into the in-memory buffer the tools read, every (re)connect replays recent history, and a
+ * closed socket is followed by a fresh sign-in with a growing pause when closes come in quick succession.
+ *
+ * stdout is the JSON-RPC channel in stdio mode, so every diagnostic goes to stderr. NAOTA reads some of those
+ * lines (the config line, the close line with its reconnect and rapid counters, the fatal reasons): their
+ * wording is part of the interface.
  */
 
-import { getApi, getOwnId, autoLogin, clearSession, setSelfListen } from "../core/zalo-client.js";
 import { join } from "node:path";
+import { autoLogin, clearSession, getApi, getOwnId, setSelfListen } from "../core/zalo-client.js";
 import { CONFIG_DIR } from "../core/credentials.js";
 import { GroupJoinLog, joinRecordsFromEvent, joinToBufferMessage } from "../mcp/group-joins.js";
 import { joinRequestRecordsFromEvent, joinRequestToBufferMessage, pendingFromApi } from "../mcp/join-requests.js";
-import { MessageBuffer } from "../mcp/message-buffer.js";
 import { HistoryStore } from "../mcp/history-store.js";
-import { HEARTBEAT_MS, SyncLog } from "../mcp/sync-log.js";
+import { createLivePush, pushTargetFromEnv } from "../mcp/live-push.js";
+import { loadMCPConfig, parseDuration } from "../mcp/mcp-config.js";
+import { createHTTPServer } from "../mcp/mcp-http-transport.js";
+import { createMCPServer, SERVER_VERSION } from "../mcp/mcp-server.js";
+import { registerTools } from "../mcp/mcp-tools.js";
+import { autoDownloadMedia, isDownloadableMedia } from "../mcp/media-downloader.js";
+import { MessageBuffer } from "../mcp/message-buffer.js";
+import { normalizeMessage, toHistoryMessage } from "../mcp/message-normalize.js";
+import { ZaloNotifier } from "../mcp/notifier.js";
+import { normalizeReaction } from "../mcp/reactions.js";
 import { reconnectDelay } from "../mcp/reconnect.js";
 import { guardHandler, listenerErrorLogger, replayFeedFrom } from "../mcp/replay-feed.js";
+import { HEARTBEAT_MS, SyncLog } from "../mcp/sync-log.js";
 import { ThreadFilter } from "../mcp/thread-filter.js";
-import { loadMCPConfig, parseDuration } from "../mcp/mcp-config.js";
-import { normalizeMessage, toHistoryMessage } from "../mcp/message-normalize.js";
-import { normalizeReaction } from "../mcp/reactions.js";
-import { createMCPServer, SERVER_VERSION } from "../mcp/mcp-server.js";
-import { createLivePush, pushTargetFromEnv } from "../mcp/live-push.js";
-import { registerTools } from "../mcp/mcp-tools.js";
-import { createHTTPServer } from "../mcp/mcp-http-transport.js";
-import { ZaloNotifier } from "../mcp/notifier.js";
 import { ThreadNameCache } from "../mcp/thread-name-cache.js";
-import { autoDownloadMedia, isDownloadableMedia } from "../mcp/media-downloader.js";
 
-/** Zalo close code for duplicate web session — fatal, do not retry */
-const CLOSE_DUPLICATE = 3000;
+// Close code of a second Zalo Web session taking the account: retrying would only fight it.
+const SESSION_TAKEN = 3000;
+// A socket that stayed up this long was healthy; its close resets the quick-close streak.
+const HEALTHY_AFTER_MS = 60 * 1000;
+// This many quick closes in a row almost always means another web session of the same account.
+const RIVAL_SUSPECTED_AT = 3;
+const SECOND_LOGIN_PAUSE_MS = 30000;
+const PENDING_LIST_TIMEOUT_MS = 8000;
+// At most this many unnamed groups from one replay get their name looked up before the feed.
+const NAME_LOOKUPS_PER_REPLAY = 30;
 
-/** Reconnect backoff tuning. */
-const STABLE_CONNECTION_MS = 60 * 1000; // a connection lasting this long is "healthy"
-const THRASH_WARN_AT = 3; // consecutive rapid closes before warning about multi-session conflict
+const say = (...parts) => console.error(...parts);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** Log the reason, then end the process: these failures leave nothing worth serving. */
+function giveUp(...parts) {
+    say(...parts);
+    process.exit(1);
+}
+
+/** Buffer, filter and the on-disk stores, sized from the `limits` block of the MCP config. */
+function buildStores(config) {
+    const limits = config.limits;
+    const buffer = new MessageBuffer(limits?.bufferMaxSize ?? 500, parseDuration(limits?.bufferMaxAge ?? "2h"));
+    const filter = new ThreadFilter(config);
+    // Old messages replayed at each connect plus every live one; on disk, so an update does not empty it.
+    const historyStore = new HistoryStore(limits?.historyMaxPerThread ?? 2000, {
+        filePath: join(CONFIG_DIR, "history.jsonl"),
+        keepDays: limits?.historyKeepDays ?? 30,
+    });
+    // Remembers when the socket was down, so a read can warn that a span may be missing.
+    const syncLog = new SyncLog(join(CONFIG_DIR, "sync-state.json"));
+    const replay = {
+        pages: limits?.historyBackfillPages ?? 5,
+        pageTimeoutMs: parseDuration(limits?.historyBackfillPageTimeout ?? "8s"),
+    };
+    // Zalo announces joins only while they happen, hence a log of its own.
+    const joinLog = new GroupJoinLog(join(CONFIG_DIR, "group-joins.jsonl"), limits?.groupJoinsMax ?? 5000);
+    return { buffer, filter, historyStore, syncLog, joinLog, replay };
+}
+
+/**
+ * Ask the socket for one page of old messages of a thread type and wait for the answer.
+ * Resolves with the page (an array, possibly empty), or null when the request failed or timed out.
+ */
+function requestOldPage(listener, threadType, cursor, timeoutMs) {
+    return new Promise((settle) => {
+        let timer = null;
+        const finish = (value) => {
+            clearTimeout(timer);
+            listener.removeListener("old_messages", onPage);
+            settle(value);
+        };
+        // Pages of the other thread type can arrive on the same event: they are not ours.
+        const onPage = (messages, type) => {
+            if (type === threadType) finish(Array.isArray(messages) ? messages : []);
+        };
+        timer = setTimeout(() => finish(null), timeoutMs);
+        listener.on("old_messages", onPage);
+        try {
+            listener.requestOldMessages(threadType, cursor);
+        } catch {
+            finish(null);
+        }
+    });
+}
+
+/** The stderr line summing up one replay. */
+function replaySummary(dm, group, threadCount, gap, recovered) {
+    let line =
+        `[mcp] History backfill: ${dm.ingested} DM + ${group.ingested} group message(s) across ` +
+        `${threadCount} thread(s)`;
+    if (gap) {
+        const seconds = Math.round((gap.to - gap.from) / 1000);
+        const coverage = gap.recovered ? "covered" : "NOT fully covered";
+        line += `; outage of ${seconds}s ${coverage}, ${recovered} message(s) recovered to the live feed`;
+    } else if (recovered) {
+        line += `; ${recovered} message(s) from a short drop put into the live feed`;
+    }
+    return line;
+}
+
+async function runServer(opts) {
+    // The preAction hook skips "mcp", so the sign-in happens here, quietly (stdout may be JSON-RPC).
+    // Events this account caused are wanted too: zca-js would otherwise drop a join where WE added the
+    // member. Own chat messages are kept apart below with isSelf.
+    setSelfListen(true);
+    try {
+        await autoLogin(true);
+    } catch (e) {
+        giveUp("[mcp] Auto-login failed:", e.message);
+    }
+
+    // --config is accepted but not read yet: the default config file is always used.
+    const config = loadMCPConfig();
+    say("[mcp] Config loaded:", JSON.stringify(config.limits));
+
+    const { buffer, filter, historyStore, syncLog, joinLog, replay } = buildStores(config);
+    const keepOwn = opts.self !== false;
+
+    // Group and friend names, so tools can show a name instead of a bare id.
+    const nameCache = new ThreadNameCache();
+    try {
+        await nameCache.init(getApi());
+    } catch (e) {
+        say("[mcp] Thread name cache init failed (non-fatal):", e.message);
+    }
+
+    let httpServer = null;
+    try {
+        if (!opts.http) {
+            await createMCPServer(getApi(), buffer, filter, config, nameCache, historyStore, joinLog, syncLog);
+        } else {
+            const port = Number(opts.http);
+            const portOk = Number.isInteger(port) && port >= 1 && port <= 65535;
+            if (!portOk) giveUp(`[mcp] Invalid port: ${opts.http}. Must be 1-65535.`);
+            const deps = { api: getApi(), buffer, filter, config, nameCache, historyStore, joinLog, syncLog };
+            const bearer = opts.auth?.trim() || null;
+            httpServer = createHTTPServer(registerTools, deps, port, bearer, opts.host || "127.0.0.1");
+            say(`[mcp] HTTP server started on port ${port}`);
+        }
+    } catch (e) {
+        giveUp("[mcp] Failed to start MCP server:", e.message);
+    }
+
+    // Posts to a Zalo group while no agent is around to answer.
+    const notifier = new ZaloNotifier(getApi(), config);
+
+    const link = {
+        up: false, // the Zalo socket is connected right now
+        connectedAt: 0, // when the current connection came up, 0 while down
+        droppedAt: null, // last time this process saw the socket go down, however briefly
+        reconnects: 0,
+        quickCloses: 0, // closes in a row that came before a connection turned healthy
+        rivalWarned: false,
+        replayRun: 0, // bumped at each connect; an older replay still running stops at its next check
+        stopping: false,
+    };
+    const reportListenerError = listenerErrorLogger();
+
+    // Live push: tell the consumer at once when the buffer changes or the socket goes up or down, instead of
+    // leaving it to poll. Only active when NAOTA_ZALO_PUSH_URL is set (see live-push.js).
+    const livePush = createLivePush({
+        target: pushTargetFromEnv(),
+        version: SERVER_VERSION,
+        state: () => ({ cursor: buffer.cursor(), connected: link.up }),
+    });
+    if (livePush.enabled) {
+        buffer.setOnPush(() => livePush.notify("messages"));
+        say("[mcp] Live push on: the consumer is told when a message arrives");
+    }
+
+    /**
+     * Replay old messages of one thread type (0 = direct, 1 = group) page by page into the history store.
+     * Zalo answers such requests only in the sync window right after a connect, never later on a live socket.
+     * @returns {Promise<{ingested: number, oldestTs: number|null, exhausted: boolean, raws: Array}|null>} null
+     *   when a newer connect took over. `exhausted`: Zalo had nothing older left, unlike stopping at the page cap
+     *   or on a timeout. `raws`: the replayed messages, for the outage feed.
+     */
+    async function replayType(api, threadType, run) {
+        const result = { ingested: 0, oldestTs: null, exhausted: false, raws: [] };
+        let cursor = null;
+        for (let page = 0; page < replay.pages; page++) {
+            if (run !== link.replayRun) return null;
+            const batch = await requestOldPage(api.listener, threadType, cursor, replay.pageTimeoutMs);
+            if (run !== link.replayRun) return null;
+            // null: no answer, so how far back the replay reached stays unknown.
+            if (batch === null) break;
+            if (batch.length === 0) {
+                result.exhausted = true;
+                break;
+            }
+            // A page mixes every thread of this type.
+            const perThread = new Map();
+            for (const item of batch) {
+                const entry = toHistoryMessage(item);
+                if (!entry.threadId || !entry.msgId) continue;
+                const list = perThread.get(entry.threadId) ?? [];
+                list.push(entry);
+                perThread.set(entry.threadId, list);
+                const ts = entry.timestamp;
+                if (Number.isFinite(ts) && (result.oldestTs === null || ts < result.oldestTs)) result.oldestTs = ts;
+                result.raws.push(item);
+            }
+            perThread.forEach((list, threadId) => {
+                result.ingested += historyStore.ingest(threadId, list);
+            });
+            // The next page starts after the last message of this one, whatever its thread.
+            const tail = batch[batch.length - 1]?.data;
+            const nextCursor = tail?.actionId || tail?.msgId;
+            if (!nextCursor || String(nextCursor) === String(cursor)) {
+                result.exhausted = true;
+                break;
+            }
+            cursor = nextCursor;
+        }
+        return result;
+    }
+
+    /**
+     * Put replayed messages sent since `since` into the live feed, oldest first, flagged `recovered: true`, with
+     * the same filters as a live message and skipping what the feed already holds. Without this a poller of
+     * zalo_get_messages (the NAOTA inbox) never saw what arrived while the socket was down.
+     * @returns {number} how many were added
+     */
+    function feedMissed(raws, since) {
+        const missed = raws
+            .map((item) => ({ item, ts: Number(item?.data?.ts) }))
+            .filter(({ item, ts }) => Number.isFinite(ts) && ts >= since && (keepOwn || !item.isSelf))
+            .sort((a, b) => a.ts - b.ts);
+        let added = 0;
+        for (const { item, ts } of missed) {
+            let msg;
+            try {
+                msg = normalizeMessage(item, ts);
+            } catch {
+                continue;
+            }
+            const wanted =
+                msg.threadId &&
+                filter.shouldWatch(msg.threadId, msg.threadType) &&
+                filter.shouldKeep(msg) &&
+                !buffer.has(msg.threadId, msg.id);
+            if (!wanted) continue;
+            msg.recovered = true;
+            buffer.push(msg.threadId, msg);
+            added++;
+        }
+        return added;
+    }
+
+    /**
+     * Seed history from the replay of the connection that just came up. A newer connect bumps the run number,
+     * so its own sync window is always used; an older run notices and stops. Direct chats first, then groups,
+     * one after the other so their old_messages answers cannot mix. Failures here are only logged.
+     */
+    async function replayAfterConnect(api) {
+        const run = ++link.replayRun;
+        const gap = syncLog.currentGap();
+        // Any reconnect feeds the live buffer, not only one long enough to be recorded as a gap.
+        const since = replayFeedFrom({ gapFrom: gap ? gap.from : null, lastDropAt: link.droppedAt });
+        try {
+            const dm = await replayType(api, 0, run);
+            const group = await replayType(api, 1, run);
+            if (run !== link.replayRun || !dm || !group) return;
+            syncLog.onBackfill({ dm, group });
+            // Name the groups the replay brought that the cache does not know yet, so a recovered message from
+            // a new group is not filed under a bare id. Parallel, each lookup bounded by its own timeout.
+            const groupIds = new Set(group.raws.map((item) => String(item?.threadId || "")));
+            const unnamed = [...groupIds]
+                .filter((id) => id && nameCache.needsName(id))
+                .slice(0, NAME_LOOKUPS_PER_REPLAY);
+            await Promise.all(unnamed.map((id) => nameCache.ensureGroupName(api, id)));
+            if (run !== link.replayRun) return;
+            const recovered = since === null ? 0 : feedMissed([...dm.raws, ...group.raws], since);
+            say(replaySummary(dm, group, historyStore.threadIds().length, gap, recovered));
+        } catch (e) {
+            say("[mcp] History backfill failed (non-fatal):", e.message);
+        }
+    }
+
+    /**
+     * Join requests into the live feed. The event has uids only; names come from the pending list when this
+     * account may read it (admins), otherwise the entry goes without a name.
+     */
+    async function feedJoinRequests(api, requests) {
+        const groupId = requests[0].groupId;
+        if (!filter.shouldWatch(groupId, "group")) return;
+        const nameOf = new Map();
+        const deadline = new Promise((_, fail) =>
+            setTimeout(() => fail(new Error("timeout")), PENDING_LIST_TIMEOUT_MS),
+        );
+        try {
+            const pending = await Promise.race([api.getPendingGroupMembers(groupId), deadline]);
+            for (const person of pendingFromApi(pending).requests) nameOf.set(person.userId, person.name);
+        } catch (e) {
+            say(`[mcp] pending list for ${groupId} unavailable: ${e.message}`);
+        }
+        for (const rec of requests)
+            buffer.push(groupId, joinRequestToBufferMessage(rec, nameOf.get(rec.userId) || null));
+        say(`[mcp] ${requests.length} join request(s) for group ${groupId}`);
+    }
+
+    const onMessage = (api) => (msg) => {
+        // History first: it keeps everything, own messages included, with Zalo's own timestamps.
+        try {
+            const entry = toHistoryMessage(msg);
+            if (entry.threadId && entry.msgId) historyStore.ingest(entry.threadId, [entry]);
+        } catch {
+            // a history problem must not cost the live feed this message
+        }
+        // Own messages (typed on the phone by the owner or staff, or an agent's reply) stay in the feed with
+        // isSelf: true, so the NAOTA inbox shows replies made by hand. --no-self leaves them out.
+        if (msg.isSelf && !keepOwn) return;
+        const item = normalizeMessage(msg);
+        if (!filter.shouldWatch(item.threadId, item.threadType)) return;
+        // Stickers, system notices, lone emoji and similar noise.
+        if (!filter.shouldKeep(item)) return;
+
+        const deliver = () => {
+            // Images, audio, video from others are saved in the background.
+            if (!item.isSelf && item.attachment?.url && isDownloadableMedia(item.type)) {
+                autoDownloadMedia(item, {
+                    downloadDir: config.media?.downloadDir || undefined,
+                    threadName: nameCache.get(item.threadId)?.name || null,
+                });
+            }
+            buffer.push(item.threadId, item);
+            if (!item.isSelf) notifier.onMessage(item);
+            say(`[mcp] Buffered ${item.threadType} msg from ${item.threadId}`);
+        };
+
+        // A group joined after start-up has no name yet: fetch it first (once per group, a few seconds at
+        // most), so whoever reads this message already finds the name in zalo_list_threads.
+        if (item.threadType === "group" && nameCache.needsName(item.threadId)) {
+            void nameCache.ensureGroupName(api, item.threadId).then(guardHandler("message", deliver));
+        } else {
+            deliver();
+        }
+    };
+
+    // Emoji reactions come as their own event. They enter the feed as `type: "reaction"` entries that point at
+    // the message reacted to, so the consumer decides whether one needs an answer. Nobody is notified.
+    const onReaction = (reaction) => {
+        if (reaction?.isSelf && !keepOwn) return;
+        let entry;
+        try {
+            entry = normalizeReaction(reaction);
+        } catch (e) {
+            say("[mcp] reaction parse failed:", e.message);
+            return;
+        }
+        if (!entry?.threadId || !filter.shouldWatch(entry.threadId, entry.threadType)) return;
+        buffer.push(entry.threadId, entry);
+        say(`[mcp] Buffered reaction in ${entry.threadType} ${entry.threadId}`);
+    };
+
+    const onGroupEvent = (api) => (event) => {
+        // Most group events carry the current group name: catches renames and groups this account was added to.
+        nameCache.noteGroupName(event?.data?.groupId || event?.threadId, event?.data?.groupName);
+        const requests = joinRequestRecordsFromEvent(event);
+        if (requests.length > 0) {
+            void feedJoinRequests(api, requests);
+            return;
+        }
+        let joined;
+        try {
+            joined = joinRecordsFromEvent(event, getOwnId());
+        } catch (e) {
+            say("[mcp] group_event parse failed:", e.message);
+            return;
+        }
+        if (joined.length === 0) return;
+        joinLog.add(joined);
+        const groupId = joined[0].groupId;
+        if (!filter.shouldWatch(groupId, "group")) return;
+        for (const rec of joined) buffer.push(rec.groupId, joinToBufferMessage(rec));
+        say(`[mcp] ${joined.length} member(s) joined group ${groupId}`);
+    };
+
+    const onConnected = (api) => () => {
+        if (link.reconnects > 0) say(`[mcp] Reconnected (#${link.reconnects})`);
+        link.connectedAt = Date.now();
+        link.up = true;
+        livePush.notify("connected");
+        syncLog.onConnected();
+        // Only now, inside the sync window, does Zalo replay old messages.
+        replayAfterConnect(api);
+    };
+
+    // Both a disconnect and a close mean the socket is down for now.
+    const markDown = () => {
+        link.droppedAt = Date.now();
+        link.up = false;
+        livePush.notify("disconnected");
+        syncLog.onDisconnected();
+    };
+
+    // Two attempts: right away (after the backoff pause), then once more after a fixed pause.
+    async function signInAgain() {
+        for (let attempt = 1; ; attempt++) {
+            try {
+                clearSession();
+                await autoLogin(true);
+                if (attempt === 1) say("[mcp] Re-login successful. Restarting listener...");
+                listenOn(getApi());
+                if (attempt > 1) say("[mcp] Re-login successful on retry.");
+                return;
+            } catch (e) {
+                if (attempt > 1) {
+                    giveUp(`[mcp] Re-login retry failed: ${e.message}. Exiting.`);
+                    return;
+                }
+                say(`[mcp] Re-login failed: ${e.message}. Retrying in 30s...`);
+                await sleep(SECOND_LOGIN_PAUSE_MS);
+            }
+        }
+    }
+
+    async function onClosed(code) {
+        markDown();
+        // Ctrl+C stops the listener, which closes the socket too: no sign-in then.
+        if (link.stopping) return;
+        if (code === SESSION_TAKEN) {
+            giveUp("[mcp] Duplicate Zalo Web session detected. Exiting.");
+            return;
+        }
+        link.reconnects++;
+
+        // When another Zalo web session keeps evicting this one, each connection dies soon after it comes up,
+        // with a plain 1000 close rather than the 3000 duplicate code. Quick closes in a row stretch the pause
+        // exponentially; there is no final give-up, so things recover once the rival session is gone.
+        const lastedMs = link.connectedAt ? Date.now() - link.connectedAt : 0;
+        const wasHealthy = link.connectedAt !== 0 && lastedMs >= HEALTHY_AFTER_MS;
+        link.connectedAt = 0;
+        if (wasHealthy) {
+            link.quickCloses = 0;
+            link.rivalWarned = false;
+        } else {
+            link.quickCloses++;
+        }
+        const pauseMs = reconnectDelay(link.quickCloses);
+
+        if (link.quickCloses >= RIVAL_SUSPECTED_AT && !link.rivalWarned) {
+            link.rivalWarned = true;
+            say(
+                `[mcp] Rapid reconnects (code ${code}) — another Zalo web session is likely active. ` +
+                    "Run only ONE Claude client's Zalo MCP server at a time (Claude Code OR the desktop app); " +
+                    "the native Zalo app is fine. Backing off to avoid an eviction loop.",
+            );
+        }
+        // NAOTA parses "(reconnect #R, rapid #K)" out of this line to spot a rival session.
+        const counters = `(reconnect #${link.reconnects}, rapid #${link.quickCloses})`;
+        say(`[mcp] Connection closed (code: ${code}). Re-login in ${Math.round(pauseMs / 1000)}s... ${counters}`);
+        await sleep(pauseMs);
+        await signInAgain();
+    }
+
+    /** Hook every handler onto this api's listener and start it. Each re-login brings a new api. */
+    function listenOn(api) {
+        const bus = api.listener;
+        // guardHandler keeps a throw local to its event: zca-js emits a frame's messages in a loop, so an escaping
+        // error would drop the rest of the frame. The failed message is still in the history.
+        bus.on("message", guardHandler("message", onMessage(api)));
+        bus.on("reaction", guardHandler("reaction", onReaction));
+        bus.on("group_event", guardHandler("group event", onGroupEvent(api)));
+        bus.on("connected", onConnected(api));
+        bus.on("disconnected", (code) => {
+            markDown();
+            if (!link.stopping) say(`[mcp] Disconnected (code: ${code}). Auto-retrying...`);
+        });
+        bus.on("closed", onClosed);
+        // zca-js also reports here frames it could not decode and handlers that threw, i.e. messages that never
+        // reached the buffer. Logged, rate-limited, since a dying socket repeats itself.
+        bus.on("error", (err) => reportListenerError(err));
+        bus.start({ retryOnClose: true });
+    }
+
+    try {
+        listenOn(getApi());
+        // A heartbeat on disk: after a kill (an update, a crash) the next start knows since when it was deaf.
+        const beat = () => {
+            if (syncLog.dueHeartbeat()) syncLog.heartbeat();
+        };
+        setInterval(beat, Math.min(15000, HEARTBEAT_MS)).unref();
+        say("[mcp] Zalo listener started. MCP server ready.");
+        // Lets the consumer know this process pushes, so it can drop its polling timer for the account.
+        livePush.notify("ready");
+    } catch (e) {
+        giveUp("[mcp] Failed to start listener:", e.message);
+    }
+
+    process.once("SIGINT", () => {
+        link.stopping = true;
+        try {
+            getApi().listener.stop();
+        } catch {
+            // already stopped or never signed in
+        }
+        notifier?.destroy();
+        livePush.stop();
+        httpServer?.close();
+        process.exit(0);
+    });
+
+    // The transport keeps serving; this promise never settles.
+    await new Promise(() => {});
+}
 
 export function registerMCPCommands(program) {
-    const mcp = program.command("mcp").description("MCP server for AI agent integration");
+    const mcp = program.command("mcp").description("Model Context Protocol server that lets AI agents use Zalo");
 
     mcp.command("start")
-        .description("Start MCP server (stdio or HTTP transport)")
-        .option("--config <path>", "Config file path (default: ~/.zalo-agent-cli/mcp-config.json)")
-        .option("--http <port>", "Use HTTP transport on specified port (default: stdio)")
-        .option("--auth <token>", "Bearer token for HTTP auth (only with --http)")
-        .option("--host <address>", "HTTP bind address (default: 127.0.0.1, only with --http)")
-        .option("--no-self", "Keep this account's own messages out of the live feed (before 1.3.0 behaviour)")
-        .action(async (opts) => {
-            // Perform login explicitly here — preAction hook skips "mcp".
-            // jsonMode=true: Auto-login banner must not touch stdout (JSON-RPC).
-            // selfListen: a join event where THIS account added the member is "self" to zca-js and
-            // would be dropped. Own chat messages go to the live buffer flagged isSelf (see below).
-            setSelfListen(true);
-            try {
-                await autoLogin(true);
-            } catch (e) {
-                console.error("[mcp] Auto-login failed:", e.message);
-                process.exit(1);
-            }
-
-            // Load MCP config (config path option reserved for future use)
-            const config = loadMCPConfig();
-            console.error("[mcp] Config loaded:", JSON.stringify(config.limits));
-
-            // Build buffer + filter from config
-            const maxAge = parseDuration(config.limits?.bufferMaxAge ?? "2h");
-            const maxSize = config.limits?.bufferMaxSize ?? 500;
-            const buffer = new MessageBuffer(maxSize, maxAge);
-            const filter = new ThreadFilter(config);
-
-            // History store — seeded from old-message backfill at (re)connect, grows with live messages.
-            // Kept on disk, so a restart (a Naota update) does not wipe it.
-            const historyStore = new HistoryStore(config.limits?.historyMaxPerThread ?? 2000, {
-                filePath: join(CONFIG_DIR, "history.jsonl"),
-                keepDays: config.limits?.historyKeepDays ?? 30,
-            });
-            // When the live connection was down, so a read can say "may be incomplete" (1.5.0).
-            const syncLog = new SyncLog(join(CONFIG_DIR, "sync-state.json"));
-            const backfillPages = config.limits?.historyBackfillPages ?? 5;
-            const backfillPageTimeout = parseDuration(config.limits?.historyBackfillPageTimeout ?? "8s");
-
-            // Who joined which group and when. Zalo only reports this live, so it is kept on disk.
-            const joinLog = new GroupJoinLog(
-                join(CONFIG_DIR, "group-joins.jsonl"),
-                config.limits?.groupJoinsMax ?? 5000,
-            );
-
-            // Build thread name cache (groups + friends → in-memory index)
-            const nameCache = new ThreadNameCache();
-            try {
-                await nameCache.init(getApi());
-            } catch (e) {
-                console.error("[mcp] Thread name cache init failed (non-fatal):", e.message);
-            }
-
-            // Start MCP server — stdio (default) or HTTP
-            let httpServer = null;
-            try {
-                if (opts.http) {
-                    const port = Number(opts.http);
-                    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-                        console.error(`[mcp] Invalid port: ${opts.http}. Must be 1-65535.`);
-                        process.exit(1);
-                    }
-                    const deps = { api: getApi(), buffer, filter, config, nameCache, historyStore, joinLog, syncLog };
-                    const authToken = opts.auth?.trim() || null;
-                    httpServer = createHTTPServer(registerTools, deps, port, authToken, opts.host || "127.0.0.1");
-                    console.error(`[mcp] HTTP server started on port ${port}`);
-                } else {
-                    await createMCPServer(getApi(), buffer, filter, config, nameCache, historyStore, joinLog, syncLog);
-                }
-            } catch (e) {
-                console.error("[mcp] Failed to start MCP server:", e.message);
-                process.exit(1);
-            }
-
-            // Setup notifier (sends to Zalo group when agent is offline)
-            const notifier = new ZaloNotifier(getApi(), config);
-
-            let reconnectCount = 0;
-            let shuttingDown = false;
-            let backfillGeneration = 0; // bumped each connect; older in-flight backfills bail when superseded
-            let lastConnectedAt = 0; // ms timestamp of the last successful connect (0 = not connected)
-            let lastDropAt = null; // ms timestamp of the last socket drop in this process, however short
-            const logListenerError = listenerErrorLogger(); // zca-js "error" events, rate-limited
-            let rapidCloses = 0; // consecutive closes that happened before the connection was stable
-            let warnedMultiSession = false; // one-shot guard for the multi-session warning
-
-            // Live push (1.10.0): wake the consumer the moment the buffer changes or the Zalo connection goes up or
-            // down, so it does not have to ask on a timer. Off unless NAOTA_ZALO_PUSH_URL is set. See live-push.js.
-            let zaloConnected = false;
-            const livePush = createLivePush({
-                target: pushTargetFromEnv(),
-                version: SERVER_VERSION,
-                state: () => ({ cursor: buffer.cursor(), connected: zaloConnected }),
-            });
-            if (livePush.enabled) {
-                buffer.setOnPush(() => livePush.notify("messages"));
-                console.error("[mcp] Live push on: the consumer is told when a message arrives");
-            }
-
-            /**
-             * Fetch old messages for one thread type via the WebSocket backfill (cmd 510/511),
-             * paginating up to `maxPages`, and ingest them into the history store.
-             *
-             * Zalo only replays old messages during a connection's sync window, so this MUST run
-             * right after "connected" (not lazily on demand — that returns empty on a live socket).
-             * @param {object} api - zca-js API instance
-             * @param {number} threadType - 0=User(DM), 1=Group
-             * @param {number} gen - Backfill generation; the run bails if a newer connect supersedes it
-             * @returns {Promise<{ingested: number, oldestTs: number|null, exhausted: boolean, raws: Array}|null>}
-             *   null when superseded. `exhausted`: Zalo had nothing older (an empty page), as opposed to
-             *   stopping at the page cap or on a timeout, so the replay reached as far back as it can.
-             *   `raws`: every replayed message, for putting the ones from an outage into the live feed.
-             */
-            async function backfillHistory(api, threadType, gen) {
-                let cursor = null;
-                let ingested = 0;
-                let oldestTs = null;
-                let exhausted = false;
-                const raws = [];
-                for (let page = 0; page < backfillPages; page++) {
-                    if (gen !== backfillGeneration) return null; // superseded by a newer connect
-                    // null = timed out or failed (not "nothing older"): coverage stays unknown.
-                    const batch = await new Promise((resolve) => {
-                        const handler = (messages, type) => {
-                            if (type !== threadType) return; // wait for our thread type
-                            clearTimeout(timer);
-                            api.listener.removeListener("old_messages", handler);
-                            resolve(Array.isArray(messages) ? messages : []);
-                        };
-                        const timer = setTimeout(() => {
-                            api.listener.removeListener("old_messages", handler);
-                            resolve(null);
-                        }, backfillPageTimeout);
-                        api.listener.on("old_messages", handler);
-                        try {
-                            api.listener.requestOldMessages(threadType, cursor);
-                        } catch {
-                            clearTimeout(timer);
-                            api.listener.removeListener("old_messages", handler);
-                            resolve(null);
-                        }
-                    });
-
-                    if (gen !== backfillGeneration) return null; // superseded while awaiting this page
-                    if (batch === null) break;
-                    if (batch.length === 0) {
-                        exhausted = true;
-                        break;
-                    }
-
-                    // Backfill batches span all threads of this type — group by threadId.
-                    const byThread = new Map();
-                    for (const raw of batch) {
-                        const hm = toHistoryMessage(raw);
-                        if (!hm.threadId || !hm.msgId) continue;
-                        if (!byThread.has(hm.threadId)) byThread.set(hm.threadId, []);
-                        byThread.get(hm.threadId).push(hm);
-                        if (Number.isFinite(hm.timestamp) && (oldestTs === null || hm.timestamp < oldestTs)) {
-                            oldestTs = hm.timestamp;
-                        }
-                        raws.push(raw);
-                    }
-                    for (const [tid, msgs] of byThread) ingested += historyStore.ingest(tid, msgs);
-
-                    // Cursor is a GLOBAL backfill cursor (last id of the whole batch across all
-                    // threads), not per-thread — that's how Zalo's requestOldMessages(lastId) paginates.
-                    const last = batch[batch.length - 1];
-                    const nextId = last?.data?.actionId || last?.data?.msgId;
-                    if (!nextId || String(nextId) === String(cursor)) {
-                        exhausted = true;
-                        break;
-                    }
-                    cursor = nextId;
-                }
-                return { ingested, oldestTs, exhausted, raws };
-            }
-
-            /**
-             * Put messages that arrived during an outage into the live feed (1.5.0). Before, the replay
-             * after a reconnect or a restart only filled the history store, so a poller of
-             * zalo_get_messages (Naota' inbox) never saw a message that came in while the listener was
-             * down. Same filters as a live message; flagged `recovered: true`; skipped when the live feed
-             * already has it.
-             * @param {Array} raws - raw replayed messages
-             * @param {number} gapFrom - start of the outage (ms)
-             * @returns {number} count pushed
-             */
-            function feedRecovered(raws, gapFrom) {
-                const picked = [];
-                for (const raw of raws) {
-                    const ts = Number(raw?.data?.ts);
-                    if (!Number.isFinite(ts) || ts < gapFrom) continue;
-                    if (raw.isSelf && opts.self === false) continue;
-                    picked.push({ raw, ts });
-                }
-                picked.sort((a, b) => a.ts - b.ts);
-                let pushed = 0;
-                for (const { raw, ts } of picked) {
-                    let normalized;
-                    try {
-                        normalized = normalizeMessage(raw, ts);
-                    } catch {
-                        continue;
-                    }
-                    if (!normalized.threadId || !filter.shouldWatch(normalized.threadId, normalized.threadType))
-                        continue;
-                    if (!filter.shouldKeep(normalized)) continue;
-                    if (buffer.has(normalized.threadId, normalized.id)) continue;
-                    normalized.recovered = true;
-                    buffer.push(normalized.threadId, normalized);
-                    pushed++;
-                }
-                return pushed;
-            }
-
-            /**
-             * Seed the history store from the backfill right after (re)connect.
-             *
-             * Each connect supersedes any older in-flight backfill (which may still be looping
-             * against a now-dead socket): we bump the generation and start a fresh run immediately,
-             * so the new connection's sync window — the only time Zalo replays old messages — is
-             * never skipped. The stale run bails on its next generation check.
-             * Runs DM then Group sequentially to avoid old_messages cross-talk; failures are non-fatal.
-             * @param {object} api - zca-js API instance
-             */
-            async function primeHistoryOnConnect(api) {
-                const gen = ++backfillGeneration;
-                const gap = syncLog.currentGap();
-                // Every reconnect feeds the live buffer, not only a recorded gap (>= 5 s). See replay-feed.js.
-                const feedFrom = replayFeedFrom({ gapFrom: gap ? gap.from : null, lastDropAt });
-                try {
-                    const dm = await backfillHistory(api, 0, gen);
-                    const group = await backfillHistory(api, 1, gen);
-                    if (gen !== backfillGeneration || !dm || !group) return;
-                    syncLog.onBackfill({ dm, group });
-                    // Groups the replay brings that the name cache does not know get their name before the feed, so
-                    // a recovered message from a new group is not listed under a bare id (1.12.0). At most 30, in
-                    // parallel, each capped by ensureGroupName's own timeout.
-                    if (nameCache) {
-                        const unknown = [...new Set(group.raws.map((r) => String(r?.threadId || "")))]
-                            .filter((id) => id && nameCache.needsName(id))
-                            .slice(0, 30);
-                        await Promise.all(unknown.map((id) => nameCache.ensureGroupName(api, id)));
-                        if (gen !== backfillGeneration) return;
-                    }
-                    const recovered = feedFrom !== null ? feedRecovered([...dm.raws, ...group.raws], feedFrom) : 0;
-                    console.error(
-                        `[mcp] History backfill: ${dm.ingested} DM + ${group.ingested} group message(s) across ` +
-                            `${historyStore.threadIds().length} thread(s)` +
-                            (gap
-                                ? `; outage of ${Math.round((gap.to - gap.from) / 1000)}s ` +
-                                  `${gap.recovered ? "covered" : "NOT fully covered"}, ${recovered} message(s) recovered to the live feed`
-                                : "") +
-                            (recovered && !gap
-                                ? `; ${recovered} message(s) from a short drop put into the live feed`
-                                : ""),
-                    );
-                } catch (e) {
-                    console.error("[mcp] History backfill failed (non-fatal):", e.message);
-                }
-            }
-
-            /**
-             * Put join requests in the live feed. The event carries uids only, so names come from the
-             * pending list (best effort: without admin rights it fails and the uid stands in).
-             * @param {object} api - zca-js API instance
-             * @param {Array} requests - joinRequestRecordsFromEvent output (one group)
-             */
-            async function announceJoinRequests(api, requests) {
-                const groupId = requests[0].groupId;
-                if (!filter.shouldWatch(groupId, "group")) return;
-                const names = new Map();
-                try {
-                    const res = await Promise.race([
-                        api.getPendingGroupMembers(groupId),
-                        new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 8000)),
-                    ]);
-                    for (const r of pendingFromApi(res).requests) names.set(r.userId, r.name);
-                } catch (e) {
-                    console.error(`[mcp] pending list for ${groupId} unavailable: ${e.message}`);
-                }
-                for (const rec of requests) {
-                    buffer.push(groupId, joinRequestToBufferMessage(rec, names.get(rec.userId) || null));
-                }
-                console.error(`[mcp] ${requests.length} join request(s) for group ${groupId}`);
-            }
-
-            /**
-             * Attach Zalo listener handlers to the current API instance.
-             * Must be called again after each re-login with the new API instance.
-             * @param {object} api - zca-js API instance
-             */
-            function attachListenerHandlers(api) {
-                // guardHandler: zca-js emits a frame's messages in a loop, so a throw here would drop the rest of
-                // that frame silently. Guarded, it costs only the message that threw (already in the history).
-                api.listener.on(
-                    "message",
-                    guardHandler("message", (msg) => {
-                        // Record into history first (complete view: includes self, real timestamps)
-                        try {
-                            const hm = toHistoryMessage(msg);
-                            if (hm.threadId && hm.msgId) historyStore.ingest(hm.threadId, [hm]);
-                        } catch {
-                            // Non-fatal: history ingest must never break live handling
-                        }
-
-                        // Own messages (owner or staff typing on a phone, or the agent's own sends) stay in the live
-                        // buffer flagged isSelf: true, so a consumer (the Naota inbox) sees a reply typed by hand.
-                        // `--no-self` drops them.
-                        if (msg.isSelf && opts.self === false) return;
-
-                        const normalized = normalizeMessage(msg);
-
-                        // Apply thread watch filter
-                        if (!filter.shouldWatch(normalized.threadId, normalized.threadType)) return;
-
-                        // Apply noise filter (stickers, system msgs, short emoji)
-                        if (!filter.shouldKeep(normalized)) return;
-
-                        const deliver = () => {
-                            // Auto-download media (images, audio, video) in background. Not for our own sends.
-                            if (
-                                !normalized.isSelf &&
-                                normalized.attachment?.url &&
-                                isDownloadableMedia(normalized.type)
-                            ) {
-                                const threadName = nameCache?.get(normalized.threadId)?.name || null;
-                                autoDownloadMedia(normalized, {
-                                    downloadDir: config.media?.downloadDir || undefined,
-                                    threadName,
-                                });
-                            }
-
-                            buffer.push(normalized.threadId, normalized);
-                            // Nobody needs a notification about a message this account sent.
-                            if (!normalized.isSelf) notifier.onMessage(normalized);
-                            console.error(`[mcp] Buffered ${normalized.threadType} msg from ${normalized.threadId}`);
-                        };
-
-                        // A group the name cache does not know (joined after start-up): look its name up first, so
-                        // the consumer reading this message already finds the name in zalo_list_threads instead of
-                        // a bare id (1.12.0). The lookup is capped at a few seconds and asked once per group.
-                        if (
-                            nameCache &&
-                            normalized.threadType === "group" &&
-                            nameCache.needsName(normalized.threadId)
-                        ) {
-                            void nameCache
-                                .ensureGroupName(api, normalized.threadId)
-                                .then(guardHandler("message", deliver));
-                            return;
-                        }
-                        deliver();
-                    }),
-                );
-
-                // Emoji reactions (1.7.0) arrive as their own event, not as a message. They go to the live buffer as
-                // `type: "reaction"` entries pointing at the message they were put on, so a consumer can show that a
-                // customer hearted a quote and decide for itself whether that needs a reply. No owner notification:
-                // a reaction alone is not worth pinging anyone about.
-                api.listener.on(
-                    "reaction",
-                    guardHandler("reaction", (reaction) => {
-                        if (reaction?.isSelf && opts.self === false) return;
-                        let entry = null;
-                        try {
-                            entry = normalizeReaction(reaction);
-                        } catch (e) {
-                            console.error("[mcp] reaction parse failed:", e.message);
-                            return;
-                        }
-                        if (!entry || !entry.threadId) return;
-                        if (!filter.shouldWatch(entry.threadId, entry.threadType)) return;
-                        buffer.push(entry.threadId, entry);
-                        console.error(`[mcp] Buffered reaction in ${entry.threadType} ${entry.threadId}`);
-                    }),
-                );
-
-                api.listener.on(
-                    "group_event",
-                    guardHandler("group event", (event) => {
-                        // Most group events carry the group's current name: keep the cache fresh after a rename or
-                        // when this account is added to a group (1.12.0).
-                        nameCache?.noteGroupName(event?.data?.groupId || event?.threadId, event?.data?.groupName);
-                        const requests = joinRequestRecordsFromEvent(event);
-                        if (requests.length) {
-                            void announceJoinRequests(api, requests);
-                            return;
-                        }
-                        let records = [];
-                        try {
-                            records = joinRecordsFromEvent(event, getOwnId());
-                        } catch (e) {
-                            console.error("[mcp] group_event parse failed:", e.message);
-                            return;
-                        }
-                        if (!records.length) return;
-                        joinLog.add(records);
-                        if (!filter.shouldWatch(records[0].groupId, "group")) return;
-                        for (const rec of records) {
-                            buffer.push(rec.groupId, joinToBufferMessage(rec));
-                        }
-                        console.error(`[mcp] ${records.length} member(s) joined group ${records[0].groupId}`);
-                    }),
-                );
-
-                api.listener.on("connected", () => {
-                    if (reconnectCount > 0) {
-                        console.error(`[mcp] Reconnected (#${reconnectCount})`);
-                    }
-                    lastConnectedAt = Date.now();
-                    zaloConnected = true;
-                    livePush.notify("connected");
-                    syncLog.onConnected();
-                    // Seed history from the server backfill while inside the sync window.
-                    primeHistoryOnConnect(api);
-                });
-
-                api.listener.on("disconnected", (code) => {
-                    lastDropAt = Date.now();
-                    zaloConnected = false;
-                    livePush.notify("disconnected");
-                    syncLog.onDisconnected();
-                    if (shuttingDown) return;
-                    console.error(`[mcp] Disconnected (code: ${code}). Auto-retrying...`);
-                });
-
-                api.listener.on("closed", async (code) => {
-                    lastDropAt = Date.now();
-                    zaloConnected = false;
-                    livePush.notify("disconnected");
-                    syncLog.onDisconnected();
-                    // Ctrl+C stops the listener, which fires this event — don't re-login.
-                    if (shuttingDown) return;
-                    if (code === CLOSE_DUPLICATE) {
-                        console.error("[mcp] Duplicate Zalo Web session detected. Exiting.");
-                        process.exit(1);
-                    }
-                    reconnectCount++;
-
-                    // Thrash detection. A connection that dies quickly after connecting usually
-                    // means another Zalo web session is evicting us — Zalo signals this with a
-                    // plain code-1000 close, not the 3000 duplicate frame. Back off exponentially
-                    // instead of hammering every 5s, but never give up: this self-heals if the
-                    // rival session goes away.
-                    const uptime = lastConnectedAt ? Date.now() - lastConnectedAt : 0;
-                    if (lastConnectedAt && uptime >= STABLE_CONNECTION_MS) {
-                        rapidCloses = 0; // a healthy connection dropped — normal reconnect
-                        warnedMultiSession = false;
-                    } else {
-                        rapidCloses++;
-                    }
-                    lastConnectedAt = 0;
-
-                    const delay = reconnectDelay(rapidCloses);
-
-                    if (rapidCloses >= THRASH_WARN_AT && !warnedMultiSession) {
-                        warnedMultiSession = true;
-                        console.error(
-                            `[mcp] Rapid reconnects (code ${code}) — another Zalo web session is likely active. ` +
-                                "Run only ONE Claude client's Zalo MCP server at a time (Claude Code OR the desktop app); " +
-                                "the native Zalo app is fine. Backing off to avoid an eviction loop.",
-                        );
-                    }
-
-                    console.error(
-                        `[mcp] Connection closed (code: ${code}). Re-login in ${Math.round(delay / 1000)}s... ` +
-                            `(reconnect #${reconnectCount}, rapid #${rapidCloses})`,
-                    );
-                    await new Promise((r) => setTimeout(r, delay));
-                    try {
-                        clearSession();
-                        await autoLogin(true);
-                        console.error("[mcp] Re-login successful. Restarting listener...");
-                        const newApi = getApi();
-                        attachListenerHandlers(newApi);
-                        newApi.listener.start({ retryOnClose: true });
-                    } catch (e) {
-                        console.error(`[mcp] Re-login failed: ${e.message}. Retrying in 30s...`);
-                        await new Promise((r) => setTimeout(r, 30000));
-                        try {
-                            clearSession();
-                            await autoLogin(true);
-                            const retryApi = getApi();
-                            attachListenerHandlers(retryApi);
-                            retryApi.listener.start({ retryOnClose: true });
-                            console.error("[mcp] Re-login successful on retry.");
-                        } catch (e2) {
-                            console.error(`[mcp] Re-login retry failed: ${e2.message}. Exiting.`);
-                            process.exit(1);
-                        }
-                    }
-                });
-
-                // Not swallowed: zca-js also reports here a frame it failed to decode or a handler that
-                // threw, i.e. messages that never reached the buffer. Rate-limited, since a dying socket repeats itself.
-                api.listener.on("error", (err) => logListenerError(err));
-            }
-
-            // Wire listener and start
-            try {
-                const api = getApi();
-                attachListenerHandlers(api);
-                api.listener.start({ retryOnClose: true });
-                // Heartbeat on disk: when this process is killed (an update, a crash), the next start
-                // knows from when messages may be missing.
-                setInterval(
-                    () => {
-                        if (syncLog.dueHeartbeat()) syncLog.heartbeat();
-                    },
-                    Math.min(15000, HEARTBEAT_MS),
-                ).unref();
-                console.error("[mcp] Zalo listener started. MCP server ready.");
-                // Tells the consumer this process pushes, so it can stop its timer for this account.
-                livePush.notify("ready");
-            } catch (e) {
-                console.error("[mcp] Failed to start listener:", e.message);
-                process.exit(1);
-            }
-
-            // Graceful shutdown on SIGINT
-            process.once("SIGINT", () => {
-                shuttingDown = true;
-                try {
-                    getApi().listener.stop();
-                } catch {}
-                notifier?.destroy();
-                livePush.stop();
-                httpServer?.close();
-                process.exit(0);
-            });
-
-            // Keep process alive (MCP server runs on stdio — process must not exit)
-            await new Promise(() => {});
-        });
+        .description("Run the MCP server over stdio, or over HTTP with --http")
+        .option("--config <path>", "Path of the config file (default: ~/.zalo-agent-cli/mcp-config.json)")
+        .option("--http <port>", "Serve over HTTP on this port instead of stdio")
+        .option("--auth <token>", "Bearer token HTTP clients must send (with --http only)")
+        .option("--host <address>", "Address the HTTP server binds to (default: 127.0.0.1, with --http only)")
+        .option("--no-self", "Leave this account's own messages out of the live feed (the pre-1.3.0 behaviour)")
+        .action((opts) => runServer(opts));
 }

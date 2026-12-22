@@ -1,45 +1,18 @@
-import { describe, it } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isDownloadableMedia } from "./media-downloader.js";
 
-describe("isDownloadableMedia", () => {
-    it("returns true for image type", () => {
-        assert.ok(isDownloadableMedia("image"));
-    });
+const SAVED = ["image", "audio", "voice", "video", "gif", "file"];
+const NOT_SAVED = ["text", "link", "sticker", undefined];
 
-    it("returns true for audio type", () => {
-        assert.ok(isDownloadableMedia("audio"));
+for (const type of SAVED) {
+    test(`isDownloadableMedia: ${type} has an attachment to save`, () => {
+        assert.equal(isDownloadableMedia(type), true);
     });
+}
 
-    it("returns true for voice type", () => {
-        assert.ok(isDownloadableMedia("voice"));
+for (const type of NOT_SAVED) {
+    test(`isDownloadableMedia: ${String(type)} has nothing to save`, () => {
+        assert.equal(isDownloadableMedia(type), false);
     });
-
-    it("returns true for video type", () => {
-        assert.ok(isDownloadableMedia("video"));
-    });
-
-    it("returns true for gif type", () => {
-        assert.ok(isDownloadableMedia("gif"));
-    });
-
-    it("returns true for file type", () => {
-        assert.ok(isDownloadableMedia("file"));
-    });
-
-    it("returns false for text type", () => {
-        assert.equal(isDownloadableMedia("text"), false);
-    });
-
-    it("returns false for link type", () => {
-        assert.equal(isDownloadableMedia("link"), false);
-    });
-
-    it("returns false for sticker type", () => {
-        assert.equal(isDownloadableMedia("sticker"), false);
-    });
-
-    it("returns false for undefined type", () => {
-        assert.equal(isDownloadableMedia(undefined), false);
-    });
-});
+}

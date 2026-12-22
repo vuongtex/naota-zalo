@@ -1,82 +1,85 @@
 /**
- * Helpers for Zalo OA media uploads — MIME detection and multipart payload building.
+ * Building upload bodies for the Zalo OA media API.
  *
- * The OA upload API infers the media kind from the multipart filename and its
- * Content-Type, so both must be set correctly or the API rejects the upload.
+ * The OA API decides what kind of media it received from the part's file
+ * name and Content-Type, so both have to be right or the upload is refused.
  */
 
 import fs from "node:fs";
 import { basename, extname } from "node:path";
 
-/** Zalo OA upload size caps. */
-export const MAX_IMAGE_BYTES = 1024 * 1024; // 1 MB
-export const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+const KB = 1024;
+const MB = KB * KB;
 
-const MIME_TYPES = {
-    // images
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".png": "image/png",
-    ".gif": "image/gif",
-    ".webp": "image/webp",
-    ".bmp": "image/bmp",
-    // documents
-    ".pdf": "application/pdf",
-    ".doc": "application/msword",
-    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ".xls": "application/vnd.ms-excel",
-    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    ".ppt": "application/vnd.ms-powerpoint",
-    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-    ".csv": "text/csv",
-    ".txt": "text/plain",
-    ".zip": "application/zip",
-};
+/** Largest image the OA API accepts. */
+export const MAX_IMAGE_BYTES = 1 * MB;
+/** Largest file (document) the OA API accepts. */
+export const MAX_FILE_BYTES = 5 * MB;
+
+const OFFICE = "application/vnd.openxmlformats-officedocument";
+const MIME_BY_EXT = new Map([
+    [".jpg", "image/jpeg"],
+    [".jpeg", "image/jpeg"],
+    [".png", "image/png"],
+    [".gif", "image/gif"],
+    [".webp", "image/webp"],
+    [".bmp", "image/bmp"],
+    [".pdf", "application/pdf"],
+    [".doc", "application/msword"],
+    [".docx", `${OFFICE}.wordprocessingml.document`],
+    [".xls", "application/vnd.ms-excel"],
+    [".xlsx", `${OFFICE}.spreadsheetml.sheet`],
+    [".ppt", "application/vnd.ms-powerpoint"],
+    [".pptx", `${OFFICE}.presentationml.presentation`],
+    [".csv", "text/csv"],
+    [".txt", "text/plain"],
+    [".zip", "application/zip"],
+]);
 
 /**
- * Resolve a MIME type from a filename extension.
- *
+ * MIME type for a file name, judged by its extension (case does not matter).
  * @param {string} filename
- * @returns {string} MIME type, falling back to application/octet-stream
+ * @returns {string} "application/octet-stream" when the extension is unknown
  */
 export function mimeTypeFor(filename) {
-    return MIME_TYPES[extname(filename || "").toLowerCase()] || "application/octet-stream";
+    const ext = extname(filename || "").toLowerCase();
+    return MIME_BY_EXT.get(ext) ?? "application/octet-stream";
 }
 
-/** Format a byte count for error messages. */
+/** Human-readable size used in error messages: "512 B", "2.0 KB", "5.0 MB". */
 export function formatBytes(bytes) {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < KB) return `${bytes} B`;
+    const [unit, divisor] = bytes < MB ? ["KB", KB] : ["MB", MB];
+    return `${(bytes / divisor).toFixed(1)} ${unit}`;
 }
 
-/**
- * Read a local file into a multipart FormData body for the OA upload API.
- * Validates the path and size up front so failures are actionable instead of
- * surfacing as an opaque API error code.
- *
- * @param {string} filePath Absolute or relative path to the file
- * @param {{ maxBytes: number, label?: string }} opts
- * @returns {FormData} form with a single `file` part
- */
-export function buildUploadForm(filePath, { maxBytes, label = "File" }) {
-    let stat;
+/** Throw a clear message when the path is not a usable, small enough file. */
+function checkUploadable(filePath, maxBytes, label) {
+    let info;
     try {
-        stat = fs.statSync(filePath);
+        info = fs.statSync(filePath);
     } catch {
         throw new Error(`File not found: ${filePath}`);
     }
-    if (!stat.isFile()) throw new Error(`Not a file: ${filePath}`);
-    if (stat.size === 0) throw new Error(`File is empty: ${filePath}`);
-    if (stat.size > maxBytes) {
-        throw new Error(
-            `${label} too large: ${formatBytes(stat.size)} (Zalo OA limit is ${formatBytes(maxBytes)}) — ${filePath}`,
-        );
-    }
+    if (!info.isFile()) throw new Error(`Not a file: ${filePath}`);
+    if (info.size === 0) throw new Error(`File is empty: ${filePath}`);
+    if (info.size <= maxBytes) return;
+    const sizes = `${formatBytes(info.size)} (Zalo OA limit is ${formatBytes(maxBytes)})`;
+    throw new Error(`${label} too large: ${sizes} — ${filePath}`);
+}
 
+/**
+ * Load a local file into a FormData with one part named `file`, ready for the
+ * OA upload endpoint. Path and size are checked first so the user gets a
+ * readable error instead of a bare API error code.
+ * @param {string} filePath
+ * @param {{ maxBytes: number, label?: string }} opts
+ * @returns {FormData}
+ */
+export function buildUploadForm(filePath, { maxBytes, label = "File" }) {
+    checkUploadable(filePath, maxBytes, label);
     const name = basename(filePath);
-    const blob = new Blob([fs.readFileSync(filePath)], { type: mimeTypeFor(name) });
     const form = new FormData();
-    form.append("file", blob, name);
+    form.append("file", new Blob([fs.readFileSync(filePath)], { type: mimeTypeFor(name) }), name);
     return form;
 }

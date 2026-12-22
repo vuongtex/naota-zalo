@@ -1,679 +1,539 @@
 /**
- * Official Account (OA) commands — manage Zalo OA via REST API v3.0.
- * Independent from zca-js personal account; uses separate OA access token.
+ * `naota-zalo oa ...`: drive a Zalo Official Account through its REST API (v3.0, uploads on v2.0).
+ *
+ * This tree has nothing to do with the personal-account session that zca-js keeps: an OA is
+ * authorised with its own OAuth access token, stored by core/oa-client.js. Every command here
+ * is a thin shell around one client call: parse the arguments, call, then either print the raw
+ * JSON (--json) or a short human summary on stderr.
  */
 
-import { resolve } from "node:path";
+import { resolve as absolutePath } from "node:path";
 import { registerOAListenCommand } from "./oa-listen.js";
 import { registerOAInitCommand } from "./oa-init.js";
-import {
-    saveOAToken,
-    saveOACreds,
-    loadOACreds,
-    getOAuthUrl,
-    exchangeCode,
-    refreshAccessToken,
-    sendText,
-    sendImage,
-    sendFile,
-    sendList,
-    getMessageStatus,
-    getOAProfile,
-    getFollowerInfo,
-    getFollowers,
-    updateFollowerInfo,
-    getTags,
-    assignTag,
-    removeTag,
-    removeFollowerFromTag,
-    uploadImage,
-    uploadFile,
-    uploadAndSendFile,
-    extractUploadToken,
-    extractAttachmentId,
-    getRecentChat,
-    getConversation,
-    updateMenu,
-    createArticle,
-    getArticleList,
-    getArticleDetail,
-    createProduct,
-    getProductList,
-    getProductInfo,
-    createCategory,
-    getCategoryList,
-    createOrder,
-} from "../core/oa-client.js";
-import { success, error, info, output } from "../utils/output.js";
+import * as api from "../core/oa-client.js";
+import { success, error, info, warning, output } from "../utils/output.js";
+
+const OA_FLAG = "--oa-id <id>";
+const KIND_FLAG = "-m, --msg-type <type>";
+const LOGIN_WAIT_MS = 2 * 60 * 1000;
+
+/** Hours until a token lapses; Zalo omits expires_in now and then, a day is the usual lifetime. */
+const lifetimeHours = (seconds) => Math.round((seconds || 86400) / 3600);
+
+/** Message for a failed OAuth token exchange or refresh. */
+const tokenProblem = (label, reply) => `${label} ${reply.error}: ${reply.error_description || reply.error_name}`;
+
+/** Placeholder used by the one-line summaries when a field is empty. */
+const orNA = (value) => value || "N/A";
+
+/**
+ * Wrap a command body so any thrown error is printed (never rethrown).
+ * `afterError` gets the error plus the command arguments, for extra hints.
+ */
+function guarded(body, afterError) {
+    return async (...args) => {
+        try {
+            await body(...args);
+        } catch (problem) {
+            error(problem.message);
+            if (afterError) afterError(problem, ...args);
+        }
+    };
+}
+
+/** Add the shared multi-OA selector to a command. */
+function forOA(cmd, text = "Saved OA profile to act on") {
+    return cmd.option(OA_FLAG, text, "default");
+}
+
+/** Add the message category selector used by every send command. */
+function withKind(cmd) {
+    return cmd.option(KIND_FLAG, "Message category: cs | transaction | promotion", "cs");
+}
+
+/** Add offset plus a page-size option (named --count or --limit) with its default. */
+function paged(cmd, sizeFlag, sizeDefault) {
+    return cmd
+        .option("--offset <n>", "How many items to skip", "0")
+        .option(`--${sizeFlag} <n>`, "How many items to return", sizeDefault);
+}
+
+/** Print each row of a list on stdout with a caller-supplied formatter. */
+function listRows(rows, toLine) {
+    for (const row of rows) console.log(`  - ${toLine(row)}`);
+}
 
 export function registerOACommands(program) {
-    const oa = program.command("oa").description("Zalo Official Account API v3.0 commands");
-    const json = () => program.opts().json;
+    const asJson = () => program.opts().json;
 
-    // ─── Login & Auth ───────────────────────────────────────────────
+    /** Print `result`; in human mode run `summary`, or just a check line when it is a string. */
+    const show = (result, summary) => {
+        const human = typeof summary === "string" ? () => success(summary) : summary;
+        output(result, asJson(), human);
+    };
+
+    /** Command whose last argument is a JSON document handed straight to one client call. */
+    const jsonCommand = (parent, spec, about, call, doneText) =>
+        forOA(parent.command(spec).description(about)).action(
+            guarded(async (...args) => {
+                const opts = args[args.length - 2];
+                const doc = JSON.parse(args[args.length - 3]);
+                const head = args.slice(0, -3);
+                show(await call(...head, doc, opts.oaId), doneText);
+            }),
+        );
+
+    const oa = program.command("oa").description("Work with a Zalo Official Account (OA API v3.0)");
+
+    // ── Sign-in ─────────────────────────────────────────────────────
 
     oa.command("login")
-        .description("Login to Zalo OA via OAuth (opens browser, starts callback server)")
-        .requiredOption("--app-id <id>", "Zalo App ID from developers.zalo.me")
-        .requiredOption("--secret <key>", "Zalo App Secret Key")
-        .option("-p, --port <port>", "Callback server port", "3456")
-        .option("--callback-host <host>", "Callback host for VPS (e.g. https://your-vps.com)")
-        .option("--oa-id <id>", "OA identifier for multi-OA support", "default")
-        .action(async (opts) => {
-            const { createServer } = await import("node:http");
-            const callbackBase = opts.callbackHost || `http://localhost:${opts.port}`;
-            const redirectUri = `${callbackBase}/callback`;
-            const authUrl = getOAuthUrl(opts.appId, redirectUri);
+        .description("Authorise an OA with OAuth: show the consent link and catch the redirect locally")
+        .requiredOption("--app-id <id>", "App ID from developers.zalo.me")
+        .requiredOption("--secret <key>", "App secret key of that app")
+        .option("-p, --port <port>", "Port for the local redirect listener", "3456")
+        .option("--callback-host <host>", "Public base URL when running on a server (e.g. https://your-vps.com)")
+        .option(OA_FLAG, "Name to store this OA under (several OAs can coexist)", "default")
+        .action(async (opts) => startOAuthLogin(opts, asJson));
 
-            if (!json()) {
-                if (opts.callbackHost) {
-                    info("VPS mode — open this URL in your local browser:");
-                } else {
-                    info("Opening browser for Zalo OA authorization...");
-                }
-                info(`Auth URL:\n  ${authUrl}\n`);
+    forOA(oa.command("refresh").description("Get a fresh access token from the saved refresh token")).action(
+        guarded(async (opts) => {
+            const saved = api.loadOACreds(opts.oaId);
+            if (!saved?.refreshToken || !saved?.appId || !saved?.secretKey) {
+                throw new Error("Missing credentials. Run: naota-zalo oa login --app-id <id> --secret <key>");
             }
+            const reply = await api.refreshAccessToken(saved.refreshToken, saved.appId, saved.secretKey);
+            if (reply.error) throw new Error(tokenProblem("Refresh error", reply));
+            api.saveOACreds(
+                { accessToken: reply.access_token, refreshToken: reply.refresh_token, expiresIn: reply.expires_in },
+                opts.oaId,
+            );
+            show({ ok: true, expires_in: reply.expires_in }, () =>
+                success(`Token refreshed. Expires in ${lifetimeHours(reply.expires_in)}h`),
+            );
+        }),
+    );
 
-            // Open browser (skip on VPS/headless — user copies URL manually)
-            if (!opts.callbackHost) {
-                const { openExternal } = await import("../utils/open-external.js");
-                openExternal(authUrl);
-            }
+    forOA(
+        oa.command("setup <access-token>").description("Store an access token you already have, without OAuth"),
+        "Name to store this OA under (several OAs can coexist)",
+    ).action(
+        guarded(async (token, opts) => {
+            api.saveOAToken(token, opts.oaId);
+            show({ ok: true, oaId: opts.oaId }, `OA token saved for "${opts.oaId}"`);
+        }),
+    );
 
-            // Start callback server to receive authorization code
-            const server = createServer(async (req, res) => {
-                if (!req.url?.startsWith("/callback")) {
-                    res.writeHead(404);
-                    res.end();
-                    return;
-                }
-                const url = new URL(req.url, `http://localhost:${opts.port}`);
-                const code = url.searchParams.get("code");
-                const oaId = url.searchParams.get("oa_id");
-
-                if (!code) {
-                    const errMsg = url.searchParams.get("error_description") || "No authorization code received";
-                    res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-                    res.end(`<h2>Login failed</h2><p>${errMsg}</p>`);
-                    if (!json()) error(errMsg);
-                    server.close();
-                    return;
-                }
-
-                try {
-                    // Exchange code for tokens
-                    const tokenData = await exchangeCode(code, opts.appId, opts.secret, redirectUri);
-
-                    if (tokenData.error) {
-                        throw new Error(
-                            `Token error ${tokenData.error}: ${tokenData.error_description || tokenData.error_name}`,
-                        );
-                    }
-
-                    // Save all credentials
-                    saveOACreds(
-                        {
-                            appId: opts.appId,
-                            secretKey: opts.secret,
-                            accessToken: tokenData.access_token,
-                            refreshToken: tokenData.refresh_token,
-                            expiresIn: tokenData.expires_in,
-                            oaId: oaId || opts.oaId,
-                        },
-                        opts.oaId,
-                    );
-
-                    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-                    res.end("<h2>Login successful!</h2><p>You can close this tab and return to the terminal.</p>");
-
-                    output({ ok: true, oaId: oaId || opts.oaId, expires_in: tokenData.expires_in }, json(), () => {
-                        success(`OA logged in successfully (OA ID: ${oaId || opts.oaId})`);
-                        info(
-                            `Token expires in ${Math.round((tokenData.expires_in || 86400) / 3600)}h — use 'oa refresh' to renew`,
-                        );
-                    });
-                } catch (e) {
-                    res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-                    res.end(`<h2>Login failed</h2><p>${e.message}</p>`);
-                    error(e.message);
-                } finally {
-                    server.close();
-                }
+    forOA(oa.command("whoami").description("Print the profile of the signed-in OA")).action(
+        guarded(async (opts) => {
+            const result = await api.getOAProfile(opts.oaId);
+            show(result, () => {
+                const p = result.data || result;
+                info(`OA: ${orNA(p.name)} (ID: ${orNA(p.oa_id)})`);
+                if (p.description) info(`Description: ${p.description}`);
+                if (p.num_follower !== null && p.num_follower !== undefined) info(`Followers: ${p.num_follower}`);
             });
+        }),
+    );
 
-            // Bind to 0.0.0.0 on VPS so external traffic can reach callback
-            const bindHost = opts.callbackHost ? "0.0.0.0" : "127.0.0.1";
-            server.listen(Number(opts.port), bindHost, () => {
-                if (!json()) info(`Waiting for callback on ${bindHost}:${opts.port}...`);
-            });
+    // ── Messages to followers ───────────────────────────────────────
 
-            // Timeout after 2 minutes
-            setTimeout(() => {
-                if (!json()) warning("Login timed out (2 min). Try again.");
-                server.close();
-                process.exit(1);
-            }, 120_000);
-        });
+    const msg = oa.command("msg").description("Message people who follow the OA");
 
-    oa.command("refresh")
-        .description("Refresh OA access token using stored refresh token")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (opts) => {
-            try {
-                const creds = loadOACreds(opts.oaId);
-                if (!creds?.refreshToken || !creds?.appId || !creds?.secretKey) {
-                    throw new Error("Missing credentials. Run: naota-zalo oa login --app-id <id> --secret <key>");
-                }
-                const tokenData = await refreshAccessToken(creds.refreshToken, creds.appId, creds.secretKey);
-                if (tokenData.error) {
-                    throw new Error(
-                        `Refresh error ${tokenData.error}: ${tokenData.error_description || tokenData.error_name}`,
-                    );
-                }
-                saveOACreds(
-                    {
-                        accessToken: tokenData.access_token,
-                        refreshToken: tokenData.refresh_token,
-                        expiresIn: tokenData.expires_in,
-                    },
-                    opts.oaId,
-                );
-                output({ ok: true, expires_in: tokenData.expires_in }, json(), () =>
-                    success(`Token refreshed. Expires in ${Math.round((tokenData.expires_in || 86400) / 3600)}h`),
-                );
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    forOA(withKind(msg.command("text <user-id> <text>").description("Send a plain text message"))).action(
+        guarded(async (userId, text, opts) => {
+            show(await api.sendText(userId, text, opts.msgType, opts.oaId), "Text message sent");
+        }),
+    );
 
-    oa.command("setup <access-token>")
-        .description("Manually set OA access token (skip OAuth)")
-        .option("--oa-id <id>", "OA identifier for multi-OA support", "default")
-        .action(async (accessToken, opts) => {
-            try {
-                saveOAToken(accessToken, opts.oaId);
-                output({ ok: true, oaId: opts.oaId }, json(), () => success(`OA token saved for "${opts.oaId}"`));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    forOA(
+        withKind(
+            msg
+                .command("image <user-id>")
+                .description("Send a picture, by public URL or by an uploaded attachment id")
+                .option("--image-url <url>", "Public address of the picture")
+                .option("--image-id <id>", "attachment_id returned by 'oa upload image'"),
+        ),
+    ).action(
+        guarded(async (userId, opts) => {
+            const picture = { imageUrl: opts.imageUrl, imageId: opts.imageId };
+            show(await api.sendImage(userId, picture, opts.msgType, opts.oaId), "Image message sent");
+        }),
+    );
 
-    oa.command("whoami")
-        .description("Show current OA profile info")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (opts) => {
-            try {
-                const result = await getOAProfile(opts.oaId);
-                output(result, json(), () => {
-                    const d = result.data || result;
-                    info(`OA: ${d.name || "N/A"} (ID: ${d.oa_id || "N/A"})`);
-                    if (d.description) info(`Description: ${d.description}`);
-                    if (d.num_follower !== null && d.num_follower !== undefined) info(`Followers: ${d.num_follower}`);
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    // ─── Messaging ───────────────────────────────────────────────────
-
-    const msg = oa.command("msg").description("Send messages to OA followers");
-
-    msg.command("text <user-id> <text>")
-        .description("Send text message to a follower")
-        .option("-m, --msg-type <type>", "Message type: cs | transaction | promotion", "cs")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (userId, text, opts) => {
-            try {
-                const result = await sendText(userId, text, opts.msgType, opts.oaId);
-                output(result, json(), () => success("Text message sent"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    msg.command("image <user-id>")
-        .description("Send image message to a follower")
-        .option("--image-url <url>", "Image URL")
-        .option("--image-id <id>", "Pre-uploaded image attachment_id")
-        .option("-m, --msg-type <type>", "Message type: cs | transaction | promotion", "cs")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (userId, opts) => {
-            try {
-                const result = await sendImage(
-                    userId,
-                    { imageUrl: opts.imageUrl, imageId: opts.imageId },
-                    opts.msgType,
-                    opts.oaId,
-                );
-                output(result, json(), () => success("Image message sent"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    msg.command("file <user-id> [file-id]")
-        .description("Send file message — pass an uploaded token, or --file <path> to upload and send in one step")
-        .option("-f, --file <path>", "Local file to upload and send")
-        .option("-m, --msg-type <type>", "Message type: cs | transaction | promotion", "cs")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (userId, fileId, opts) => {
-            try {
-                if (!opts.file && !fileId) {
-                    throw new Error("Provide an uploaded <file-id> token or --file <path>");
-                }
-                if (opts.file) {
-                    const { fileToken, result } = await uploadAndSendFile(
-                        userId,
-                        resolve(opts.file),
-                        opts.msgType,
-                        opts.oaId,
-                    );
-                    output({ ...result, fileToken }, json(), () => success(`File uploaded and sent (${fileToken})`));
+    forOA(
+        withKind(
+            msg
+                .command("file <user-id> [file-id]")
+                .description("Send a file: give a token from 'oa upload file', or --file <path> to upload it first")
+                .option("-f, --file <path>", "Local file to upload, then send"),
+        ),
+    ).action(
+        guarded(
+            async (userId, fileId, opts) => {
+                if (!opts.file && !fileId) throw new Error("Provide an uploaded <file-id> token or --file <path>");
+                if (!opts.file) {
+                    show(await api.sendFile(userId, fileId, opts.msgType, opts.oaId), "File message sent");
                     return;
                 }
-                const result = await sendFile(userId, fileId, opts.msgType, opts.oaId);
-                output(result, json(), () => success("File message sent"));
-            } catch (e) {
-                error(e.message);
-                if (e.fileToken) {
-                    info(`File is already uploaded — retry the send without re-uploading:`);
-                    info(`  naota-zalo oa msg file ${userId} ${e.fileToken}`);
-                }
-            }
-        });
+                const sent = await api.uploadAndSendFile(userId, absolutePath(opts.file), opts.msgType, opts.oaId);
+                show({ ...sent.result, fileToken: sent.fileToken }, `File uploaded and sent (${sent.fileToken})`);
+            },
+            (problem, userId) => {
+                // The upload itself went through, so tell the user how to resend with the same token.
+                if (!problem.fileToken) return;
+                info(`File is already uploaded — retry the send without re-uploading:`);
+                info(`  naota-zalo oa msg file ${userId} ${problem.fileToken}`);
+            },
+        ),
+    );
 
-    msg.command("list <user-id> <elements-json>")
-        .description('Send list message. elements-json: \'[{"title":"...", "subtitle":"..."}]\'')
-        .option("-m, --msg-type <type>", "Message type: cs | transaction | promotion", "cs")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (userId, elementsJson, opts) => {
-            try {
-                const elements = JSON.parse(elementsJson);
-                const result = await sendList(userId, elements, opts.msgType, opts.oaId);
-                output(result, json(), () => success("List message sent"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    forOA(
+        withKind(
+            msg
+                .command("list <user-id> <elements-json>")
+                .description('Send a list message; elements-json looks like \'[{"title":"...", "subtitle":"..."}]\''),
+        ),
+    ).action(
+        guarded(async (userId, elementsJson, opts) => {
+            const items = JSON.parse(elementsJson);
+            show(await api.sendList(userId, items, opts.msgType, opts.oaId), "List message sent");
+        }),
+    );
 
-    msg.command("status <message-id>")
-        .description("Check message delivery status")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (messageId, opts) => {
-            try {
-                const result = await getMessageStatus(messageId, opts.oaId);
-                output(result, json(), () => {
-                    const d = result.data || result;
-                    info(`Status: ${d.status || JSON.stringify(d)}`);
+    forOA(msg.command("status <message-id>").description("Look up whether a sent message was delivered")).action(
+        guarded(async (messageId, opts) => {
+            const result = await api.getMessageStatus(messageId, opts.oaId);
+            show(result, () => {
+                const s = result.data || result;
+                info(`Status: ${s.status || JSON.stringify(s)}`);
+            });
+        }),
+    );
+
+    // ── Followers ───────────────────────────────────────────────────
+
+    const follower = oa.command("follower").description("Look up and edit OA followers");
+
+    forOA(follower.command("info <user-id>").description("Show one follower")).action(
+        guarded(async (userId, opts) => {
+            const result = await api.getFollowerInfo(userId, opts.oaId);
+            show(result, () => {
+                const f = result.data || result;
+                info(`Name: ${f.display_name || orNA(f.name)}`);
+                if (f.user_id) info(`User ID: ${f.user_id}`);
+                if (f.user_id_by_app) info(`App User ID: ${f.user_id_by_app}`);
+            });
+        }),
+    );
+
+    forOA(paged(follower.command("list").description("Page through the follower list"), "count", "50")).action(
+        guarded(async (opts) => {
+            const result = await api.getFollowers(Number(opts.offset), Number(opts.count), opts.oaId);
+            show(result, () => {
+                const page = result.data || result;
+                const people = page.users || page.followers || [];
+                info(`Followers: ${page.total || people.length}`);
+                listRows(people, (u) => `${u.user_id}: ${orNA(u.display_name)}`);
+            });
+        }),
+    );
+
+    jsonCommand(
+        follower,
+        "update <user-id> <updates-json>",
+        'Change stored follower fields; updates-json looks like \'{"name":"...","phone":"..."}\'',
+        api.updateFollowerInfo,
+        "Follower info updated",
+    );
+
+    // ── Tags ────────────────────────────────────────────────────────
+
+    const tag = oa.command("tag").description("Label followers with OA tags");
+
+    forOA(tag.command("list").description("Show every tag and how many followers carry it")).action(
+        guarded(async (opts) => {
+            const result = await api.getTags(opts.oaId);
+            show(result, () => {
+                const all = result.data?.tags || result.tags || [];
+                info(`Tags (${all.length}):`);
+                listRows(all, (t) => `${t.name} (${t.count || 0} followers)`);
+            });
+        }),
+    );
+
+    forOA(tag.command("assign <user-id> <tag-name>").description("Put a tag on a follower")).action(
+        guarded(async (userId, tagName, opts) => {
+            show(await api.assignTag(userId, tagName, opts.oaId), `Tag "${tagName}" assigned`);
+        }),
+    );
+
+    forOA(tag.command("remove <tag-name>").description("Delete a tag from the OA")).action(
+        guarded(async (tagName, opts) => {
+            show(await api.removeTag(tagName, opts.oaId), `Tag "${tagName}" removed`);
+        }),
+    );
+
+    forOA(tag.command("untag <user-id> <tag-name>").description("Take a tag off one follower")).action(
+        guarded(async (userId, tagName, opts) => {
+            show(await api.removeFollowerFromTag(userId, tagName, opts.oaId), `Removed "${tagName}" from user`);
+        }),
+    );
+
+    // ── Uploads ─────────────────────────────────────────────────────
+
+    const upload = oa.command("upload").description("Upload media so it can be sent later");
+
+    /** Upload command printing the id/token the API hands back and how to send it. */
+    const uploadCommand = (spec, about, call, pick, missing, doneLabel, sendHint) =>
+        forOA(upload.command(spec).description(about)).action(
+            guarded(async (filePath, opts) => {
+                const result = await call(absolutePath(filePath), opts.oaId);
+                show(result, () => {
+                    const handle = pick(result);
+                    if (!handle) return error(`${missing}: ${JSON.stringify(result)}`);
+                    success(`${doneLabel}: ${handle}`);
+                    info(`Send it with: ${sendHint(handle)}`);
                 });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+            }),
+        );
 
-    // ─── Followers ───────────────────────────────────────────────────
+    uploadCommand(
+        "image <file-path>",
+        "Upload a picture; prints the attachment_id to send it with",
+        api.uploadImage,
+        api.extractAttachmentId,
+        "Upload returned no attachment_id",
+        "Image uploaded",
+        (id) => `naota-zalo oa msg image <user-id> --image-id ${id}`,
+    );
 
-    const follower = oa.command("follower").description("Manage OA followers");
+    uploadCommand(
+        "file <file-path>",
+        "Upload a document; prints the token to send it with",
+        api.uploadFile,
+        api.extractUploadToken,
+        "Upload returned no file token",
+        "File uploaded",
+        (token) => `naota-zalo oa msg file <user-id> ${token}`,
+    );
 
-    follower
-        .command("info <user-id>")
-        .description("Get follower details")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (userId, opts) => {
-            try {
-                const result = await getFollowerInfo(userId, opts.oaId);
-                output(result, json(), () => {
-                    const d = result.data || result;
-                    info(`Name: ${d.display_name || d.name || "N/A"}`);
-                    if (d.user_id) info(`User ID: ${d.user_id}`);
-                    if (d.user_id_by_app) info(`App User ID: ${d.user_id_by_app}`);
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    // ── Conversations ───────────────────────────────────────────────
 
-    follower
-        .command("list")
-        .description("List OA followers (paginated)")
-        .option("--offset <n>", "Offset", "0")
-        .option("--count <n>", "Count per page", "50")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (opts) => {
-            try {
-                const result = await getFollowers(Number(opts.offset), Number(opts.count), opts.oaId);
-                output(result, json(), () => {
-                    const d = result.data || result;
-                    const users = d.users || d.followers || [];
-                    info(`Followers: ${d.total || users.length}`);
-                    users.forEach((u) => console.log(`  - ${u.user_id}: ${u.display_name || "N/A"}`));
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    const conv = oa.command("conv").description("Read OA chat threads");
 
-    follower
-        .command("update <user-id> <updates-json>")
-        .description('Update follower info. updates-json: \'{"name":"...","phone":"..."}\'')
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (userId, updatesJson, opts) => {
-            try {
-                const updates = JSON.parse(updatesJson);
-                const result = await updateFollowerInfo(userId, updates, opts.oaId);
-                output(result, json(), () => success("Follower info updated"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    /** Count of a message/thread array, or a pointer to --json when the shape differs. */
+    const countOf = (rows) => (Array.isArray(rows) ? rows.length : "see JSON");
 
-    // ─── Tags ────────────────────────────────────────────────────────
+    forOA(paged(conv.command("recent").description("Show the latest chat threads"), "count", "10")).action(
+        guarded(async (opts) => {
+            const result = await api.getRecentChat(Number(opts.offset), Number(opts.count), opts.oaId);
+            show(result, () => info(`Recent conversations: ${countOf(result.data || [])}`));
+        }),
+    );
 
-    const tag = oa.command("tag").description("Manage OA tags");
+    forOA(
+        paged(
+            conv.command("history <user-id>").description("Show messages exchanged with one follower"),
+            "count",
+            "10",
+        ),
+    ).action(
+        guarded(async (userId, opts) => {
+            const result = await api.getConversation(userId, Number(opts.offset), Number(opts.count), opts.oaId);
+            show(result, () => info(`Messages: ${countOf(result.data || [])}`));
+        }),
+    );
 
-    tag.command("list")
-        .description("List all tags")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (opts) => {
-            try {
-                const result = await getTags(opts.oaId);
-                output(result, json(), () => {
-                    const tags = result.data?.tags || result.tags || [];
-                    info(`Tags (${tags.length}):`);
-                    tags.forEach((t) => console.log(`  - ${t.name} (${t.count || 0} followers)`));
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    // ── Menu, articles, store ───────────────────────────────────────
 
-    tag.command("assign <user-id> <tag-name>")
-        .description("Assign tag to a follower")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (userId, tagName, opts) => {
-            try {
-                const result = await assignTag(userId, tagName, opts.oaId);
-                output(result, json(), () => success(`Tag "${tagName}" assigned`));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    jsonCommand(
+        oa,
+        "menu <menu-json>",
+        "Replace the OA chat menu; menu-json looks like '{\"buttons\":[...]}'",
+        api.updateMenu,
+        "OA menu updated",
+    );
 
-    tag.command("remove <tag-name>")
-        .description("Delete a tag")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (tagName, opts) => {
-            try {
-                const result = await removeTag(tagName, opts.oaId);
-                output(result, json(), () => success(`Tag "${tagName}" removed`));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    const article = oa.command("article").description("Write and browse OA articles (broadcasts)");
 
-    tag.command("untag <user-id> <tag-name>")
-        .description("Remove follower from a tag")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (userId, tagName, opts) => {
-            try {
-                const result = await removeFollowerFromTag(userId, tagName, opts.oaId);
-                output(result, json(), () => success(`Removed "${tagName}" from user`));
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    jsonCommand(
+        article,
+        "create <article-json>",
+        "Publish a new article from a JSON body",
+        api.createArticle,
+        "Article created",
+    );
 
-    // ─── Media Upload ────────────────────────────────────────────────
+    forOA(paged(article.command("list").description("Page through the OA articles"), "limit", "10")).action(
+        guarded(async (opts) => {
+            const result = await api.getArticleList(Number(opts.offset), Number(opts.limit), opts.oaId);
+            show(result, () => {
+                const rows = result.data?.articles || [];
+                info(`Articles: ${rows.length}`);
+                listRows(rows, (a) => `${a.id}: ${orNA(a.title)}`);
+            });
+        }),
+    );
 
-    const upload = oa.command("upload").description("Upload media to OA");
+    forOA(article.command("detail <article-id>").description("Show one article")).action(
+        guarded(async (articleId, opts) => {
+            const result = await api.getArticleDetail(articleId, opts.oaId);
+            show(result, () => {
+                const a = result.data || result;
+                info(`Title: ${orNA(a.title)}`);
+                if (a.status) info(`Status: ${a.status}`);
+            });
+        }),
+    );
 
-    upload
-        .command("image <file-path>")
-        .description("Upload image (returns attachment_id for sending)")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (filePath, opts) => {
-            try {
-                const result = await uploadImage(resolve(filePath), opts.oaId);
-                output(result, json(), () => {
-                    const id = extractAttachmentId(result);
-                    if (!id) return error(`Upload returned no attachment_id: ${JSON.stringify(result)}`);
-                    success(`Image uploaded: ${id}`);
-                    info(`Send it with: naota-zalo oa msg image <user-id> --image-id ${id}`);
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    const store = oa.command("store").description("Run the OA shop: products, categories and orders");
 
-    upload
-        .command("file <file-path>")
-        .description("Upload file (returns token for sending)")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (filePath, opts) => {
-            try {
-                const result = await uploadFile(resolve(filePath), opts.oaId);
-                output(result, json(), () => {
-                    const fileToken = extractUploadToken(result);
-                    if (!fileToken) return error(`Upload returned no file token: ${JSON.stringify(result)}`);
-                    success(`File uploaded: ${fileToken}`);
-                    info(`Send it with: naota-zalo oa msg file <user-id> ${fileToken}`);
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    jsonCommand(
+        store,
+        "product-create <product-json>",
+        "Add a product to the shop",
+        api.createProduct,
+        "Product created",
+    );
 
-    // ─── Conversations ───────────────────────────────────────────────
+    forOA(paged(store.command("product-list").description("Page through shop products"), "limit", "10")).action(
+        guarded(async (opts) => {
+            const result = await api.getProductList(Number(opts.offset), Number(opts.limit), opts.oaId);
+            show(result, () => {
+                const rows = result.data?.products || [];
+                info(`Products: ${rows.length}`);
+                listRows(rows, (p) => `${p.id}: ${orNA(p.name)}`);
+            });
+        }),
+    );
 
-    const conv = oa.command("conv").description("OA conversations");
+    forOA(store.command("product-info <product-id>").description("Show one product")).action(
+        guarded(async (productId, opts) => {
+            const result = await api.getProductInfo(productId, opts.oaId);
+            show(result, () => {
+                const p = result.data || result;
+                info(`Product: ${orNA(p.name)} — ${orNA(p.price)}`);
+            });
+        }),
+    );
 
-    conv.command("recent")
-        .description("List recent conversations")
-        .option("--offset <n>", "Offset", "0")
-        .option("--count <n>", "Count", "10")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (opts) => {
-            try {
-                const result = await getRecentChat(Number(opts.offset), Number(opts.count), opts.oaId);
-                output(result, json(), () => {
-                    const chats = result.data || [];
-                    info(`Recent conversations: ${Array.isArray(chats) ? chats.length : "see JSON"}`);
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    jsonCommand(
+        store,
+        "category-create <category-json>",
+        "Add a shop category",
+        api.createCategory,
+        "Category created",
+    );
 
-    conv.command("history <user-id>")
-        .description("Get conversation history with a follower")
-        .option("--offset <n>", "Offset", "0")
-        .option("--count <n>", "Count", "10")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (userId, opts) => {
-            try {
-                const result = await getConversation(userId, Number(opts.offset), Number(opts.count), opts.oaId);
-                output(result, json(), () => {
-                    const msgs = result.data || [];
-                    info(`Messages: ${Array.isArray(msgs) ? msgs.length : "see JSON"}`);
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
+    forOA(store.command("category-list").description("Show the shop categories")).action(
+        guarded(async (opts) => {
+            const result = await api.getCategoryList(opts.oaId);
+            show(result, () => {
+                const rows = result.data?.categories || [];
+                info(`Categories: ${rows.length}`);
+                listRows(rows, (c) => `${c.id}: ${orNA(c.name)}`);
+            });
+        }),
+    );
 
-    // ─── Menu ────────────────────────────────────────────────────────
+    jsonCommand(
+        store,
+        "order-create <order-json>",
+        "Place a shop order from a JSON body",
+        api.createOrder,
+        "Order created",
+    );
 
-    oa.command("menu <menu-json>")
-        .description("Update OA menu. menu-json: '{\"buttons\":[...]}'")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (menuJson, opts) => {
-            try {
-                const menuData = JSON.parse(menuJson);
-                const result = await updateMenu(menuData, opts.oaId);
-                output(result, json(), () => success("OA menu updated"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    // ─── Articles ────────────────────────────────────────────────────
-
-    const article = oa.command("article").description("Manage OA articles/broadcasts");
-
-    article
-        .command("create <article-json>")
-        .description("Create article (broadcast)")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (articleJson, opts) => {
-            try {
-                const data = JSON.parse(articleJson);
-                const result = await createArticle(data, opts.oaId);
-                output(result, json(), () => success("Article created"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    article
-        .command("list")
-        .description("List articles")
-        .option("--offset <n>", "Offset", "0")
-        .option("--limit <n>", "Limit", "10")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (opts) => {
-            try {
-                const result = await getArticleList(Number(opts.offset), Number(opts.limit), opts.oaId);
-                output(result, json(), () => {
-                    const articles = result.data?.articles || [];
-                    info(`Articles: ${articles.length}`);
-                    articles.forEach((a) => console.log(`  - ${a.id}: ${a.title || "N/A"}`));
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    article
-        .command("detail <article-id>")
-        .description("Get article details")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (articleId, opts) => {
-            try {
-                const result = await getArticleDetail(articleId, opts.oaId);
-                output(result, json(), () => {
-                    const d = result.data || result;
-                    info(`Title: ${d.title || "N/A"}`);
-                    if (d.status) info(`Status: ${d.status}`);
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    // ─── Store ───────────────────────────────────────────────────────
-
-    const store = oa.command("store").description("Manage OA store (products, categories, orders)");
-
-    store
-        .command("product-create <product-json>")
-        .description("Create product in OA store")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (productJson, opts) => {
-            try {
-                const data = JSON.parse(productJson);
-                const result = await createProduct(data, opts.oaId);
-                output(result, json(), () => success("Product created"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    store
-        .command("product-list")
-        .description("List products")
-        .option("--offset <n>", "Offset", "0")
-        .option("--limit <n>", "Limit", "10")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (opts) => {
-            try {
-                const result = await getProductList(Number(opts.offset), Number(opts.limit), opts.oaId);
-                output(result, json(), () => {
-                    const products = result.data?.products || [];
-                    info(`Products: ${products.length}`);
-                    products.forEach((p) => console.log(`  - ${p.id}: ${p.name || "N/A"}`));
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    store
-        .command("product-info <product-id>")
-        .description("Get product details")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (productId, opts) => {
-            try {
-                const result = await getProductInfo(productId, opts.oaId);
-                output(result, json(), () => {
-                    const d = result.data || result;
-                    info(`Product: ${d.name || "N/A"} — ${d.price || "N/A"}`);
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    store
-        .command("category-create <category-json>")
-        .description("Create store category")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (categoryJson, opts) => {
-            try {
-                const data = JSON.parse(categoryJson);
-                const result = await createCategory(data, opts.oaId);
-                output(result, json(), () => success("Category created"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    store
-        .command("category-list")
-        .description("List store categories")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (opts) => {
-            try {
-                const result = await getCategoryList(opts.oaId);
-                output(result, json(), () => {
-                    const cats = result.data?.categories || [];
-                    info(`Categories: ${cats.length}`);
-                    cats.forEach((c) => console.log(`  - ${c.id}: ${c.name || "N/A"}`));
-                });
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    store
-        .command("order-create <order-json>")
-        .description("Create order")
-        .option("--oa-id <id>", "OA identifier", "default")
-        .action(async (orderJson, opts) => {
-            try {
-                const data = JSON.parse(orderJson);
-                const result = await createOrder(data, opts.oaId);
-                output(result, json(), () => success("Order created"));
-            } catch (e) {
-                error(e.message);
-            }
-        });
-
-    // ─── Webhook Listener ────────────────────────────────────────────
-
+    // Webhook listener and the guided setup wizard live in their own modules.
     registerOAListenCommand(oa, program);
-
-    // ─── Guided Setup ────────────────────────────────────────────────
-
     registerOAInitCommand(oa, program);
+}
+
+/**
+ * `oa login`: print (and on a desktop, open) the Zalo consent page, then wait up to two minutes
+ * for Zalo to redirect back to a small local HTTP listener carrying the authorization code.
+ */
+async function startOAuthLogin(opts, asJson) {
+    const { createServer } = await import("node:http");
+    const onServer = Boolean(opts.callbackHost);
+    const redirectUri = `${opts.callbackHost || `http://localhost:${opts.port}`}/callback`;
+    const consentUrl = api.getOAuthUrl(opts.appId, redirectUri);
+
+    if (!asJson()) {
+        info(
+            onServer
+                ? "VPS mode — open this URL in your local browser:"
+                : "Opening browser for Zalo OA authorization...",
+        );
+        info(`Auth URL:\n  ${consentUrl}\n`);
+    }
+    if (!onServer) {
+        // A headless server has no browser; there the user copies the link by hand.
+        const { openExternal } = await import("../utils/open-external.js");
+        openExternal(consentUrl);
+    }
+
+    const page = (res, status, html) => {
+        res.writeHead(status, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(html);
+    };
+
+    const listener = createServer(async (req, res) => {
+        if (!req.url?.startsWith("/callback")) {
+            res.writeHead(404);
+            res.end();
+            return;
+        }
+        const query = new URL(req.url, `http://localhost:${opts.port}`).searchParams;
+        const code = query.get("code");
+        const storedAs = query.get("oa_id") || opts.oaId;
+
+        if (!code) {
+            const reason = query.get("error_description") || "No authorization code received";
+            page(res, 400, `<h2>Login failed</h2><p>${reason}</p>`);
+            if (!asJson()) error(reason);
+            listener.close();
+            return;
+        }
+
+        try {
+            const grant = await api.exchangeCode(code, opts.appId, opts.secret, redirectUri);
+            if (grant.error) throw new Error(tokenProblem("Token error", grant));
+
+            api.saveOACreds(
+                {
+                    appId: opts.appId,
+                    secretKey: opts.secret,
+                    accessToken: grant.access_token,
+                    refreshToken: grant.refresh_token,
+                    expiresIn: grant.expires_in,
+                    oaId: storedAs,
+                },
+                opts.oaId,
+            );
+            page(res, 200, "<h2>Login successful!</h2><p>You can close this tab and return to the terminal.</p>");
+            output({ ok: true, oaId: storedAs, expires_in: grant.expires_in }, asJson(), () => {
+                success(`OA logged in successfully (OA ID: ${storedAs})`);
+                info(`Token expires in ${lifetimeHours(grant.expires_in)}h — use 'oa refresh' to renew`);
+            });
+        } catch (problem) {
+            page(res, 500, `<h2>Login failed</h2><p>${problem.message}</p>`);
+            error(problem.message);
+        } finally {
+            listener.close();
+        }
+    });
+
+    // On a server the redirect arrives from outside, so listen on every interface there.
+    const host = onServer ? "0.0.0.0" : "127.0.0.1";
+    listener.listen(Number(opts.port), host, () => {
+        if (!asJson()) info(`Waiting for callback on ${host}:${opts.port}...`);
+    });
+
+    setTimeout(() => {
+        if (!asJson()) warning("Login timed out (2 min). Try again.");
+        listener.close();
+        process.exit(1);
+    }, LOGIN_WAIT_MS);
 }

@@ -1,21 +1,40 @@
 /**
- * Extract readable text from non-string Zalo message content.
- * Handles reply/quote messages, bubble messages, recommendations, link previews, etc.
+ * Turn the object content of a non-text Zalo message (a reply, bubble, link card, recommendation...)
+ * into one readable line.
  *
- * Field priority: params.message → description → title → text → msg → href → content (string) → JSON fallback
+ * Fields are tried in this order and the first non-empty one wins: params.message, description,
+ * title, text, msg, href, then content when it is a string. A small object with none of them is
+ * shown as JSON; anything else becomes a bare "[type]" label.
  */
+
+const READABLE = [
+    (c) => c.params?.message,
+    (c) => c.description,
+    (c) => c.title,
+    (c) => c.text,
+    (c) => c.msg,
+    (c) => c.href,
+    (c) => (typeof c.content === "string" ? c.content : undefined),
+];
+
+/** Longest JSON dump (exclusive) still worth showing inline. */
+const INLINE_JSON_LIMIT = 200;
+
 export function extractMessageText(content, msgType) {
-    if (!content || typeof content !== "object") return `[${msgType || "attachment"}]`;
-    if (content.params?.message) return content.params.message;
-    if (content.description) return content.description;
-    if (content.title) return content.title;
-    if (content.text) return content.text;
-    if (content.msg) return content.msg;
-    if (content.href) return content.href;
-    if (content.content && typeof content.content === "string") return content.content;
+    const label = msgType || "attachment";
+    if (content === null || typeof content !== "object") return `[${label}]`;
+
+    for (const pick of READABLE) {
+        const value = pick(content);
+        if (value) return value;
+    }
+
+    let dump = null;
     try {
-        const str = JSON.stringify(content);
-        if (str.length < 200) return `[${msgType || "object"}: ${str}]`;
-    } catch {}
-    return `[${msgType || "attachment"}]`;
+        dump = JSON.stringify(content);
+    } catch {
+        // circular or otherwise not serializable: fall through to the label
+    }
+    if (typeof dump === "string" && dump.length < INLINE_JSON_LIMIT) return `[${msgType || "object"}: ${dump}]`;
+    return `[${label}]`;
 }

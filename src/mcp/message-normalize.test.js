@@ -1,43 +1,62 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    threadTypeLabel,
-    extractReplyTo,
-    extractMentions,
-    normalizeMessage,
-    toHistoryMessage,
-} from "./message-normalize.js";
+import * as norm from "./message-normalize.js";
 
-/** Build a fake zca-js message event. */
-function fakeMsg(dataOverrides = {}, { type = 1, threadId = "g1" } = {}) {
-    return {
+const { threadTypeLabel, resolveContent, extractReplyTo, extractMentions, normalizeMessage, toHistoryMessage } = norm;
+
+/** A zca-js message event as the listener hands it over; `data` fields can be overridden. */
+function event(data = {}, { type = 1, threadId = "g1", isSelf } = {}) {
+    const ev = {
         type,
         threadId,
         data: {
             msgId: "m1",
+            msgType: "webchat",
+            content: "hello",
             uidFrom: "u1",
             dName: "Minh",
-            content: "hello",
-            msgType: "webchat",
             ts: "1710000000000",
-            ...dataOverrides,
+            ...data,
         },
     };
+    if (isSelf !== undefined) ev.isSelf = isSelf;
+    return ev;
 }
 
+const QUOTE = { ownerId: "u9", fromD: "Khach Mau", msg: "q", globalMsgId: 7 };
+const QUOTED = { senderId: "u9", senderName: "Khach Mau", text: "q", msgId: "7" };
+
 describe("threadTypeLabel", () => {
-    it("maps 0→dm and 1→group", () => {
+    it("0 is a DM, anything else a group", () => {
         assert.equal(threadTypeLabel(0), "dm");
         assert.equal(threadTypeLabel(1), "group");
+        assert.equal(threadTypeLabel(undefined), "group");
+        assert.equal(threadTypeLabel("0"), "group");
+    });
+});
+
+describe("resolveContent", () => {
+    it("a string is text as-is", () => {
+        assert.deepEqual(resolveContent("chào", "webchat"), { isText: true, text: "chào", type: "text" });
+        assert.deepEqual(resolveContent("", "x"), { isText: true, text: "", type: "text" });
+    });
+
+    it("an object is flattened and keeps Zalo's type, or 'attachment'", () => {
+        assert.deepEqual(resolveContent({ title: "Ảnh" }, "chat.photo"), {
+            isText: false,
+            text: "Ảnh",
+            type: "chat.photo",
+        });
+        assert.deepEqual(resolveContent(null), { isText: false, text: "[attachment]", type: "attachment" });
     });
 });
 
 describe("extractReplyTo", () => {
-    it("maps zca-js quote fields (ownerId→senderId, fromD→senderName, msg→text, globalMsgId→msgId)", () => {
-        const msg = fakeMsg({
+    it("renames the quote fields and stringifies the id", () => {
+        const ev = event({
             quote: { ownerId: "u9", fromD: "Khach Mau", msg: "Tin nhắn mẫu", globalMsgId: 1000000000001 },
         });
-        assert.deepEqual(extractReplyTo(msg), {
+        assert.deepEqual(extractReplyTo(ev), {
             senderId: "u9",
             senderName: "Khach Mau",
             text: "Tin nhắn mẫu",
@@ -45,95 +64,167 @@ describe("extractReplyTo", () => {
         });
     });
 
-    it("returns null when there is no quote", () => {
-        assert.equal(extractReplyTo(fakeMsg()), null);
+    it("is null without a quote, or without data", () => {
+        assert.equal(extractReplyTo(event()), null);
+        assert.equal(extractReplyTo({}), null);
     });
 
-    it("preserves a globalMsgId of 0", () => {
-        const msg = fakeMsg({ quote: { ownerId: "u9", fromD: "X", msg: "hi", globalMsgId: 0 } });
-        assert.equal(extractReplyTo(msg).msgId, "0");
+    it("an id of 0 survives", () => {
+        assert.equal(extractReplyTo(event({ quote: { ...QUOTE, globalMsgId: 0 } })).msgId, "0");
     });
 
-    it("nulls missing quote sub-fields", () => {
-        const msg = fakeMsg({ quote: { ownerId: "u9" } });
-        assert.deepEqual(extractReplyTo(msg), { senderId: "u9", senderName: null, text: null, msgId: null });
+    it("missing parts come back as null", () => {
+        assert.deepEqual(extractReplyTo(event({ quote: { ownerId: "u9" } })), {
+            senderId: "u9",
+            senderName: null,
+            text: null,
+            msgId: null,
+        });
     });
 });
 
 describe("extractMentions", () => {
-    it("maps mentions[].uid to a uid array", () => {
-        const msg = fakeMsg({
+    it("lists the mentioned uids in order", () => {
+        const ev = event({
             mentions: [
                 { uid: "u1", pos: 0, len: 3 },
                 { uid: "u2", pos: 5, len: 4 },
             ],
         });
-        assert.deepEqual(extractMentions(msg), ["u1", "u2"]);
+        assert.deepEqual(extractMentions(ev), ["u1", "u2"]);
     });
 
-    it("returns null when there are no mentions", () => {
-        assert.equal(extractMentions(fakeMsg()), null);
-        assert.equal(extractMentions(fakeMsg({ mentions: [] })), null);
+    it("is null when nobody is mentioned", () => {
+        assert.equal(extractMentions(event()), null);
+        assert.equal(extractMentions(event({ mentions: [] })), null);
+        assert.equal(extractMentions(event({ mentions: "u1" })), null);
+        assert.equal(extractMentions({}), null);
     });
 });
 
-describe("normalizeMessage (live buffer shape)", () => {
-    it("normalizes a text message with an explicit receive timestamp", () => {
-        const out = normalizeMessage(fakeMsg({ content: "hi there" }), 1234);
-        assert.equal(out.id, "m1");
-        assert.equal(out.threadId, "g1");
-        assert.equal(out.threadType, "group");
-        assert.equal(out.senderId, "u1");
-        assert.equal(out.senderName, "Minh");
-        assert.equal(out.text, "hi there");
-        assert.equal(out.type, "text");
-        assert.equal(out.timestamp, 1234);
-        assert.equal(out.attachment, null);
-        assert.equal(out.replyTo, null);
-        assert.equal(out.isSelf, false);
+describe("normalizeMessage (live buffer)", () => {
+    it("a text message, field by field and in order", () => {
+        const out = normalizeMessage(event({ content: "hi there" }), 1234);
+        assert.deepEqual(Object.keys(out), [
+            "id",
+            "cliMsgId",
+            "threadId",
+            "threadType",
+            "senderId",
+            "senderName",
+            "isSelf",
+            "text",
+            "timestamp",
+            "type",
+            "attachment",
+            "replyTo",
+        ]);
+        assert.deepEqual(out, {
+            id: "m1",
+            cliMsgId: null,
+            threadId: "g1",
+            threadType: "group",
+            senderId: "u1",
+            senderName: "Minh",
+            isSelf: false,
+            text: "hi there",
+            timestamp: 1234,
+            type: "text",
+            attachment: null,
+            replyTo: null,
+        });
     });
 
-    it("flags a message sent from this account (zca-js isSelf)", () => {
-        const msg = fakeMsg({ content: "em gửi báo giá" });
-        msg.isSelf = true;
-        assert.equal(normalizeMessage(msg, 1).isSelf, true);
-        assert.equal(toHistoryMessage(msg).isSelf, true);
-    });
-
-    it("populates replyTo for a reply", () => {
+    it("a media message carries an attachment with link and title", () => {
         const out = normalizeMessage(
-            fakeMsg({ quote: { ownerId: "u9", fromD: "Khach Mau", msg: "q", globalMsgId: 7 } }),
-            1,
+            event({ content: { href: "https://f/a.jpg", title: "Ảnh SP" }, msgType: "chat.photo" }, { type: 0 }),
+            5,
         );
-        assert.deepEqual(out.replyTo, { senderId: "u9", senderName: "Khach Mau", text: "q", msgId: "7" });
+        assert.equal(out.threadType, "dm");
+        assert.equal(out.type, "chat.photo");
+        assert.equal(out.text, "Ảnh SP");
+        assert.deepEqual(out.attachment, { type: "chat.photo", url: "https://f/a.jpg", description: "Ảnh SP" });
+        const bare = normalizeMessage(event({ content: { params: { message: "x" } }, msgType: "chat.x" }), 5);
+        assert.deepEqual(bare.attachment, { type: "chat.x", url: null, description: null });
+    });
+
+    it("empty sender fields become null", () => {
+        const out = normalizeMessage(event({ uidFrom: "", dName: undefined }), 1);
+        assert.equal(out.senderId, null);
+        assert.equal(out.senderName, null);
+    });
+
+    it("isSelf is true only when zca-js says exactly true", () => {
+        assert.equal(normalizeMessage(event({ content: "em gửi báo giá" }, { isSelf: true }), 1).isSelf, true);
+        assert.equal(toHistoryMessage(event({}, { isSelf: true })).isSelf, true);
+        assert.equal(normalizeMessage(event({}, { isSelf: "true" }), 1).isSelf, false);
+    });
+
+    it("a reply carries replyTo", () => {
+        assert.deepEqual(normalizeMessage(event({ quote: QUOTE }), 1).replyTo, QUOTED);
+    });
+
+    it("the receive time defaults to now", () => {
+        const t0 = Date.now();
+        const ts = normalizeMessage(event()).timestamp;
+        assert.ok(ts >= t0 && ts <= Date.now());
     });
 });
 
-describe("toHistoryMessage (history shape)", () => {
-    it("uses the real Zalo ts and carries replyTo + mentions", () => {
-        const out = toHistoryMessage(
-            fakeMsg({
-                quote: { ownerId: "u9", fromD: "Khach Mau", msg: "q", globalMsgId: 7 },
-                mentions: [{ uid: "u2", pos: 0, len: 3 }],
-            }),
-        );
+describe("toHistoryMessage (history store)", () => {
+    it("uses Zalo's own time and carries replyTo and mentions", () => {
+        const out = toHistoryMessage(event({ quote: QUOTE, mentions: [{ uid: "u2", pos: 0, len: 3 }] }));
+        assert.deepEqual(Object.keys(out), [
+            "msgId",
+            "cliMsgId",
+            "threadId",
+            "threadType",
+            "senderId",
+            "senderName",
+            "isSelf",
+            "text",
+            "timestamp",
+            "type",
+            "replyTo",
+            "mentions",
+        ]);
         assert.equal(out.msgId, "m1");
         assert.equal(out.timestamp, 1710000000000);
-        assert.deepEqual(out.replyTo, { senderId: "u9", senderName: "Khach Mau", text: "q", msgId: "7" });
+        assert.deepEqual(out.replyTo, QUOTED);
         assert.deepEqual(out.mentions, ["u2"]);
     });
 
-    it("keeps Zalo's cliMsgId on both shapes (reacting needs it), null when absent", () => {
-        const msg = fakeMsg({ cliMsgId: 4242 });
-        assert.equal(normalizeMessage(msg, 1).cliMsgId, "4242");
-        assert.equal(toHistoryMessage(msg).cliMsgId, "4242");
-        assert.equal(normalizeMessage(fakeMsg(), 1).cliMsgId, null);
-        assert.equal(toHistoryMessage(fakeMsg()).cliMsgId, null);
+    it("cliMsgId is kept as a string on both shapes, null when missing", () => {
+        const ev = event({ cliMsgId: 4242 });
+        assert.equal(normalizeMessage(ev, 1).cliMsgId, "4242");
+        assert.equal(toHistoryMessage(ev).cliMsgId, "4242");
+        assert.equal(normalizeMessage(event({ cliMsgId: 0 }), 1).cliMsgId, "0");
+        assert.equal(normalizeMessage(event(), 1).cliMsgId, null);
+        assert.equal(toHistoryMessage(event()).cliMsgId, null);
     });
 
-    it("falls back to the provided timestamp when ts is absent", () => {
-        const msg = fakeMsg();
-        delete msg.data.ts;
-        assert.equal(toHistoryMessage(msg, 999).timestamp, 999);
+    it("without ts the given fallback is used; ts 0 is kept", () => {
+        const ev = event();
+        delete ev.data.ts;
+        assert.equal(toHistoryMessage(ev, 999).timestamp, 999);
+        assert.equal(toHistoryMessage(event({ ts: 0 }), 999).timestamp, 0);
+    });
+
+    it("tolerates an event with no data", () => {
+        const out = toHistoryMessage({ threadId: "t", type: 0 }, 3);
+        assert.deepEqual(out, {
+            msgId: undefined,
+            cliMsgId: null,
+            threadId: "t",
+            threadType: "dm",
+            senderId: null,
+            senderName: null,
+            isSelf: false,
+            text: "[attachment]",
+            timestamp: 3,
+            type: "attachment",
+            replyTo: null,
+            mentions: null,
+        });
     });
 });

@@ -1,93 +1,101 @@
 /**
- * Multi-account registry at ~/.zalo-agent-cli/accounts.json
- * Maps each account to its own proxy (1:1) and tracks active account.
+ * Registry of signed-in Zalo accounts, kept in ~/.zalo-agent-cli/accounts.json.
+ *
+ * The file is a JSON array of {ownId, name, proxy, active}. Each account has at most one proxy of
+ * its own, and exactly one entry is flagged active (the one commands use by default).
  */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync } from "fs";
+import fs from "fs";
 import { CONFIG_DIR, deleteCredentials } from "./credentials.js";
 
-const ACCOUNTS_FILE = `${CONFIG_DIR}/accounts.json`;
+const REGISTRY = `${CONFIG_DIR}/accounts.json`;
 
-function ensureDir() {
-    mkdirSync(CONFIG_DIR, { recursive: true });
-}
-
-function load() {
-    if (!existsSync(ACCOUNTS_FILE)) return [];
+/** Current registry contents; an absent or unreadable file counts as empty. */
+function readRegistry() {
+    if (!fs.existsSync(REGISTRY)) return [];
     try {
-        return JSON.parse(readFileSync(ACCOUNTS_FILE, "utf-8"));
+        return JSON.parse(fs.readFileSync(REGISTRY, "utf-8"));
     } catch {
         return [];
     }
 }
 
-function save(accounts) {
-    ensureDir();
-    writeFileSync(ACCOUNTS_FILE, JSON.stringify(accounts, null, 2), "utf-8");
-    chmodSync(ACCOUNTS_FILE, 0o600);
+/** Replace the registry on disk (owner-only permissions). */
+function writeRegistry(list) {
+    fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    fs.writeFileSync(REGISTRY, JSON.stringify(list, null, 2), "utf-8");
+    fs.chmodSync(REGISTRY, 0o600);
 }
 
-/** List all registered accounts. */
+const byId = (ownId) => (entry) => entry.ownId === ownId;
+
+/** Every registered account, in registration order. */
 export function listAccounts() {
-    return load();
+    return readRegistry();
 }
 
-/** Get currently active account or null. */
+/** The account flagged active, or null. */
 export function getActive() {
-    return load().find((a) => a.active) || null;
+    return readRegistry().find((entry) => entry.active) || null;
 }
 
-/** Set an account as active (deactivates others). Returns false if not found. */
+/**
+ * Make one account the active one and clear the flag on all others.
+ * Nothing is written when the id is unknown.
+ * @returns {boolean} whether the account exists
+ */
 export function setActive(ownId) {
-    const accounts = load();
-    let found = false;
-    for (const a of accounts) {
-        if (a.ownId === ownId) {
-            a.active = true;
-            found = true;
-        } else {
-            a.active = false;
-        }
-    }
-    if (found) save(accounts);
-    return found;
+    const list = readRegistry();
+    if (!list.some(byId(ownId))) return false;
+    list.forEach((entry) => {
+        entry.active = entry.ownId === ownId;
+    });
+    writeRegistry(list);
+    return true;
 }
 
-/** Register a new account or update existing. New account becomes active. */
+/**
+ * Record an account after a sign-in. A known account gets its name (when a new one is given) and
+ * proxy refreshed without touching which account is active; an unknown one is appended and
+ * becomes the active account.
+ */
 export function addAccount(ownId, name = "", proxy = null) {
-    const accounts = load();
-    const existing = accounts.find((a) => a.ownId === ownId);
-    if (existing) {
-        existing.name = name || existing.name || "";
-        existing.proxy = proxy;
+    const list = readRegistry();
+    const known = list.find(byId(ownId));
+    if (!known) {
+        list.forEach((entry) => {
+            entry.active = false;
+        });
+        list.push({ ownId, name, proxy, active: true });
     } else {
-        for (const a of accounts) a.active = false;
-        accounts.push({ ownId, name, proxy, active: true });
+        known.name = name || known.name || "";
+        known.proxy = proxy;
     }
-    save(accounts);
+    writeRegistry(list);
 }
 
-/** Remove account from registry and delete its credentials. */
+/**
+ * Drop an account from the registry and delete its saved session. When the dropped account was the
+ * active one, the first account left takes over.
+ * @returns {boolean} false when the id was not registered
+ */
 export function removeAccount(ownId) {
-    const accounts = load();
-    const filtered = accounts.filter((a) => a.ownId !== ownId);
-    if (filtered.length === accounts.length) return false;
-    // If removed was active, activate first remaining
-    if (filtered.length && !filtered.some((a) => a.active)) {
-        filtered[0].active = true;
-    }
-    save(filtered);
+    const all = readRegistry();
+    const kept = all.filter((entry) => entry.ownId !== ownId);
+    if (kept.length === all.length) return false;
+    const someoneActive = kept.some((entry) => entry.active);
+    if (kept.length > 0 && !someoneActive) kept[0].active = true;
+    writeRegistry(kept);
     deleteCredentials(ownId);
     return true;
 }
 
-/** Get account by ownId. */
+/** One registered account, or null. */
 export function getAccount(ownId) {
-    return load().find((a) => a.ownId === ownId) || null;
+    return readRegistry().find(byId(ownId)) || null;
 }
 
-/** Get proxy URL for a specific account. */
+/** The proxy URL configured for an account, or null when it has none (or is unknown). */
 export function getProxyFor(ownId) {
-    const acc = getAccount(ownId);
-    return acc?.proxy || null;
+    return getAccount(ownId)?.proxy || null;
 }

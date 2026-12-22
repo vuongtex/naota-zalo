@@ -1,298 +1,274 @@
 /**
- * Unified listener — combines message, friend, and group events in one WebSocket connection.
- * Production-ready with auto-reconnect and re-login.
+ * `listen`: one Zalo socket carrying chat, friend, group and reaction events.
+ *
+ * Every event is printed (a JSON line each under --json, a short human line otherwise), optionally appended
+ * to a JSONL file per thread and POSTed to a webhook. When Zalo closes the socket the command signs in again
+ * by itself; a second web session of the same account is the one close it does not survive.
  */
 
-import { appendFileSync, mkdirSync, existsSync } from "fs";
-import { resolve, join } from "path";
-import { getApi, autoLogin, clearSession } from "../core/zalo-client.js";
-import { success, error, info, warning } from "../utils/output.js";
+import { appendFileSync, existsSync, mkdirSync } from "fs";
+import { join, resolve } from "path";
+import { autoLogin, clearSession, getApi } from "../core/zalo-client.js";
+import { error, info, success, warning } from "../utils/output.js";
 
-/** Thread types matching zca-js ThreadType enum */
-const THREAD_USER = 0;
-const THREAD_GROUP = 1;
+// zca-js ThreadType values.
+const DIRECT = 0;
+const GROUP = 1;
 
-/** Friend event type → readable label (matches zca-js FriendEventType enum order) */
-const FRIEND_EVENT_LABELS = {
-    0: "friend_added",
-    1: "friend_removed",
-    2: "friend_request",
-    3: "undo_request",
-    4: "reject_request",
-    5: "seen_request",
-    6: "blocked",
-    7: "unblocked",
-};
-const FRIEND_REQUEST_TYPE = 2;
+// zca-js FriendEventType, indexed by its numeric value.
+const FRIEND_LABELS = [
+    "friend_added",
+    "friend_removed",
+    "friend_request",
+    "undo_request",
+    "reject_request",
+    "seen_request",
+    "blocked",
+    "unblocked",
+];
+const FRIEND_REQUEST = 2;
 
-/** Zalo close code for duplicate web session */
-const CLOSE_DUPLICATE = 3000;
+// Close code Zalo sends when another web session takes the account over.
+const TAKEN_OVER = 3000;
+
+const FIRST_RETRY_MS = 5000;
+const SECOND_RETRY_MS = 30000;
+
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** "1h2m" past an hour, "3m7s" below it. */
+function formatElapsed(ms) {
+    const secs = Math.floor(ms / 1000);
+    const hours = Math.floor(secs / 3600);
+    const mins = Math.floor((secs % 3600) / 60);
+    if (hours > 0) return `${hours}h${mins}m`;
+    return `${mins}m${secs % 60}s`;
+}
+
+/** The text shown for a message in human mode: the text itself, or a bracketed summary of an attachment. */
+function messageSummary(content, msgType) {
+    if (typeof content === "string") return content;
+    if (!content || typeof content !== "object") return `[${msgType || "non-text"}]`;
+    const bits = [msgType || "attachment"];
+    if (content.title) bits.push(`"${content.title}"`);
+    if (content.href) bits.push(content.href);
+    return `[${bits.join(" | ")}]`;
+}
 
 export function registerListenCommand(program) {
     program
         .command("listen")
         .description(
-            "Listen for all Zalo events (messages, friend requests, group events) via one WebSocket. Auto-reconnect enabled.",
+            "Stream every Zalo event (messages, friend requests, group changes, reactions) over a single WebSocket, reconnecting on its own.",
         )
         .option(
             "-e, --events <types>",
-            "Comma-separated event types: message,friend,group,reaction (default: message,friend)",
+            "Which events to stream, comma separated, from message,friend,group,reaction (default: message,friend)",
             "message,friend",
         )
-        .option("-f, --filter <type>", "Message filter: user (DM only), group (groups only), all", "all")
-        .option("-w, --webhook <url>", "POST each event as JSON to this URL (for n8n, Make, etc.)")
-        .option("--no-self", "Exclude self-sent messages")
-        .option("--auto-accept", "Auto-accept incoming friend requests")
-        .option("--save <dir>", "Save messages locally as JSONL files (one file per thread, e.g. --save ./zalo-logs)")
+        .option("-f, --filter <type>", "Which chats to stream messages from: user (direct only), group, or all", "all")
+        .option("-w, --webhook <url>", "Also POST each event as JSON to this URL (n8n, Make and similar)")
+        .option("--no-self", "Leave out messages sent by this account")
+        .option("--auto-accept", "Accept incoming friend requests automatically")
+        .option("--save <dir>", "Append messages to a JSONL file per thread in this folder (e.g. --save ./zalo-logs)")
         .action(async (opts) => {
-            const jsonMode = program.opts().json;
-            const startTime = Date.now();
-            let reconnectCount = 0;
-            let eventCount = 0;
-            let shuttingDown = false;
-            const enabledEvents = new Set(opts.events.split(",").map((e) => e.trim()));
+            const asJson = program.opts().json;
+            const startedAt = Date.now();
+            const wanted = new Set(opts.events.split(",").map((name) => name.trim()));
+            const counters = { events: 0, reconnects: 0 };
+            let stopping = false;
 
-            function uptime() {
-                const s = Math.floor((Date.now() - startTime) / 1000);
-                const h = Math.floor(s / 3600);
-                const m = Math.floor((s % 3600) / 60);
-                return h > 0 ? `${h}h${m}m` : `${m}m${s % 60}s`;
-            }
+            const elapsed = () => formatElapsed(Date.now() - startedAt);
 
-            /** Fire-and-forget webhook POST — never blocks event processing */
-            function postWebhook(data) {
-                if (!opts.webhook) return;
-                fetch(opts.webhook, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(data),
-                    signal: AbortSignal.timeout(5000),
-                }).catch((e) => {
-                    console.error(`[listen] Webhook failed: ${e.message}`);
-                });
-            }
-
-            // Setup save directory if --save flag provided
-            let saveDir = null;
+            let logDir = null;
             if (opts.save) {
-                saveDir = resolve(opts.save);
-                if (!existsSync(saveDir)) mkdirSync(saveDir, { recursive: true });
-                info(`Saving messages to: ${saveDir}`);
+                logDir = resolve(opts.save);
+                if (!existsSync(logDir)) mkdirSync(logDir, { recursive: true });
+                info(`Saving messages to: ${logDir}`);
             }
 
-            /** Append event to JSONL file (one file per threadId) */
-            function saveEvent(data) {
-                if (!saveDir || !data.threadId) return;
-                const filename = `${data.threadId}.jsonl`;
-                const filepath = join(saveDir, filename);
-                const line = JSON.stringify({ ...data, savedAt: new Date().toISOString() }) + "\n";
+            // One JSONL line per event in <dir>/<threadId>.jsonl; events without a thread are not kept.
+            const keepOnDisk = (event) => {
+                if (!logDir || !event.threadId) return;
+                const row = { ...event, savedAt: new Date().toISOString() };
                 try {
-                    appendFileSync(filepath, line, "utf-8");
+                    appendFileSync(join(logDir, `${event.threadId}.jsonl`), JSON.stringify(row) + "\n", "utf-8");
                 } catch (e) {
                     console.error(`[listen] Save failed: ${e.message}`);
                 }
-            }
+            };
 
-            /** Output event as JSON or human-readable, save locally, then post to webhook */
-            function emitEvent(data, humanMsg) {
-                eventCount++;
-                if (jsonMode) {
-                    console.log(JSON.stringify(data));
-                } else {
-                    info(humanMsg);
+            // Never awaited: a slow or dead webhook must not hold up the next event.
+            const notifyWebhook = (event) => {
+                if (!opts.webhook) return;
+                const request = {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(event),
+                    signal: AbortSignal.timeout(5000),
+                };
+                fetch(opts.webhook, request).catch((e) => console.error(`[listen] Webhook failed: ${e.message}`));
+            };
+
+            const publish = (event, line) => {
+                counters.events++;
+                if (asJson) console.log(JSON.stringify(event));
+                else info(line);
+                keepOnDisk(event);
+                notifyWebhook(event);
+            };
+
+            const onMessage = (msg) => {
+                if (opts.filter === "user" && msg.type !== DIRECT) return;
+                if (opts.filter === "group" && msg.type !== GROUP) return;
+                if (msg.isSelf && !opts.self) return;
+                const d = msg.data;
+                const msgType = d.msgType || null;
+                const event = {
+                    event: "message",
+                    msgId: d.msgId,
+                    cliMsgId: d.cliMsgId,
+                    threadId: msg.threadId,
+                    type: msg.type,
+                    isSelf: msg.isSelf,
+                    uidFrom: d.uidFrom || null,
+                    dName: d.dName || null,
+                    msgType,
+                    content: d.content,
+                };
+                const arrow = msg.isSelf ? "→" : "←";
+                const where = msg.type === DIRECT ? "DM" : "GR";
+                const text = messageSummary(d.content, msgType);
+                publish(event, `${arrow} [${where}] [${msg.threadId}] ${text}  (msgId: ${d.msgId})`);
+            };
+
+            // Built per api: an auto-accept goes through the api whose socket brought the request.
+            const friendHandler = (api) => async (ev) => {
+                const label = FRIEND_LABELS[ev.type] || "friend_unknown";
+                const isRequest = ev.type === FRIEND_REQUEST;
+                const line = isRequest
+                    ? `Friend request from ${ev.data.fromUid}: "${ev.data.message || ""}"`
+                    : `${label} — ${ev.threadId}`;
+                publish({ event: label, threadId: ev.threadId, isSelf: ev.isSelf, data: ev.data }, line);
+                if (!opts.autoAccept || !isRequest || ev.isSelf) return;
+                const uid = ev.data.fromUid;
+                try {
+                    await api.acceptFriendRequest(uid);
+                    success(`Auto-accepted friend request from ${uid}`);
+                } catch (e) {
+                    error(`Auto-accept failed: ${e.message}`);
                 }
-                saveEvent(data);
-                postWebhook(data);
-            }
+            };
 
-            /** Attach ALL handlers (data + lifecycle) to current API listener */
-            function attachAllHandlers(api) {
-                // --- Message events ---
-                if (enabledEvents.has("message")) {
-                    api.listener.on("message", async (msg) => {
-                        if (opts.filter === "user" && msg.type !== THREAD_USER) return;
-                        if (opts.filter === "group" && msg.type !== THREAD_GROUP) return;
-                        if (!opts.self && msg.isSelf) return;
+            const onGroup = (ev) => {
+                const event = { event: `group_${ev.type}`, threadId: ev.threadId, isSelf: ev.isSelf, data: ev.data };
+                publish(event, `Group: ${ev.type} — ${ev.threadId}`);
+            };
 
-                        const rawContent = msg.data.content;
-                        const isText = typeof rawContent === "string";
-                        const msgType = msg.data.msgType || null;
-                        // Build readable display: show type + title/href for non-text
-                        let displayContent;
-                        if (isText) {
-                            displayContent = rawContent;
-                        } else if (rawContent && typeof rawContent === "object") {
-                            const parts = [msgType || "attachment"];
-                            if (rawContent.title) parts.push(`"${rawContent.title}"`);
-                            if (rawContent.href) parts.push(rawContent.href);
-                            displayContent = `[${parts.join(" | ")}]`;
-                        } else {
-                            displayContent = `[${msgType || "non-text"}]`;
-                        }
-                        const data = {
-                            event: "message",
-                            msgId: msg.data.msgId,
-                            cliMsgId: msg.data.cliMsgId,
-                            threadId: msg.threadId,
-                            type: msg.type,
-                            isSelf: msg.isSelf,
-                            uidFrom: msg.data.uidFrom || null,
-                            dName: msg.data.dName || null,
-                            msgType,
-                            content: rawContent,
-                        };
-                        const dir = msg.isSelf ? "→" : "←";
-                        const typeLabel = msg.type === THREAD_USER ? "DM" : "GR";
-                        emitEvent(
-                            data,
-                            `${dir} [${typeLabel}] [${msg.threadId}] ${displayContent}  (msgId: ${msg.data.msgId})`,
-                        );
-                    });
-                }
+            const onReaction = (r) => {
+                if (r.isSelf && !opts.self) return;
+                const event = {
+                    event: "reaction",
+                    threadId: r.threadId,
+                    isSelf: r.isSelf,
+                    isGroup: r.isGroup,
+                    data: r.data,
+                };
+                publish(event, `Reaction in ${r.threadId}`);
+            };
 
-                // --- Friend events ---
-                if (enabledEvents.has("friend")) {
-                    api.listener.on("friend_event", async (event) => {
-                        const label = FRIEND_EVENT_LABELS[event.type] || "friend_unknown";
-                        const data = {
-                            event: label,
-                            threadId: event.threadId,
-                            isSelf: event.isSelf,
-                            data: event.data,
-                        };
-                        const humanMsg =
-                            event.type === FRIEND_REQUEST_TYPE
-                                ? `Friend request from ${event.data.fromUid}: "${event.data.message || ""}"`
-                                : `${label} — ${event.threadId}`;
-                        emitEvent(data, humanMsg);
-
-                        // Auto-accept incoming friend requests
-                        if (opts.autoAccept && event.type === FRIEND_REQUEST_TYPE && !event.isSelf) {
-                            try {
-                                await api.acceptFriendRequest(event.data.fromUid);
-                                success(`Auto-accepted friend request from ${event.data.fromUid}`);
-                            } catch (e) {
-                                error(`Auto-accept failed: ${e.message}`);
-                            }
-                        }
-                    });
-                }
-
-                // --- Group events ---
-                if (enabledEvents.has("group")) {
-                    api.listener.on("group_event", (event) => {
-                        emitEvent(
-                            {
-                                event: `group_${event.type}`,
-                                threadId: event.threadId,
-                                isSelf: event.isSelf,
-                                data: event.data,
-                            },
-                            `Group: ${event.type} — ${event.threadId}`,
-                        );
-                    });
-                }
-
-                // --- Reaction events ---
-                if (enabledEvents.has("reaction")) {
-                    api.listener.on("reaction", (reaction) => {
-                        if (!opts.self && reaction.isSelf) return;
-                        emitEvent(
-                            {
-                                event: "reaction",
-                                threadId: reaction.threadId,
-                                isSelf: reaction.isSelf,
-                                isGroup: reaction.isGroup,
-                                data: reaction.data,
-                            },
-                            `Reaction in ${reaction.threadId}`,
-                        );
-                    });
-                }
-
-                // --- Lifecycle events (MUST be on same listener for reconnect to work) ---
-                api.listener.on("connected", () => {
-                    if (reconnectCount > 0) {
-                        info(`Reconnected (#${reconnectCount}, uptime: ${uptime()}, events: ${eventCount})`);
-                    }
-                });
-
-                api.listener.on("disconnected", (code, _reason) => {
-                    if (shuttingDown) return;
-                    warning(`Disconnected (code: ${code}). Auto-retrying...`);
-                });
-
-                api.listener.on("closed", async (code, _reason) => {
-                    // Ctrl+C stops the listener, which fires this event — don't re-login.
-                    if (shuttingDown) return;
-                    if (code === CLOSE_DUPLICATE) {
-                        error("Another Zalo Web session opened. Listener stopped.");
+            // Sign in again after a close: once after a short pause, once more after a longer one, then give up.
+            const recover = async () => {
+                const fresh = async () => {
+                    clearSession();
+                    await autoLogin(asJson);
+                };
+                await pause(FIRST_RETRY_MS);
+                try {
+                    await fresh();
+                    info("Re-login successful. Restarting listener...");
+                    wire(getApi());
+                } catch (firstErr) {
+                    error(`Re-login failed: ${firstErr.message}. Retrying in 30s...`);
+                    await pause(SECOND_RETRY_MS);
+                    try {
+                        await fresh();
+                        wire(getApi());
+                        info("Re-login successful on retry.");
+                    } catch (lastErr) {
+                        error(`Re-login retry failed: ${lastErr.message}. Exiting.`);
                         process.exit(1);
                     }
-                    reconnectCount++;
-                    warning(`Connection closed (code: ${code}). Re-login in 5s... (uptime: ${uptime()})`);
-                    await new Promise((r) => setTimeout(r, 5000));
-                    try {
-                        clearSession();
-                        await autoLogin(jsonMode);
-                        info("Re-login successful. Restarting listener...");
-                        // Attach ALL handlers to the NEW api (including lifecycle)
-                        const newApi = getApi();
-                        attachAllHandlers(newApi);
-                        newApi.listener.start({ retryOnClose: true });
-                    } catch (e) {
-                        error(`Re-login failed: ${e.message}. Retrying in 30s...`);
-                        await new Promise((r) => setTimeout(r, 30000));
-                        try {
-                            clearSession();
-                            await autoLogin(jsonMode);
-                            const retryApi = getApi();
-                            attachAllHandlers(retryApi);
-                            retryApi.listener.start({ retryOnClose: true });
-                            info("Re-login successful on retry.");
-                        } catch (e2) {
-                            error(`Re-login retry failed: ${e2.message}. Exiting.`);
-                            process.exit(1);
-                        }
-                    }
-                });
+                }
+            };
 
-                api.listener.on("error", (_err) => {
-                    // WS errors are followed by close/disconnect — don't crash
+            const onClosed = async (code) => {
+                // Ctrl+C stops the listener and that fires a close too: nothing to recover then.
+                if (stopping) return;
+                if (code === TAKEN_OVER) {
+                    error("Another Zalo Web session opened. Listener stopped.");
+                    process.exit(1);
+                    return;
+                }
+                counters.reconnects++;
+                warning(`Connection closed (code: ${code}). Re-login in 5s... (uptime: ${elapsed()})`);
+                await recover();
+            };
+
+            // Hook everything, lifecycle included, onto one api's listener and start it. A re-login yields a
+            // new api, and its listener must get the whole set again or reconnecting stops working.
+            function wire(api) {
+                const bus = api.listener;
+                if (wanted.has("message")) bus.on("message", onMessage);
+                if (wanted.has("friend")) bus.on("friend_event", friendHandler(api));
+                if (wanted.has("group")) bus.on("group_event", onGroup);
+                if (wanted.has("reaction")) bus.on("reaction", onReaction);
+                bus.on("connected", () => {
+                    if (counters.reconnects === 0) return;
+                    const { reconnects, events } = counters;
+                    info(`Reconnected (#${reconnects}, uptime: ${elapsed()}, events: ${events})`);
                 });
+                bus.on("disconnected", (code) => {
+                    if (!stopping) warning(`Disconnected (code: ${code}). Auto-retrying...`);
+                });
+                bus.on("closed", onClosed);
+                // A socket error is always followed by a close or a disconnect, handled above.
+                bus.on("error", () => {});
+                bus.start({ retryOnClose: true });
             }
 
-            // --- Initial start ---
             try {
-                const api = getApi();
-                attachAllHandlers(api);
-                api.listener.start({ retryOnClose: true });
-
-                info("Listening for Zalo events... Press Ctrl+C to stop.");
-                info(`Events: ${opts.events}`);
-                info("Auto-reconnect enabled.");
-                if (opts.filter !== "all") info(`Message filter: ${opts.filter}`);
-                if (opts.webhook) info(`Webhook: ${opts.webhook}`);
-                if (saveDir) info(`Save dir: ${saveDir} (JSONL per thread)`);
-                if (opts.autoAccept) info("Auto-accept friend requests: ON");
-            } catch (e) {
-                error(`Listen failed: ${e.message}`);
+                wire(getApi());
+            } catch (startErr) {
+                error(`Listen failed: ${startErr.message}`);
                 process.exit(1);
+                return;
             }
+            const banner = [
+                "Listening for Zalo events... Press Ctrl+C to stop.",
+                `Events: ${opts.events}`,
+                "Auto-reconnect enabled.",
+            ];
+            if (opts.filter !== "all") banner.push(`Message filter: ${opts.filter}`);
+            if (opts.webhook) banner.push(`Webhook: ${opts.webhook}`);
+            if (logDir) banner.push(`Save dir: ${logDir} (JSONL per thread)`);
+            if (opts.autoAccept) banner.push("Auto-accept friend requests: ON");
+            for (const line of banner) info(line);
 
-            // Keep alive until Ctrl+C
-            await new Promise((resolve) => {
+            // Run until Ctrl+C.
+            await new Promise((finish) => {
                 process.once("SIGINT", () => {
-                    shuttingDown = true;
+                    stopping = true;
                     try {
                         getApi().listener.stop();
                     } catch (e) {
                         console.error(`[listen] Stop failed: ${e.message}`);
                     }
-                    info(`Stopped. Uptime: ${uptime()}, events: ${eventCount}, reconnects: ${reconnectCount}`);
-                    if (saveDir) info(`Messages saved to: ${saveDir}`);
-                    resolve();
-                    // Listener + pending timers keep the event loop alive — force exit.
+                    const { events, reconnects } = counters;
+                    info(`Stopped. Uptime: ${elapsed()}, events: ${events}, reconnects: ${reconnects}`);
+                    if (logDir) info(`Messages saved to: ${logDir}`);
+                    finish();
+                    // The listener and pending timers would keep Node running.
                     process.exit(0);
                 });
             });

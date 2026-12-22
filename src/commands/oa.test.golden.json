@@ -1,0 +1,1275 @@
+{
+    "setup": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✓ OA token saved for \"default\""],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "abc-token",
+                "updatedAt": "<time>"
+            }
+        }
+    },
+    "setup json multi-oa": {
+        "sent": [],
+        "stdout": ["{\n  \"ok\": true,\n  \"oaId\": \"shop9\"\n}"],
+        "stderr": [],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            },
+            "shop9": {
+                "accessToken": "t2",
+                "updatedAt": "<time>"
+            }
+        }
+    },
+    "refresh ok": {
+        "sent": [
+            {
+                "url": "https://oauth.zaloapp.com/v4/oa/access_token",
+                "method": "POST",
+                "headers": {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "secret_key": "sec1"
+                },
+                "body": {
+                    "form": "refresh_token=r-old&app_id=app1&grant_type=refresh_token"
+                }
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Token refreshed. Expires in 2h"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "appId": "app1",
+                "secretKey": "sec1",
+                "accessToken": "new",
+                "refreshToken": "r-new",
+                "expiresIn": 7200,
+                "updatedAt": "<time>"
+            },
+            "shop2": {
+                "accessToken": "tok-shop2"
+            }
+        }
+    },
+    "refresh json": {
+        "sent": [
+            {
+                "url": "https://oauth.zaloapp.com/v4/oa/access_token",
+                "method": "POST",
+                "headers": {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "secret_key": "sec1"
+                },
+                "body": {
+                    "form": "refresh_token=r-old&app_id=app1&grant_type=refresh_token"
+                }
+            }
+        ],
+        "stdout": ["{\n  \"ok\": true,\n  \"expires_in\": 90000\n}"],
+        "stderr": [],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "appId": "app1",
+                "secretKey": "sec1",
+                "accessToken": "n",
+                "refreshToken": "r",
+                "expiresIn": 90000,
+                "updatedAt": "<time>"
+            },
+            "shop2": {
+                "accessToken": "tok-shop2"
+            }
+        }
+    },
+    "refresh token error": {
+        "sent": [
+            {
+                "url": "https://oauth.zaloapp.com/v4/oa/access_token",
+                "method": "POST",
+                "headers": {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "secret_key": "sec1"
+                },
+                "body": {
+                    "form": "refresh_token=r-old&app_id=app1&grant_type=refresh_token"
+                }
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✗ Refresh error -14014: bad_refresh"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "appId": "app1",
+                "secretKey": "sec1",
+                "accessToken": "old",
+                "refreshToken": "r-old"
+            },
+            "shop2": {
+                "accessToken": "tok-shop2"
+            }
+        }
+    },
+    "refresh missing creds": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✗ Missing credentials. Run: naota-zalo oa login --app-id <id> --secret <key>"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "whoami": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/getoa",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● OA: Shop (ID: 42)", "  ● Description: Hi", "  ● Followers: 0"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "whoami bare": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/getoa",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-shop2",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● OA: N/A (ID: N/A)"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "appId": "app1",
+                "secretKey": "sec1",
+                "accessToken": "old",
+                "refreshToken": "r-old"
+            },
+            "shop2": {
+                "accessToken": "tok-shop2"
+            }
+        }
+    },
+    "whoami json": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/getoa",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": ["{\n  \"error\": 0,\n  \"data\": {\n    \"name\": \"Shop\"\n  }\n}"],
+        "stderr": [],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "whoami not configured": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✗ OA not configured. Run: naota-zalo oa login --app-id <id> --secret <key>"],
+        "thrown": null,
+        "savedCreds": null
+    },
+    "msg text": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/cs",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u1\"},\"message\":{\"text\":\"hello there\"}}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Text message sent"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg text promo json": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/promotion",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u1\"},\"message\":{\"text\":\"sale\"}}"
+            }
+        ],
+        "stdout": ["{\n  \"error\": 0,\n  \"message\": \"Success\"\n}"],
+        "stderr": [],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg text bad type": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✗ Invalid message type \"spam\". Must be: cs, transaction, promotion"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg text api error": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/cs",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u1\"},\"message\":{\"text\":\"x\"}}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✗ OA API error -213: User not followed"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg image url": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/cs",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u1\"},\"message\":{\"attachment\":{\"type\":\"template\",\"payload\":{\"template_type\":\"media\",\"elements\":[{\"media_type\":\"image\",\"url\":\"https://x/y.png\"}]}}}}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Image message sent"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg image id": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/transaction",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u1\"},\"message\":{\"attachment\":{\"type\":\"template\",\"payload\":{\"template_type\":\"media\",\"elements\":[{\"media_type\":\"image\",\"attachment_id\":\"att9\"}]}}}}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Image message sent"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg image none": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✗ Provide --image-url or --image-id"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg file token": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/cs",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u1\"},\"message\":{\"attachment\":{\"type\":\"file\",\"payload\":{\"token\":\"ftok\"}}}}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ File message sent"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg file nothing": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✗ Provide an uploaded <file-id> token or --file <path>"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg file upload": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/upload/file",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default"
+                },
+                "body": {
+                    "multipart": [["file", "doc.pdf", "application/pdf", 13]]
+                }
+            },
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/cs",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u1\"},\"message\":{\"attachment\":{\"type\":\"file\",\"payload\":{\"token\":\"up-1\"}}}}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ File uploaded and sent (up-1)"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg file upload json": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/upload/file",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default"
+                },
+                "body": {
+                    "multipart": [["file", "doc.pdf", "application/pdf", 13]]
+                }
+            },
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/cs",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u1\"},\"message\":{\"attachment\":{\"type\":\"file\",\"payload\":{\"token\":\"up-2\"}}}}"
+            }
+        ],
+        "stdout": ["{\n  \"error\": 0,\n  \"data\": {\n    \"message_id\": \"m2\"\n  },\n  \"fileToken\": \"up-2\"\n}"],
+        "stderr": [],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg file upload send fails": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/upload/file",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default"
+                },
+                "body": {
+                    "multipart": [["file", "doc.pdf", "application/pdf", 13]]
+                }
+            },
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/cs",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u7\"},\"message\":{\"attachment\":{\"type\":\"file\",\"payload\":{\"token\":\"up-3\"}}}}"
+            }
+        ],
+        "stdout": [],
+        "stderr": [
+            "  ✗ OA API error -230: window closed",
+            "  ● File is already uploaded — retry the send without re-uploading:",
+            "  ●   naota-zalo oa msg file u7 up-3"
+        ],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg file missing local": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✗ File not found: <FILES>/nope.pdf"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg list": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/cs",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"recipient\":{\"user_id\":\"u1\"},\"message\":{\"attachment\":{\"type\":\"template\",\"payload\":{\"template_type\":\"list\",\"elements\":[{\"title\":\"A\",\"subtitle\":\"B\"}]}}}}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ List message sent"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg list bad json": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✗ Unexpected token 'o', \"[oops\" is not valid JSON"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg status": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/status?message_id=mid1",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Status: seen"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "msg status raw": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/message/status?message_id=mid1",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Status: {\"other\":1}"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "follower info": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/user/detail?user_id=u1",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Name: An", "  ● User ID: u1", "  ● App User ID: a1"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "follower info bare": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/user/detail?user_id=u1",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Name: Bo"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "follower list": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/user/getlist?offset=5&count=2",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": ["  - a: A", "  - b: N/A"],
+        "stderr": ["  ● Followers: 9"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "follower list followers key": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/user/getlist?offset=0&count=50",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": ["  - c: N/A"],
+        "stderr": ["  ● Followers: 1"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "follower update": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/user/update",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"user_id\":\"u1\",\"name\":\"N\",\"phone\":\"1\"}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Follower info updated"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "tag list": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/tag/gettagsofoa",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": ["  - vip (3 followers)", "  - new (0 followers)"],
+        "stderr": ["  ● Tags (2):"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "tag list top": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/tag/gettagsofoa",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": ["  - x (0 followers)"],
+        "stderr": ["  ● Tags (1):"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "tag assign": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/tag/taguser",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"user_id\":\"u1\",\"tag_name\":\"vip\"}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Tag \"vip\" assigned"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "tag remove": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/tag/rmtag",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"tag_name\":\"vip\"}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Tag \"vip\" removed"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "tag untag": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/tag/rmfollowerfromtag",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"user_id\":\"u1\",\"tag_name\":\"vip\"}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Removed \"vip\" from user"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "upload image": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/upload/image",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default"
+                },
+                "body": {
+                    "multipart": [["file", "pic.png", "image/png", 8]]
+                }
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Image uploaded: img-1", "  ● Send it with: naota-zalo oa msg image <user-id> --image-id img-1"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "upload image no id": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/upload/image",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default"
+                },
+                "body": {
+                    "multipart": [["file", "pic.png", "image/png", 8]]
+                }
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✗ Upload returned no attachment_id: {\"error\":0,\"data\":{}}"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "upload image json": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/upload/image",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default"
+                },
+                "body": {
+                    "multipart": [["file", "pic.png", "image/png", 8]]
+                }
+            }
+        ],
+        "stdout": ["{\n  \"error\": 0,\n  \"attachment_id\": \"img-2\"\n}"],
+        "stderr": [],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "upload file": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/upload/file",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default"
+                },
+                "body": {
+                    "multipart": [["file", "doc.pdf", "application/pdf", 13]]
+                }
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ File uploaded: ft-1", "  ● Send it with: naota-zalo oa msg file <user-id> ft-1"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "upload file no token": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/upload/file",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default"
+                },
+                "body": {
+                    "multipart": [["file", "doc.pdf", "application/pdf", 13]]
+                }
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✗ Upload returned no file token: {\"error\":0}"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "upload file html reply": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/upload/file",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default"
+                },
+                "body": {
+                    "multipart": [["file", "doc.pdf", "application/pdf", 13]]
+                }
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✗ OA API returned non-JSON response (HTTP 200): <html>bad gateway</html>"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "conv recent": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/listrecentchat?offset=0&count=3",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Recent conversations: 2"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "conv recent object": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/listrecentchat?offset=0&count=10",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Recent conversations: see JSON"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "conv history": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/conversation?user_id=u1&offset=4&count=10",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Messages: 1"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "conv history empty": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v2.0/oa/conversation?user_id=u1&offset=0&count=10",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Messages: 0"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "menu": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/menu",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"buttons\":[]}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ OA menu updated"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "menu bad json": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✗ Expected property name or '}' in JSON at position 1 (line 1 column 2)"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "article create": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/article/create",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"title\":\"T\"}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Article created"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "article list": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/article/getlist?offset=0&limit=2",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": ["  - a1: T", "  - a2: N/A"],
+        "stderr": ["  ● Articles: 2"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "article detail": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/article/getdetail?id=a1",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Title: T", "  ● Status: show"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "article detail bare": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/article/getdetail?id=a1",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Title: N/A"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "store product-create": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/store/product/create",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"name\":\"P\"}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Product created"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "store product-list": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/store/product/getproductofoa?offset=1&limit=10",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": ["  - p1: P", "  - p2: N/A"],
+        "stderr": ["  ● Products: 2"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "store product-info": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/store/product/getproduct?id=p1",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Product: P — 1000"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "store product-info bare": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/store/product/getproduct?id=p1",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ● Product: N/A — N/A"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "store category-create": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/store/category/create",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"name\":\"C\"}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Category created"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "store category-list": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/store/category/getcategoryofoa",
+                "method": "GET",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": null
+            }
+        ],
+        "stdout": ["  - c1: C", "  - c2: N/A"],
+        "stderr": ["  ● Categories: 2"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "store order-create": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/store/order/create",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-default",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"items\":[]}"
+            }
+        ],
+        "stdout": [],
+        "stderr": ["  ✓ Order created"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    },
+    "store order-create json": {
+        "sent": [
+            {
+                "url": "https://openapi.zalo.me/v3.0/oa/store/order/create",
+                "method": "POST",
+                "headers": {
+                    "access_token": "tok-shop2",
+                    "Content-Type": "application/json"
+                },
+                "body": "{\"items\":[1]}"
+            }
+        ],
+        "stdout": ["{\n  \"error\": 0,\n  \"message\": \"Success\"\n}"],
+        "stderr": [],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "appId": "app1",
+                "secretKey": "sec1",
+                "accessToken": "old",
+                "refreshToken": "r-old"
+            },
+            "shop2": {
+                "accessToken": "tok-shop2"
+            }
+        }
+    },
+    "store order-create bad json": {
+        "sent": [],
+        "stdout": [],
+        "stderr": ["  ✗ Unexpected token 'o', \"nope\" is not valid JSON"],
+        "thrown": null,
+        "savedCreds": {
+            "default": {
+                "accessToken": "tok-default"
+            }
+        }
+    }
+}

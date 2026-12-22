@@ -1,160 +1,175 @@
 /**
- * Temporary local HTTP server for QR display on headless/VPS environments.
- * Serves QR image as a simple HTML page on localhost.
- * Auto-closes after login completes.
+ * A small throwaway web server that shows the login QR, for machines without
+ * a screen (VPS). Routes:
+ *   /  and /qr  → HTML page with the QR (or a "please wait" page that reloads)
+ *   /qr.png     → the raw PNG, for agents that want to forward the picture
+ *   /status     → {"loggedIn": boolean}, polled by the page to show success
+ * The caller closes it once login is done.
  */
 
 import http from "http";
 import { readFileSync, existsSync } from "fs";
 import { info } from "./output.js";
 
-/**
- * Start a temporary HTTP server that serves the QR image.
- * @param {string} qrImagePath - path to QR PNG file
- * @param {number} port - default 18927
- * @returns {{ url: string, close: () => void }}
- */
-export function startQrServer(qrImagePath, port = 18927, tryPorts = [18927, 8080, 3000, 9000]) {
-    const server = http.createServer(async (req, res) => {
-        if (req.url === "/qr" || req.url === "/") {
-            if (!existsSync(qrImagePath)) {
-                res.writeHead(200, { "Content-Type": "text/html" });
-                res.end(`<!DOCTYPE html><html><head><meta charset="utf-8">
-<meta http-equiv="refresh" content="2">
-<title>Waiting for QR...</title></head>
-<body style="display:flex;justify-content:center;align-items:center;height:100vh;background:#111;color:#fff;font-family:system-ui">
-<p>QR code generating... auto-refreshing in 2s</p></body></html>`);
-                return;
-            }
-            const img = readFileSync(qrImagePath);
-            const b64 = img.toString("base64");
-            res.writeHead(200, { "Content-Type": "text/html" });
-            res.end(`<!DOCTYPE html>
+const DEFAULT_PORTS = [18927, 8080, 3000, 9000];
+
+const WAITING_PAGE = [
+    '<!DOCTYPE html><html><head><meta charset="utf-8">',
+    '<meta http-equiv="refresh" content="2">',
+    "<title>Waiting for QR...</title></head>",
+    '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#101114;color:#f5f5f5;font-family:system-ui,sans-serif">',
+    "<p>QR code generating... auto-refreshing in 2s</p></body></html>",
+].join("\n");
+
+const PAGE_STYLE = `
+html,body{height:100%}
+body{margin:0;display:grid;place-items:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+background:radial-gradient(circle at 30% 20%,#14284a,#0a1324 70%)}
+.box{width:min(420px,92vw);padding:36px 28px;text-align:center;border-radius:18px;
+background:#111c31f0;border:1px solid #3b82f633;box-shadow:0 18px 50px #00000080}
+.box h1{margin:8px 0;color:#e5e9f0;font-size:18px;font-weight:600}
+.tag{margin:0 0 22px;color:#5b9bf7;font-size:13px}
+.code{width:260px;height:260px;border-radius:12px;border:3px solid #3b82f64d}
+.note{margin-top:18px;color:#9aa6b8;font-size:14px;line-height:1.5}
+.note strong{color:#6aaaf8}
+.done{color:#4ade80;font-size:20px;font-weight:700}
+[hidden]{display:none!important}`;
+
+/** The QR page; it asks /status every 2 s and swaps to a success message. */
+function qrPage(pngBase64) {
+    return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Naota Zalo — QR Login</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-*{box-sizing:border-box}
-body{display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;
-  background:linear-gradient(135deg,#0a1628 0%,#111d33 50%,#0d1f3c 100%);font-family:system-ui,-apple-system,sans-serif}
-.card{text-align:center;padding:2.5rem 2rem;background:rgba(17,29,51,0.9);
-  border-radius:20px;max-width:420px;width:90%;
-  border:1px solid rgba(59,130,246,0.2);backdrop-filter:blur(10px);
-  box-shadow:0 20px 60px rgba(0,0,0,0.5),0 0 40px rgba(59,130,246,0.1)}
-h1{color:#e2e8f0;font-size:1.1rem;font-weight:600;margin:0.5rem 0}
-.brand{color:#3b82f6;font-size:0.8rem;margin-bottom:1.5rem;opacity:0.8}
-.qr-img{width:260px;height:260px;border-radius:12px;border:3px solid rgba(59,130,246,0.3);
-  box-shadow:0 0 30px rgba(59,130,246,0.15)}
-.hint{color:#94a3b8;font-size:0.85rem;margin-top:1.2rem;line-height:1.5}
-.hint strong{color:#60a5fa}
-.success-text{color:#4ade80;font-size:1.3rem;font-weight:bold}
-.hidden{display:none}
+<style>${PAGE_STYLE}
 </style></head>
-<body><div class="card">
-<div id="qr-view">
+<body><main class="box">
+<section id="qr-view">
 <h1>Naota Zalo</h1>
-<p class="brand">QR Code Login</p>
-<img src="data:image/png;base64,${b64}" class="qr-img" alt="QR Code"/>
-<p class="hint">Open <strong>Zalo app</strong> > <strong>QR Scanner</strong> to scan</p>
-</div>
-<div id="success-view" class="hidden">
-<h1 style="color:#4ade80;font-size:1.5rem;margin:1rem 0">Login Successful!</h1>
-<p class="success-text">You can close this page now.</p>
-<p class="hint">The CLI is ready to use.</p>
-</div>
-</div>
+<p class="tag">QR Code Login</p>
+<img class="code" alt="QR Code" src="data:image/png;base64,${pngBase64}">
+<p class="note">Open <strong>Zalo app</strong> > <strong>QR Scanner</strong> to scan</p>
+</section>
+<section id="success-view" hidden>
+<h1 class="done">Login Successful!</h1>
+<p class="done">You can close this page now.</p>
+<p class="note">The CLI is ready to use.</p>
+</section>
+</main>
 <script>
-// Poll /status to detect login success
-setInterval(async()=>{
-  try{
-    const r=await fetch('/status');
-    const d=await r.json();
-    if(d.loggedIn){
-      document.getElementById('qr-view').classList.add('hidden');
-      document.getElementById('success-view').classList.remove('hidden');
-    }
-  }catch{}
-},2000);
+const show = (id, on) => { document.getElementById(id).hidden = !on; };
+const timer = setInterval(() => {
+  fetch("/status").then((r) => r.json()).then((s) => {
+    if (!s.loggedIn) return;
+    show("qr-view", false);
+    show("success-view", true);
+    clearInterval(timer);
+  }).catch(() => {});
+}, 2000);
 </script>
-</body></html>`);
-        } else if (req.url === "/qr.png") {
-            // Raw PNG image endpoint — for agents to send direct image link
-            if (!existsSync(qrImagePath)) {
-                res.writeHead(404, { "Content-Type": "text/plain" });
-                res.end("QR not generated yet");
-                return;
-            }
-            const img = readFileSync(qrImagePath);
-            res.writeHead(200, {
-                "Content-Type": "image/png",
-                "Content-Length": img.length,
-                "Cache-Control": "no-cache, no-store",
-            });
-            res.end(img);
-        } else if (req.url === "/status") {
-            // Login status endpoint for browser polling
-            let loggedIn = false;
-            try {
-                const { isLoggedIn } = await import("../core/zalo-client.js");
-                loggedIn = isLoggedIn();
-            } catch {}
-            res.writeHead(200, { "Content-Type": "application/json" });
-            res.end(JSON.stringify({ loggedIn }));
-        } else {
-            res.writeHead(404);
-            res.end("Not found");
-        }
-    });
+</body></html>`;
+}
 
-    // Try ports in order until one works (avoids firewall issues)
-    let currentPortIdx = 0;
+const send = (res, status, headers, body) => {
+    res.writeHead(status, headers);
+    res.end(body);
+};
 
-    function tryListen() {
-        const p = tryPorts[currentPortIdx];
-        server.listen(p, "0.0.0.0");
+/** Ask the Zalo client whether a session is up; any problem counts as "no". */
+async function currentLoginState() {
+    try {
+        const client = await import("../core/zalo-client.js");
+        return client.isLoggedIn();
+    } catch {
+        return false;
     }
+}
 
-    server.on("listening", async () => {
-        const actualPort = server.address().port;
-        const jsonMode = process.env.ZALO_JSON_MODE === "1";
-
-        if (jsonMode) {
-            console.log(
-                JSON.stringify({
-                    event: "qr_server",
-                    port: actualPort,
-                    localUrl: `http://localhost:${actualPort}/qr`,
-                    imageUrl: `http://localhost:${actualPort}/qr.png`,
-                    // No public-IP lookup: asking a third-party service would leak this machine's IP.
-                    publicUrl: null,
-                    publicImageUrl: null,
-                }),
-            );
-        } else {
-            info(`QR available at: http://localhost:${actualPort}/qr`);
-            info(`On VPS, open: http://<your-server-ip>:${actualPort}/qr`);
-            info(`If firewall blocks, run: sudo ufw allow ${actualPort}/tcp`);
-            info(`Or copy QR file: scp user@vps:~/.zalo-agent-cli/qr.png ./qr.png`);
-        }
-    });
-
-    server.on("error", (err) => {
-        if (err.code === "EADDRINUSE" || err.code === "EACCES") {
-            currentPortIdx++;
-            if (currentPortIdx < tryPorts.length) {
-                info(`Port ${tryPorts[currentPortIdx - 1]} unavailable, trying ${tryPorts[currentPortIdx]}...`);
-                tryListen();
+function makeHandler(qrImagePath) {
+    return async (req, res) => {
+        const ready = () => existsSync(qrImagePath);
+        switch (req.url) {
+            case "/":
+            case "/qr": {
+                const html = ready() ? qrPage(readFileSync(qrImagePath).toString("base64")) : WAITING_PAGE;
+                return send(res, 200, { "Content-Type": "text/html" }, html);
             }
+            case "/qr.png": {
+                if (!ready()) return send(res, 404, { "Content-Type": "text/plain" }, "QR not generated yet");
+                const png = readFileSync(qrImagePath);
+                return send(
+                    res,
+                    200,
+                    {
+                        "Content-Type": "image/png",
+                        "Content-Length": png.length,
+                        "Cache-Control": "no-cache, no-store",
+                    },
+                    png,
+                );
+            }
+            case "/status": {
+                const loggedIn = await currentLoginState();
+                return send(res, 200, { "Content-Type": "application/json" }, JSON.stringify({ loggedIn }));
+            }
+            default:
+                return send(res, 404, undefined, "Not found");
         }
+    };
+}
+
+/** Tell the user (or, in JSON mode, the calling program) where the QR can be opened. */
+function announce(port) {
+    if (process.env.ZALO_JSON_MODE === "1") {
+        // publicUrl stays null on purpose: looking up the public IP would mean
+        // telling a third-party service this machine's address.
+        const base = `http://localhost:${port}`;
+        const event = {
+            event: "qr_server",
+            port,
+            localUrl: `${base}/qr`,
+            imageUrl: `${base}/qr.png`,
+            publicUrl: null,
+            publicImageUrl: null,
+        };
+        console.log(JSON.stringify(event));
+        return;
+    }
+    info(`QR available at: http://localhost:${port}/qr`);
+    info(`On VPS, open: http://<your-server-ip>:${port}/qr`);
+    info(`If firewall blocks, run: sudo ufw allow ${port}/tcp`);
+    info(`Or copy QR file: scp user@vps:~/.zalo-agent-cli/qr.png ./qr.png`);
+}
+
+/**
+ * Start serving the QR picture.
+ * @param {string} qrImagePath - the PNG written by displayQR
+ * @param {number} port - only used to build the returned `url` (default 18927)
+ * @param {number[]} tryPorts - ports to bind, in order; a busy or forbidden one is skipped
+ * @returns {{ url: string, close: () => void }}
+ */
+export function startQrServer(qrImagePath, port = 18927, tryPorts = DEFAULT_PORTS) {
+    const server = http.createServer(makeHandler(qrImagePath));
+    let attempt = 0;
+    const bindNext = () => server.listen(tryPorts[attempt], "0.0.0.0");
+
+    server.on("listening", () => announce(server.address().port));
+    server.on("error", (err) => {
+        if (err.code !== "EADDRINUSE" && err.code !== "EACCES") return;
+        const failed = tryPorts[attempt];
+        attempt += 1;
+        if (attempt >= tryPorts.length) return;
+        info(`Port ${failed} unavailable, trying ${tryPorts[attempt]}...`);
+        bindNext();
     });
 
-    tryListen();
+    bindNext();
 
-    return {
-        url: `http://localhost:${port}/qr`,
-        close: () => {
-            try {
-                server.close();
-            } catch {}
-        },
+    const close = () => {
+        try {
+            server.close();
+        } catch {
+            /* already closed */
+        }
     };
+    return { url: `http://localhost:${port}/qr`, close };
 }
