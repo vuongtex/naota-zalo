@@ -1,6 +1,6 @@
 {
   "name": "naota-zalo",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "description": "Zalo CLI and MCP server used by NAOTA: QR sign-in, multi-account, read and send messages, group notes, reminders and polls.",
   "author": "Hoang Ngoc Vuong (https://vuong.ai)",
   "license": "SEE LICENSE IN LICENSE",

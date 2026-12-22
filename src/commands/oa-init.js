@@ -19,6 +19,7 @@ import { createInterface } from "node:readline";
 import { getOAuthUrl, exchangeCode, getOAProfile, loadOACreds, saveOACreds } from "../core/oa-client.js";
 import { openExternal, hasExecutable } from "../utils/open-external.js";
 import { output, success, info, warning, error } from "../utils/output.js";
+import { escapeHtml } from "../utils/html-escape.js";
 
 const OAUTH_CALLBACK_PORT = 3456;
 const OAUTH_WAIT_MS = 120_000;
@@ -118,6 +119,7 @@ function loginWithBrowser(appId, secretKey, oaId, port = OAUTH_CALLBACK_PORT) {
         const finish = (res, status, html, settle) => {
             res.writeHead(status, HTML_UTF8);
             res.end(html);
+            clearTimeout(giveUp);
             callback.close();
             settle();
         };
@@ -134,7 +136,7 @@ function loginWithBrowser(appId, secretKey, oaId, port = OAUTH_CALLBACK_PORT) {
 
             if (!code) {
                 const reason = query.get("error_description") || "No authorization code";
-                finish(res, 400, `<h2>Login failed</h2><p>${reason}</p>`, () => reject(new Error(reason)));
+                finish(res, 400, `<h2>Login failed</h2><p>${escapeHtml(reason)}</p>`, () => reject(new Error(reason)));
                 return;
             }
 
@@ -153,12 +155,12 @@ function loginWithBrowser(appId, secretKey, oaId, port = OAUTH_CALLBACK_PORT) {
                 saveOACreds(stored, oaId);
                 finish(res, 200, "<h2>Login successful!</h2><p>Return to terminal.</p>", () => resolve(tokens));
             } catch (failure) {
-                finish(res, 500, `<h2>Login failed</h2><p>${failure.message}</p>`, () => reject(failure));
+                finish(res, 500, `<h2>Login failed</h2><p>${escapeHtml(failure.message)}</p>`, () => reject(failure));
             }
         });
 
         callback.listen(port);
-        setTimeout(() => {
+        const giveUp = setTimeout(() => {
             callback.close();
             reject(new Error("Login timed out (2 min)"));
         }, OAUTH_WAIT_MS);

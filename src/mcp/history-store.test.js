@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { appendFileSync, mkdtempSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HistoryStore, parseTimeBoundary } from "./history-store.js";
@@ -205,5 +205,18 @@ describe("HistoryStore: kept on disk (1.5.0)", () => {
         const store = new HistoryStore(2000);
         store.ingest("T1", [at("1", 100)]);
         assert.equal(store.count("T1"), 1);
+    });
+});
+
+describe("a very long history file", () => {
+    it("loads 200,000 messages of one conversation", () => {
+        const file = join(mkdtempSync(join(tmpdir(), "hs-long-")), "history.jsonl");
+        const now = 1_800_000_000_000;
+        let text = "";
+        for (let i = 0; i < 200_000; i++) text += `{"threadId":"g","msgId":"${i}","timestamp":${now - i}}\n`;
+        writeFileSync(file, text);
+        const store = new HistoryStore(2000, { filePath: file, now: () => now });
+        assert.equal(store.count("g"), 2000);
+        assert.equal(store.read("g", { limit: 1 }).messages[0].msgId, "0");
     });
 });

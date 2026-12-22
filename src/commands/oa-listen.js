@@ -68,7 +68,7 @@ function verificationPage(code, bodyText) {
 /** Print one received event in human form. */
 function describeEvent(name, event) {
     const who = event.sender?.id || event.user_id || "N/A";
-    const line = EVENT_LINES[name];
+    const line = Object.hasOwn(EVENT_LINES, name) ? EVENT_LINES[name] : null;
     if (line) line(who, event.message?.text || "");
     else info(`[${name}] ${JSON.stringify(event).slice(0, 120)}`);
 }

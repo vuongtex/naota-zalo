@@ -160,7 +160,8 @@ export class HistoryStore {
         }
         if (added.length === 0) return 0;
 
-        current.push(...added);
+        // One by one: spreading a very long list into push() overflows the call stack.
+        for (const m of added) current.push(m);
         current.sort((x, y) => tsOf(x) - tsOf(y));
         const overflow = current.length - this._maxPerThread;
         if (overflow > 0) this._threads.set(threadId, current.slice(overflow));

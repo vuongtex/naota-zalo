@@ -141,14 +141,19 @@ export class SyncLog {
      * Record what the replay after the current connect brought back.
      * @param {{dm: {oldestTs: number|null, exhausted: boolean}|null,
      *          group: {oldestTs: number|null, exhausted: boolean}|null}} result
+     * @param {object} [replay] - the connect the replay belongs to, when it may not be the current one any more
+     * @param {number|null} [replay.connectedAt] - when that connection came up
+     * @param {number|null} [replay.since] - the replay was fed back to here, so older gaps from then on count too
      */
-    onBackfill(result) {
+    onBackfill(result, { connectedAt = this.connectedAt, since = null } = {}) {
         const dm = result?.dm || null;
         const group = result?.group || null;
-        const gap = this.currentGap();
-        if (gap && runCovers(dm, gap.from) && runCovers(group, gap.from)) gap.recovered = true;
+        for (const gap of connectedAt === null ? [] : this.state.gaps) {
+            const own = gap.to === connectedAt || (since !== null && gap.to < connectedAt && gap.from >= since);
+            if (own && runCovers(dm, gap.from) && runCovers(group, gap.from)) gap.recovered = true;
+        }
         // First connect ever: coverage reaches back as far as the replay that ran to its end.
-        if (this.state.trackingSince !== null && this.state.trackingSince === this.connectedAt) {
+        if (this.state.trackingSince !== null && this.state.trackingSince === connectedAt) {
             const olds = [dm, group]
                 .filter((r) => r && r.exhausted && Number.isFinite(r.oldestTs))
                 .map((r) => r.oldestTs);

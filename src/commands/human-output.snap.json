@@ -160,7 +160,7 @@
         "out": [["out", "{\n  \"photos\": []\n}"]]
     },
     "profile avatars opts": {
-        "calls": [["getAvatarList", null, null]],
+        "calls": [["getAvatarList", 10, 2]],
         "out": [["out", "{}"]]
     },
     "profile avatars fails": {
@@ -425,39 +425,87 @@
         "out": [["err", "  ✗ getAllFriends exploded"]]
     },
     "conv pinned": {
-        "calls": [["getPinnedConversations"]],
+        "calls": [["getPinConversations"]],
         "out": [["out", "{\n  \"conversations\": [\n    \"x\"\n  ]\n}"]]
     },
     "conv pinned fails": {
-        "calls": [["getPinnedConversations"]],
-        "out": [["err", "  ✗ getPinnedConversations exploded"]]
+        "calls": [["getPinConversations"]],
+        "out": [["err", "  ✗ getPinConversations exploded"]]
     },
     "conv archived": {
-        "calls": [["getArchivedConversations"]],
+        "calls": [["getArchivedChatList"]],
         "out": [["out", "[]"]]
     },
     "conv archived fails": {
-        "calls": [["getArchivedConversations"]],
-        "out": [["err", "  ✗ getArchivedConversations exploded"]]
+        "calls": [["getArchivedChatList"]],
+        "out": [["err", "  ✗ getArchivedChatList exploded"]]
     },
     "conv mute": {
-        "calls": [["setMute", "t1", 0, -1]],
+        "calls": [
+            [
+                "setMute",
+                {
+                    "duration": -1,
+                    "action": 1
+                },
+                "t1",
+                0
+            ]
+        ],
         "out": [["err", "  ✓ Conversation muted"]]
     },
     "conv mute opts": {
-        "calls": [["setMute", "t1", 1, 3600]],
+        "calls": [
+            [
+                "setMute",
+                {
+                    "duration": 3600,
+                    "action": 1
+                },
+                "t1",
+                1
+            ]
+        ],
         "out": [["err", "  ✓ Conversation muted"]]
     },
     "conv mute fails": {
-        "calls": [["setMute", "t1", 0, -1]],
+        "calls": [
+            [
+                "setMute",
+                {
+                    "duration": -1,
+                    "action": 1
+                },
+                "t1",
+                0
+            ]
+        ],
         "out": [["err", "  ✗ setMute exploded"]]
     },
     "conv unmute": {
-        "calls": [["setMute", "t1", 1, 0]],
+        "calls": [
+            [
+                "setMute",
+                {
+                    "action": 3
+                },
+                "t1",
+                1
+            ]
+        ],
         "out": [["err", "  ✓ Conversation unmuted"]]
     },
     "conv unmute fails": {
-        "calls": [["setMute", "t1", 0, 0]],
+        "calls": [
+            [
+                "setMute",
+                {
+                    "action": 3
+                },
+                "t1",
+                0
+            ]
+        ],
         "out": [["err", "  ✗ setMute exploded"]]
     },
     "conv read": {
@@ -469,12 +517,12 @@
         "out": [["err", "  ✗ sendSeenEvent exploded"]]
     },
     "conv unread": {
-        "calls": [["markAsUnread", "t1", 1]],
+        "calls": [["addUnreadMark", "t1", 1]],
         "out": [["err", "  ✓ Marked as unread"]]
     },
     "conv unread fails": {
-        "calls": [["markAsUnread", "t1", 0]],
-        "out": [["err", "  ✗ markAsUnread exploded"]]
+        "calls": [["addUnreadMark", "t1", 0]],
+        "out": [["err", "  ✗ addUnreadMark exploded"]]
     },
     "conv hidden": {
         "calls": [["getHiddenConversations"]],
@@ -541,16 +589,50 @@
         "out": [["err", "  ✗ Set auto-delete failed: updateAutoDeleteChat exploded"]]
     },
     "conv delete": {
-        "calls": [["deleteConversation", "t1", 1]],
+        "calls": [
+            ["getGroupChatHistory", "g9", 50],
+            [
+                "deleteChat",
+                {
+                    "ownerId": "u1",
+                    "cliMsgId": "gc1",
+                    "globalMsgId": "g1"
+                },
+                "g9",
+                1
+            ]
+        ],
         "out": [["err", "  ✓ Conversation deleted"]]
     },
     "conv delete json": {
-        "calls": [["deleteConversation", "t1", 0]],
+        "calls": [
+            [
+                "deleteChat",
+                {
+                    "ownerId": "u1",
+                    "cliMsgId": "c2",
+                    "globalMsgId": "m2"
+                },
+                "t1",
+                0
+            ]
+        ],
         "out": [["out", "{\n  \"ok\": true\n}"]]
     },
     "conv delete fails": {
-        "calls": [["deleteConversation", "t1", 0]],
-        "out": [["err", "  ✗ deleteConversation exploded"]]
+        "calls": [
+            [
+                "deleteChat",
+                {
+                    "ownerId": "u1",
+                    "cliMsgId": "c2",
+                    "globalMsgId": "m2"
+                },
+                "t1",
+                0
+            ]
+        ],
+        "out": [["err", "  ✗ deleteChat exploded"]]
     },
     "reminder create default": {
         "calls": [

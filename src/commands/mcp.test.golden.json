@@ -1550,6 +1550,7 @@
             ["requestOldMessages", "a", 1, null],
             ["history.ingest", "g7", ["gm1"]],
             ["requestOldMessages", "a", 1, "gm1"],
+            ["names.ensureGroupName", "<Api a>", "g7"],
             [
                 "sync.onBackfill",
                 {
@@ -1565,7 +1566,6 @@
                     "raws": 1
                 }
             ],
-            ["names.ensureGroupName", "<Api a>", "g7"],
             ["stderr", "[mcp] History backfill: 4 DM + 1 group message(s) across 3 thread(s)"],
             [
                 "push",
@@ -1593,21 +1593,6 @@
             ["requestOldMessages", "a", 1, null],
             ["history.ingest", "g7", ["gm2", "gm1"]],
             ["requestOldMessages", "a", 1, "gm1"],
-            [
-                "sync.onBackfill",
-                {
-                    "ingested": 3,
-                    "oldestTs": 1699999600000,
-                    "exhausted": false,
-                    "raws": 3
-                },
-                {
-                    "ingested": 2,
-                    "oldestTs": 1700000009050,
-                    "exhausted": false,
-                    "raws": 2
-                }
-            ],
             [
                 "buffer.push",
                 "u1",
@@ -1666,6 +1651,21 @@
                 }
             ],
             [
+                "sync.onBackfill",
+                {
+                    "ingested": 3,
+                    "oldestTs": 1699999600000,
+                    "exhausted": false,
+                    "raws": 3
+                },
+                {
+                    "ingested": 2,
+                    "oldestTs": 1700000009050,
+                    "exhausted": false,
+                    "raws": 2
+                }
+            ],
+            [
                 "stderr",
                 "[mcp] History backfill: 3 DM + 2 group message(s) across 3 thread(s); 3 message(s) from a short drop put into the live feed"
             ],
@@ -1685,21 +1685,6 @@
             ["requestOldMessages", "a", 1, "gm3"],
             ["history.ingest", "g7", ["gm4"]],
             ["requestOldMessages", "a", 1, "gm4"],
-            [
-                "sync.onBackfill",
-                {
-                    "ingested": 0,
-                    "oldestTs": null,
-                    "exhausted": false,
-                    "raws": 0
-                },
-                {
-                    "ingested": 2,
-                    "oldestTs": 1700000030000,
-                    "exhausted": false,
-                    "raws": 2
-                }
-            ],
             [
                 "buffer.push",
                 "g7",
@@ -1736,6 +1721,21 @@
                     "attachment": null,
                     "replyTo": null,
                     "recovered": true
+                }
+            ],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": false,
+                    "raws": 0
+                },
+                {
+                    "ingested": 2,
+                    "oldestTs": 1700000030000,
+                    "exhausted": false,
+                    "raws": 2
                 }
             ],
             [
@@ -1829,21 +1829,6 @@
             ["sync.dueHeartbeat"],
             ["requestOldMessages", "a", 1, null],
             [
-                "sync.onBackfill",
-                {
-                    "ingested": 2,
-                    "oldestTs": 1699999999000,
-                    "exhausted": false,
-                    "raws": 2
-                },
-                {
-                    "ingested": 0,
-                    "oldestTs": null,
-                    "exhausted": true,
-                    "raws": 0
-                }
-            ],
-            [
                 "buffer.push",
                 "u1",
                 {
@@ -1879,6 +1864,21 @@
                     "attachment": null,
                     "replyTo": null,
                     "recovered": true
+                }
+            ],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 2,
+                    "oldestTs": 1699999999000,
+                    "exhausted": false,
+                    "raws": 2
+                },
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": true,
+                    "raws": 0
                 }
             ],
             [
@@ -2115,6 +2115,14 @@
             ["sync.dueHeartbeat"],
             ["clearSession"],
             ["autoLogin", true],
+            ["stderr", "[mcp] Re-login successful. Restarting listener..."],
+            [
+                "listener.start",
+                "d",
+                {
+                    "retryOnClose": true
+                }
+            ],
             [
                 "sync.onBackfill",
                 {
@@ -2128,14 +2136,6 @@
                     "oldestTs": null,
                     "exhausted": false,
                     "raws": 0
-                }
-            ],
-            ["stderr", "[mcp] Re-login successful. Restarting listener..."],
-            [
-                "listener.start",
-                "d",
-                {
-                    "retryOnClose": true
                 }
             ],
             ["stderr", "[mcp] History backfill: 0 DM + 0 group message(s) across 3 thread(s)"],
@@ -2210,21 +2210,6 @@
             ["sync.dueHeartbeat"],
             ["clearSession"],
             ["autoLogin", true],
-            [
-                "sync.onBackfill",
-                {
-                    "ingested": 0,
-                    "oldestTs": null,
-                    "exhausted": false,
-                    "raws": 0
-                },
-                {
-                    "ingested": 0,
-                    "oldestTs": null,
-                    "exhausted": false,
-                    "raws": 0
-                }
-            ],
             ["stderr", "[mcp] Re-login retry failed: b. Exiting."],
             ["exit", 1]
         ]

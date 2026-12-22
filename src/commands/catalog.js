@@ -5,6 +5,7 @@
 import { resolve } from "path";
 import { getApi } from "../core/zalo-client.js";
 import { success, error, info, output } from "../utils/output.js";
+import { intOption } from "../utils/int-option.js";
 
 /** Optional photo list goes in under the snake_case key zca-js expects, only when given. */
 function withPhotos(fields, photos) {
@@ -33,8 +34,8 @@ export function registerCatalogCommands(program) {
 
     const paging = (size) => (cmd) =>
         cmd
-            .option("-l, --limit <n>", "How many entries per page", parseInt, size)
-            .option("-p, --page <n>", "Which page, counted from 0", parseInt, 0);
+            .option("-l, --limit <n>", "How many entries per page", intOption, size)
+            .option("-p, --page <n>", "Which page, counted from 0", intOption, 0);
 
     const photoFlag = (cmd) => cmd.option("--photos <urls...>", "Image URLs for the product, five at most");
 

@@ -5,12 +5,17 @@
  */
 
 import { getApi } from "../core/zalo-client.js";
+import { findLastMessage } from "../core/last-message.js";
 import { success, error, info, output } from "../utils/output.js";
 
 const THREAD_TYPE_FLAG = ["-t, --type <n>", "0 for a person, 1 for a group", "0"];
 
 /** Accepted `auto-delete` words and their lifetime in milliseconds. */
 const AUTO_DELETE_MS = { off: 0, "1d": 86_400_000, "7d": 604_800_000, "14d": 1_209_600_000 };
+
+// zca-js MuteAction values.
+const MUTE = 1;
+const UNMUTE = 3;
 
 /** getGroupInfo is asked about this many groups per request. */
 const GROUP_CHUNK = 50;
@@ -60,7 +65,7 @@ async function groupRows(api, limit) {
         }
         for (const gid of Object.keys(found)) {
             const g = found[gid];
-            rows.push(chatRow(gid, g.name || "?", true, { memberCount: g.totalMember || 0 }));
+            rows.push(chatRow(gid, g?.name || "?", true, { memberCount: g?.totalMember || 0 }));
         }
     }
     return rows;
@@ -105,15 +110,14 @@ export function registerConvCommands(program) {
             guarded(null, async (opts) => {
                 const api = getApi();
                 const cap = Number(opts.limit);
-                const rows = [];
-                if (!opts.groupsOnly) rows.push(...(await friendRows(api, cap)));
-                if (!opts.friendsOnly) rows.push(...(await groupRows(api, cap)));
+                const people = opts.groupsOnly ? [] : await friendRows(api, cap);
+                const rows = people.concat(opts.friendsOnly ? [] : await groupRows(api, cap));
                 output(rows, asJson(), () => printConversationTable(rows));
             }),
         );
 
-    listing("pinned", "Show the pinned chats", "getPinnedConversations");
-    listing("archived", "Show the archived chats", "getArchivedConversations");
+    listing("pinned", "Show the pinned chats", "getPinConversations");
+    listing("archived", "Show the archived chats", "getArchivedChatList");
 
     conv.command("mute <threadId>")
         .description("Silence notifications from a chat")
@@ -121,7 +125,11 @@ export function registerConvCommands(program) {
         .option("-d, --duration <secs>", "How long, in seconds; -1 keeps it muted", "-1")
         .action(
             guarded(null, async (threadId, opts) => {
-                const reply = await getApi().setMute(threadId, Number(opts.type), Number(opts.duration));
+                const reply = await getApi().setMute(
+                    { duration: Number(opts.duration), action: MUTE },
+                    threadId,
+                    Number(opts.type),
+                );
                 output(reply, asJson(), () => success("Conversation muted"));
             }),
         );
@@ -131,7 +139,7 @@ export function registerConvCommands(program) {
         .option(...THREAD_TYPE_FLAG)
         .action(
             guarded(null, async (threadId, opts) => {
-                const reply = await getApi().setMute(threadId, Number(opts.type), 0);
+                const reply = await getApi().setMute({ action: UNMUTE }, threadId, Number(opts.type));
                 output(reply, asJson(), () => success("Conversation unmuted"));
             }),
         );
@@ -151,7 +159,7 @@ export function registerConvCommands(program) {
         .option(...THREAD_TYPE_FLAG)
         .action(
             guarded(null, async (threadId, opts) => {
-                const reply = await getApi().markAsUnread(threadId, Number(opts.type));
+                const reply = await getApi().addUnreadMark(threadId, Number(opts.type));
                 output(reply, asJson(), () => success("Marked as unread"));
             }),
         );
@@ -223,7 +231,17 @@ export function registerConvCommands(program) {
         .option(...THREAD_TYPE_FLAG)
         .action(
             guarded(null, async (threadId, opts) => {
-                const reply = await getApi().deleteConversation(threadId, Number(opts.type));
+                const type = Number(opts.type);
+                if (type !== 0 && type !== 1) throw new Error(`Invalid thread type "${opts.type}". Use 0 or 1.`);
+                const api = getApi();
+                const last = await findLastMessage(api, threadId, type);
+                if (!last) {
+                    throw new Error(
+                        "Conversation not deleted: Zalo needs its last message and none is known on this machine. " +
+                            "Delete it in the Zalo app, or try again after a new message arrives.",
+                    );
+                }
+                const reply = await api.deleteChat(last, threadId, type);
                 output(reply, asJson(), () => success("Conversation deleted"));
             }),
         );

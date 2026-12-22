@@ -321,7 +321,7 @@
                     "getProductCatalogList",
                     {
                         "catalogId": "123",
-                        "limit": null,
+                        "limit": 1,
                         "page": 1
                     }
                 ]
@@ -460,11 +460,11 @@
     "conv archived": {
         "bare": {
             "argv": "--json conv archived",
-            "calls": [["getArchivedConversations"]],
+            "calls": [["getArchivedChatList"]],
             "out": [
                 [
                     "out",
-                    "{\n  \"fake\": \"getArchivedConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+                    "{\n  \"fake\": \"getArchivedChatList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
                 ]
             ],
             "exitCode": null,
@@ -472,11 +472,11 @@
         },
         "all": {
             "argv": "--json conv archived",
-            "calls": [["getArchivedConversations"]],
+            "calls": [["getArchivedChatList"]],
             "out": [
                 [
                     "out",
-                    "{\n  \"fake\": \"getArchivedConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+                    "{\n  \"fake\": \"getArchivedChatList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
                 ]
             ],
             "exitCode": null,
@@ -522,18 +522,24 @@
     "conv delete": {
         "bare": {
             "argv": "--json conv delete 123",
-            "calls": [["deleteConversation", "123", 0]],
+            "calls": [],
             "out": [
-                ["out", "{\n  \"fake\": \"deleteConversation\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
+                [
+                    "err",
+                    "  ✗ Conversation not deleted: Zalo needs its last message and none is known on this machine. Delete it in the Zalo app, or try again after a new message arrives."
+                ]
             ],
             "exitCode": null,
             "thrown": null
         },
         "all": {
             "argv": "--json conv delete 123 --type 1",
-            "calls": [["deleteConversation", "123", 1]],
+            "calls": [["getGroupChatHistory", "123", 50]],
             "out": [
-                ["out", "{\n  \"fake\": \"deleteConversation\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
+                [
+                    "err",
+                    "  ✗ Conversation not deleted: Zalo needs its last message and none is known on this machine. Delete it in the Zalo app, or try again after a new message arrives."
+                ]
             ],
             "exitCode": null,
             "thrown": null
@@ -646,14 +652,34 @@
     "conv mute": {
         "bare": {
             "argv": "--json conv mute 123",
-            "calls": [["setMute", "123", 0, -1]],
+            "calls": [
+                [
+                    "setMute",
+                    {
+                        "duration": -1,
+                        "action": 1
+                    },
+                    "123",
+                    0
+                ]
+            ],
             "out": [["out", "{\n  \"fake\": \"setMute\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
             "exitCode": null,
             "thrown": null
         },
         "all": {
             "argv": "--json conv mute 123 --duration 1 --type 1",
-            "calls": [["setMute", "123", 1, 1]],
+            "calls": [
+                [
+                    "setMute",
+                    {
+                        "duration": 1,
+                        "action": 1
+                    },
+                    "123",
+                    1
+                ]
+            ],
             "out": [["out", "{\n  \"fake\": \"setMute\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
             "exitCode": null,
             "thrown": null
@@ -662,11 +688,11 @@
     "conv pinned": {
         "bare": {
             "argv": "--json conv pinned",
-            "calls": [["getPinnedConversations"]],
+            "calls": [["getPinConversations"]],
             "out": [
                 [
                     "out",
-                    "{\n  \"fake\": \"getPinnedConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+                    "{\n  \"fake\": \"getPinConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
                 ]
             ],
             "exitCode": null,
@@ -674,11 +700,11 @@
         },
         "all": {
             "argv": "--json conv pinned",
-            "calls": [["getPinnedConversations"]],
+            "calls": [["getPinConversations"]],
             "out": [
                 [
                     "out",
-                    "{\n  \"fake\": \"getPinnedConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
+                    "{\n  \"fake\": \"getPinConversations\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"
                 ]
             ],
             "exitCode": null,
@@ -750,14 +776,32 @@
     "conv unmute": {
         "bare": {
             "argv": "--json conv unmute 123",
-            "calls": [["setMute", "123", 0, 0]],
+            "calls": [
+                [
+                    "setMute",
+                    {
+                        "action": 3
+                    },
+                    "123",
+                    0
+                ]
+            ],
             "out": [["out", "{\n  \"fake\": \"setMute\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
             "exitCode": null,
             "thrown": null
         },
         "all": {
             "argv": "--json conv unmute 123 --type 1",
-            "calls": [["setMute", "123", 1, 0]],
+            "calls": [
+                [
+                    "setMute",
+                    {
+                        "action": 3
+                    },
+                    "123",
+                    1
+                ]
+            ],
             "out": [["out", "{\n  \"fake\": \"setMute\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
             "exitCode": null,
             "thrown": null
@@ -766,15 +810,19 @@
     "conv unread": {
         "bare": {
             "argv": "--json conv unread 123",
-            "calls": [["markAsUnread", "123", 0]],
-            "out": [["out", "{\n  \"fake\": \"markAsUnread\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
+            "calls": [["addUnreadMark", "123", 0]],
+            "out": [
+                ["out", "{\n  \"fake\": \"addUnreadMark\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
+            ],
             "exitCode": null,
             "thrown": null
         },
         "all": {
             "argv": "--json conv unread 123 --type 1",
-            "calls": [["markAsUnread", "123", 1]],
-            "out": [["out", "{\n  \"fake\": \"markAsUnread\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
+            "calls": [["addUnreadMark", "123", 1]],
+            "out": [
+                ["out", "{\n  \"fake\": \"addUnreadMark\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
+            ],
             "exitCode": null,
             "thrown": null
         }
@@ -855,7 +903,7 @@
         },
         "all": {
             "argv": "--json friend alias-list --count 1 --page 1",
-            "calls": [["getAliasList", null, null]],
+            "calls": [["getAliasList", 1, 1]],
             "out": [["out", "{\n  \"fake\": \"getAliasList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
             "exitCode": null,
             "thrown": null
@@ -1008,19 +1056,15 @@
     "friend last-online": {
         "bare": {
             "argv": "--json friend last-online 123",
-            "calls": [["getLastOnline", "123"]],
-            "out": [
-                ["out", "{\n  \"fake\": \"getLastOnline\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
-            ],
+            "calls": [["lastOnline", "123"]],
+            "out": [["out", "{\n  \"fake\": \"lastOnline\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
             "exitCode": null,
             "thrown": null
         },
         "all": {
             "argv": "--json friend last-online 123",
-            "calls": [["getLastOnline", "123"]],
-            "out": [
-                ["out", "{\n  \"fake\": \"getLastOnline\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
-            ],
+            "calls": [["lastOnline", "123"]],
+            "out": [["out", "{\n  \"fake\": \"lastOnline\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
             "exitCode": null,
             "thrown": null
         }
@@ -1395,8 +1439,8 @@
                 [
                     "getGroupBlockedMember",
                     {
-                        "page": null,
-                        "count": null
+                        "page": 1,
+                        "count": 1
                     },
                     "123"
                 ]
@@ -1614,15 +1658,19 @@
     "group join": {
         "bare": {
             "argv": "--json group join 1",
-            "calls": [["joinGroup", "1"]],
-            "out": [["out", "{\n  \"fake\": \"joinGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
+            "calls": [["joinGroupLink", "1"]],
+            "out": [
+                ["out", "{\n  \"fake\": \"joinGroupLink\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
+            ],
             "exitCode": null,
             "thrown": null
         },
         "all": {
             "argv": "--json group join 1",
-            "calls": [["joinGroup", "1"]],
-            "out": [["out", "{\n  \"fake\": \"joinGroup\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]],
+            "calls": [["joinGroupLink", "1"]],
+            "out": [
+                ["out", "{\n  \"fake\": \"joinGroupLink\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
+            ],
             "exitCode": null,
             "thrown": null
         }
@@ -1952,7 +2000,7 @@
     "group rename": {
         "bare": {
             "argv": "--json group rename 123 1",
-            "calls": [["changeGroupName", "123", "1"]],
+            "calls": [["changeGroupName", "1", "123"]],
             "out": [
                 ["out", "{\n  \"fake\": \"changeGroupName\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
             ],
@@ -1961,7 +2009,7 @@
         },
         "all": {
             "argv": "--json group rename 123 1",
-            "calls": [["changeGroupName", "123", "1"]],
+            "calls": [["changeGroupName", "1", "123"]],
             "out": [
                 ["out", "{\n  \"fake\": \"changeGroupName\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
             ],
@@ -2437,8 +2485,8 @@
                         "thumbnailUrl": "1",
                         "msg": "1",
                         "duration": 1,
-                        "width": null,
-                        "height": null
+                        "width": 1,
+                        "height": 1
                     },
                     "123",
                     1
@@ -2810,7 +2858,7 @@
         },
         "all": {
             "argv": "--json profile avatars --count 1 --page 1",
-            "calls": [["getAvatarList", null, null]],
+            "calls": [["getAvatarList", 1, 1]],
             "out": [
                 ["out", "{\n  \"fake\": \"getAvatarList\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
             ],

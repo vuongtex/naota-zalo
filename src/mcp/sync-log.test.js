@@ -86,6 +86,42 @@ describe("SyncLog", () => {
         assert.equal(log.status(now(), null).complete, true);
     });
 
+    it("a replay finished after another drop marks the outage it belongs to, and no newer one", () => {
+        const now = clock();
+        const log = new SyncLog(null, { now });
+        log.onConnected();
+        const down = now.add(10_000);
+        log.onDisconnected();
+        now.add(60_000);
+        log.onConnected();
+        const mine = log.connectedAt;
+        now.add(1_000);
+        log.onDisconnected();
+        now.add(60_000);
+        log.onConnected();
+        log.onBackfill({ dm: covered(down - 5_000), group: ranOut() }, { connectedAt: mine, since: down });
+        assert.deepEqual(
+            log.state.gaps.map((g) => g.recovered),
+            [true, false],
+        );
+    });
+
+    it("a replay that reached back over an older open outage closes that one too", () => {
+        const now = clock();
+        const log = new SyncLog(null, { now });
+        log.onConnected();
+        const down = now.add(10_000);
+        log.onDisconnected();
+        now.add(60_000);
+        log.onConnected();
+        now.add(1_000);
+        log.onDisconnected();
+        now.add(1_000); // a blip: no gap of its own
+        log.onConnected();
+        log.onBackfill({ dm: covered(down - 5_000), group: ranOut() }, { since: down });
+        assert.equal(log.status(down - 1, null).complete, true);
+    });
+
     it("short blips are not recorded as gaps", () => {
         const now = clock();
         const log = new SyncLog(null, { now });

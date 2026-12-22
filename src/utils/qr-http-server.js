@@ -143,11 +143,11 @@ function announce(port) {
 /**
  * Start serving the QR picture.
  * @param {string} qrImagePath - the PNG written by displayQR
- * @param {number} port - only used to build the returned `url` (default 18927)
+ * @param {number} port - port to try first, and the one in the returned `url` (default 18927)
  * @param {number[]} tryPorts - ports to bind, in order; a busy or forbidden one is skipped
  * @returns {{ url: string, close: () => void }}
  */
-export function startQrServer(qrImagePath, port = 18927, tryPorts = DEFAULT_PORTS) {
+export function startQrServer(qrImagePath, port = 18927, tryPorts = [...new Set([port, ...DEFAULT_PORTS])]) {
     const server = http.createServer(makeHandler(qrImagePath));
     let attempt = 0;
     const bindNext = () => server.listen(tryPorts[attempt], "0.0.0.0");

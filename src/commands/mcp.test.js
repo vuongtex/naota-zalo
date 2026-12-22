@@ -67,6 +67,8 @@ if (typeof mock.module !== "function") {
         gap: null,
         due: false,
         initThrows: false,
+        nameGate: null,
+        marked: [],
     });
 
     const url = (p) => new URL(p, import.meta.url).href;
@@ -170,7 +172,8 @@ if (typeof mock.module !== "function") {
         currentGap() {
             return env.gap;
         }
-        onBackfill({ dm, group }) {
+        onBackfill({ dm, group }, replay) {
+            env.marked.push(replay);
             const brief = (r) => ({
                 ingested: r.ingested,
                 oldestTs: r.oldestTs,
@@ -269,7 +272,7 @@ if (typeof mock.module !== "function") {
         }
         async ensureGroupName(api, id) {
             note("names.ensureGroupName", tagOf(api), id);
-            await new Promise((r) => setImmediate(r));
+            await (env.nameGate ?? new Promise((r) => setImmediate(r)));
             env.unknownNames.delete(id);
             env.names[id] = "Group " + id;
         }
@@ -787,6 +790,56 @@ if (typeof mock.module !== "function") {
         env.api.listener.emit("closed", 3000);
         await settle();
         record("closes", { first });
+    });
+
+    test("a drop while group names are looked up loses no message", async () => {
+        const api = fakeApi("a");
+        env.api = api;
+        await start();
+        const [bus, asked] = [api.listener, T0 - 3_600_000];
+        env.gap = { from: asked, to: T0, recovered: false };
+        api.oldPages[0] = [[raw({}, { msgId: "dm-missed", ts: String(T0 - 1_800_000) })], []];
+        api.oldPages[1] = [[raw({ type: 1, threadId: "g7" }, { msgId: "group-missed", ts: String(T0 - 900_000) })], []];
+        env.unknownNames.add("g7");
+        let openGate;
+        env.nameGate = new Promise((r) => (openGate = r));
+        bus.emit("connected");
+        await settle();
+        assert.equal(env.marked.length, 0, "the outage is covered only once its messages are in the buffer");
+
+        // The socket flaps; the second connect is too soon after the first to be a gap of its own, and Zalo
+        // replays nothing this time.
+        bus.emit("disconnected", 1006);
+        env.gap = null;
+        api.oldPages[0] = [[]];
+        api.oldPages[1] = [[]];
+        bus.emit("connected");
+        openGate();
+        await settle();
+        const fed = trace.filter((e) => e[0] === "buffer.push").map((e) => e[2].id);
+        assert.deepEqual(fed.sort(), ["dm-missed", "group-missed"]);
+        assert.ok(env.marked.some((m) => m.since === asked));
+    });
+
+    test("a replay cut short while paging is owed by the next one", async () => {
+        const api = fakeApi("a");
+        env.api = api;
+        await start();
+        const asked = T0 - 3_600_000;
+        env.gap = { from: asked, to: T0, recovered: false };
+        api.oldPages[0] = [undefined]; // no answer yet when the socket drops
+        api.listener.emit("connected");
+        await settle();
+        api.listener.emit("disconnected", 1006);
+        env.gap = null;
+        await wait(1_000);
+        api.oldPages[0] = [[raw({}, { msgId: "old", ts: String(T0 - 1_800_000) })], []];
+        api.oldPages[1] = [[]];
+        api.listener.emit("connected");
+        await settle();
+        const fed = trace.filter((e) => e[0] === "buffer.push").map((e) => e[2].id);
+        assert.deepEqual(fed, ["old"]);
+        assert.equal(env.marked.at(-1).since, asked);
     });
 
     test("listener errors are rate limited", async () => {

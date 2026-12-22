@@ -9,6 +9,7 @@ import { getApi } from "../core/zalo-client.js";
 import { isListening, needsLiveConfirm, sendAttachments, UPLOAD_CONFIRM_TIMEOUT_MS } from "../core/send-files.js";
 import { extractMessageText } from "../utils/extract-message-text.js";
 import { success, error, info, output } from "../utils/output.js";
+import { intOption } from "../utils/int-option.js";
 
 /** How long `--listen` waits for its own WebSocket to come up, in seconds. */
 const OWN_SOCKET_WAIT_S = 15;
@@ -356,7 +357,7 @@ export function registerMsgCommands(program) {
             .command("send-qr-transfer <threadId> <accountNumber>")
             .description("Make a VietQR transfer code and send it as a picture")
             .requiredOption("-b, --bank <name>", "Bank short name or its BIN")
-            .option("-a, --amount <n>", "Amount to transfer, in VND", parseInt)
+            .option("-a, --amount <n>", "Amount to transfer, in VND", intOption)
             .option("-m, --content <text>", "Transfer note (50 characters at most)")
             .option("--template <tpl>", "Look of the QR picture: compact, print or qronly", "compact"),
     ).action(
@@ -410,7 +411,7 @@ export function registerMsgCommands(program) {
     );
 
     withThreadType(msg.command("send-voice <threadId> <voiceUrl>").description("Send a voice message hosted at a URL"))
-        .option("--ttl <ms>", "Lifetime of the message in milliseconds", parseInt, 0)
+        .option("--ttl <ms>", "Lifetime of the message in milliseconds", intOption, 0)
         .action(
             guarded("Send voice failed", async (threadId, voiceUrl, opts) => {
                 info(`Sending voice: ${voiceUrl}`);
@@ -440,9 +441,9 @@ export function registerMsgCommands(program) {
             .requiredOption("--thumb <url>", "URL of the preview picture"),
     )
         .option("-m, --caption <text>", "Text to send with the video", "")
-        .option("-d, --duration <ms>", "Length of the video in milliseconds", parseInt)
-        .option("-W, --width <px>", "Frame width in pixels", parseInt, 1280)
-        .option("-H, --height <px>", "Frame height in pixels", parseInt, 720)
+        .option("-d, --duration <ms>", "Length of the video in milliseconds", intOption)
+        .option("-W, --width <px>", "Frame width in pixels", intOption, 1280)
+        .option("-H, --height <px>", "Frame height in pixels", intOption, 720)
         .action(
             guarded("Send video failed", async (threadId, videoUrl, opts) => {
                 info(`Sending video: ${videoUrl}`);

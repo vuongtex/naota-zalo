@@ -8,7 +8,7 @@
  * SAFETY: the home folder is moved to a fresh temp folder BEFORE any naota-zalo module loads, so nothing here
  * can touch the real ~/.zalo-agent-cli (sessions, accounts). The run aborts if the config folder is not inside it.
  */
-import { readdirSync, writeFileSync, mkdtempSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync, mkdtempSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -75,14 +75,22 @@ export async function cliTree() {
 // Long-running, interactive, local-account or network-only commands are described, not run.
 const NOT_RUN = /^(listen|mcp|login|oa|account|msg history)( |$)/;
 
+// zca-js keeps one file per API method. The fake answers only to those, so a command calling a method that does
+// not exist fails here the way it does against the real library.
+const ZCA_APIS = join(dirname(fileURLToPath(import.meta.resolve("zca-js"))), "apis");
+const isRealMethod = (name) => existsSync(join(ZCA_APIS, `${name}.js`));
+
 function fakeApi(calls) {
+    const added = new Set(); // methods the command itself registers through api.custom()
     return new Proxy(
         {},
         {
             get(_t, prop) {
                 if (prop === "then" || typeof prop === "symbol") return undefined;
                 if (prop === "listener") return { on() {}, start() {}, stop() {}, off() {} };
+                if (!isRealMethod(prop) && !added.has(prop)) return undefined;
                 return async (...args) => {
+                    if (prop === "custom") return void added.add(args[0]);
                     calls.push([prop, ...args.map((a) => (typeof a === "function" ? "<fn>" : a))]);
                     return { fake: prop, data: [], items: [], status: 0 };
                 };

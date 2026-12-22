@@ -7,6 +7,7 @@ import { resolve } from "path";
 import { getApi } from "../core/zalo-client.js";
 import { success, error, info, output } from "../utils/output.js";
 import { describeItem, editNote, listBoard, pinActFrom, PIN_ACT } from "../core/group-notes.js";
+import { intOption } from "../utils/int-option.js";
 
 /** zca-js getGroupInfo accepts at most this many ids per request. */
 const INFO_CHUNK = 50;
@@ -33,7 +34,7 @@ async function describeGroups(api, ids) {
             continue;
         }
         for (const [threadId, g] of Object.entries(byId)) {
-            rows.push({ threadId, name: g.name || "?", memberCount: g.totalMember || 0 });
+            rows.push({ threadId, name: g?.name || "?", memberCount: g?.totalMember || 0 });
         }
     }
     return rows;
@@ -230,7 +231,7 @@ export function registerGroupCommands(program) {
     define({
         spec: "rename <groupId> <name>",
         about: "Change the name of a group",
-        call: (api, groupId, name) => api.changeGroupName(groupId, name),
+        call: (api, groupId, name) => api.changeGroupName(name, groupId),
         say: (_r, _g, name) => success(`Group renamed to "${name}"`),
     });
 
@@ -298,7 +299,7 @@ export function registerGroupCommands(program) {
     define({
         spec: "join <link>",
         about: "Enter a group through its invite link",
-        call: (api, link) => api.joinGroup(link),
+        call: (api, link) => api.joinGroupLink(link),
         say: () => success("Joined group"),
     });
 
@@ -405,8 +406,8 @@ export function registerGroupCommands(program) {
         failure: "Get blocked members failed",
         setup: (cmd) =>
             cmd
-                .option("-c, --count <n>", "How many entries per page", parseInt, 50)
-                .option("-p, --page <n>", "Which page, counted from 1", parseInt, 1),
+                .option("-c, --count <n>", "How many entries per page", intOption, 50)
+                .option("-p, --page <n>", "Which page, counted from 1", intOption, 1),
         call: (api, groupId, opts) => api.getGroupBlockedMember({ page: opts.page, count: opts.count }, groupId),
         say: (res) => {
             const list = res?.blocked_members || [];
@@ -450,8 +451,8 @@ export function registerGroupCommands(program) {
         setup: (cmd) =>
             cmd
                 .option("-t, --type <type>", "Which kind to show: note, pin, poll or all", "all")
-                .option("-c, --count <n>", "Page size requested from Zalo", (v) => parseInt(v, 10), 20)
-                .option("--max-pages <n>", "Give up after this many pages", (v) => parseInt(v, 10), 10),
+                .option("-c, --count <n>", "Page size requested from Zalo", intOption, 20)
+                .option("--max-pages <n>", "Give up after this many pages", intOption, 10),
         call: async (api, groupId, opts) => {
             const board = await listBoard(api, groupId, {
                 type: opts.type,
@@ -475,9 +476,9 @@ export function registerGroupCommands(program) {
         say: (res) => {
             const invites = res?.invitations || [];
             info(`${invites.length} invitation(s) (total: ${res?.total || 0})`);
-            for (const { groupInfo = {}, inviterInfo = {} } of invites) {
+            for (const { groupInfo, inviterInfo } of invites) {
                 console.log(
-                    `  ${groupInfo.groupId || "?"}  "${groupInfo.name || "?"}" from ${inviterInfo.dName || "?"}`,
+                    `  ${groupInfo?.groupId || "?"}  "${groupInfo?.name || "?"}" from ${inviterInfo?.dName || "?"}`,
                 );
             }
         },

@@ -6,6 +6,7 @@
  */
 
 import fs from "fs";
+import { writeFileAtomic } from "../utils/atomic-write.js";
 import { CONFIG_DIR, deleteCredentials } from "./credentials.js";
 
 const REGISTRY = `${CONFIG_DIR}/accounts.json`;
@@ -20,11 +21,10 @@ function readRegistry() {
     }
 }
 
-/** Replace the registry on disk (owner-only permissions). */
+/** Replace the registry on disk in one step (owner-only permissions). */
 function writeRegistry(list) {
     fs.mkdirSync(CONFIG_DIR, { recursive: true });
-    fs.writeFileSync(REGISTRY, JSON.stringify(list, null, 2), "utf-8");
-    fs.chmodSync(REGISTRY, 0o600);
+    writeFileAtomic(REGISTRY, JSON.stringify(list, null, 2));
 }
 
 const byId = (ownId) => (entry) => entry.ownId === ownId;

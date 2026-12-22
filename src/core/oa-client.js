@@ -13,6 +13,7 @@ import fs from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { MAX_FILE_BYTES, MAX_IMAGE_BYTES, buildUploadForm } from "../utils/upload-helpers.js";
+import { writeFileAtomic } from "../utils/atomic-write.js";
 
 const API_ROOT = "https://openapi.zalo.me";
 const v3 = (path) => `${API_ROOT}/v3.0/oa/${path}`;
@@ -46,7 +47,7 @@ export function saveOACreds(data, oaId = "default") {
     if (!fs.existsSync(STORE_DIR)) fs.mkdirSync(STORE_DIR, { recursive: true });
     const store = readStore() ?? {};
     store[oaId] = { ...store[oaId], ...data, updatedAt: new Date().toISOString() };
-    fs.writeFileSync(STORE_FILE, JSON.stringify(store, null, 2), { mode: 0o600 });
+    writeFileAtomic(STORE_FILE, JSON.stringify(store, null, 2));
 }
 
 /** Older entry point that stores only the access token. */
