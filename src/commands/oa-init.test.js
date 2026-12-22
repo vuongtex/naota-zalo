@@ -220,7 +220,11 @@ beforeEach(() => {
     oaClient.setHttpClient(stubHttp);
     mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.UTC(2026, 4, 6, 7, 8, 9) });
     console.log = (...a) => trace.push(["out", a.join(" ")]);
-    console.error = (...a) => trace.push(["err", a.join(" ")]);
+    // Node 20/22 print a one-time "ExperimentalWarning" for mock timers through console.error: not the command's output.
+    console.error = (...a) => {
+        const line = a.join(" ");
+        if (!/ExperimentalWarning/.test(line)) trace.push(["err", line]);
+    };
 });
 
 afterEach(() => {

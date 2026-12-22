@@ -122,7 +122,11 @@ beforeEach(() => {
     signalSnapshot = { SIGINT: process.listeners("SIGINT"), SIGTERM: process.listeners("SIGTERM") };
     mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 2, 3, 4, 5) });
     console.log = (...a) => trace.push(["out", a.join(" ")]);
-    console.error = (...a) => trace.push(["err", a.join(" ")]);
+    // Node 20/22 print a one-time "ExperimentalWarning" for mock timers through console.error: not the command's output.
+    console.error = (...a) => {
+        const line = a.join(" ");
+        if (!/ExperimentalWarning/.test(line)) trace.push(["err", line]);
+    };
 });
 
 afterEach(() => {
