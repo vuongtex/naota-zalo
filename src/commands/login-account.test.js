@@ -89,11 +89,21 @@ async function run(...args) {
     registerAccountCommands(program);
     if (args.includes("--json")) process.env.ZALO_JSON_MODE = "1";
     let exitCode = null;
+    // Capture raw stdout writes (displayQR's inline image) only while the command runs, and only text.
+    // The test runner's child process reports to its parent through this same stdout with binary
+    // (Buffer) chunks; those must pass through untouched or the report breaks and leaks into `out`.
+    process.stdout.write = function (chunk, ...rest) {
+        if (typeof chunk !== "string") return realWrite.call(this, chunk, ...rest);
+        out.push(chunk);
+        return true;
+    };
     try {
         await program.parseAsync(["node", "naota-zalo", ...args]);
     } catch (e) {
         if (!(e instanceof Exit)) throw e;
         exitCode = e.code;
+    } finally {
+        process.stdout.write = realWrite;
     }
     return { out: out.join("\n"), err: [...err], exitCode };
 }
@@ -119,10 +129,6 @@ beforeEach(() => {
     err = [];
     console.log = (...a) => out.push(a.join(" "));
     console.error = (...a) => err.push(a.join(" "));
-    process.stdout.write = (s) => {
-        out.push(String(s));
-        return true;
-    };
     process.exit = (code) => {
         throw new Exit(code);
     };
@@ -131,7 +137,6 @@ beforeEach(() => {
 afterEach(() => {
     console.log = realLog;
     console.error = realErr;
-    process.stdout.write = realWrite;
     process.exit = realExit;
 });
 

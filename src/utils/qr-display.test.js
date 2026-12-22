@@ -32,8 +32,10 @@ describe("displayQR", () => {
         const { log } = console;
         const write = process.stdout.write;
         console.log = (...a) => logs.push(a.join(" "));
-        process.stdout.write = (chunk) => {
-            writes.push(String(chunk));
+        // Binary chunks belong to the test runner (it reports through stdout): let them through.
+        process.stdout.write = (chunk, ...rest) => {
+            if (typeof chunk !== "string") return write.call(process.stdout, chunk, ...rest);
+            writes.push(chunk);
             return true;
         };
         restore = () => {

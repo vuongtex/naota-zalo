@@ -67,15 +67,20 @@ async function run(argv, replies = {}, failing = []) {
         Object.assign(console, saved);
         clearSession();
     }
+    // Colour codes go; the working folder becomes <CWD> and the rest of that path uses "/" on every OS.
     const cwd = process.cwd();
-    const clean = (v) =>
-        JSON.parse(
-            JSON.stringify(v)
-                .replace(/\\u001b\[[0-9;]*m/g, "")
-                .split(JSON.stringify(cwd).slice(1, -1))
-                .join("<CWD>"),
-        );
-    return { calls: clean(calls), out: clean(out) };
+    const cleanText = (s) => {
+        const plain = s.replace(/\x1b\[[0-9;]*m/g, "");
+        if (!plain.startsWith(cwd)) return plain;
+        return "<CWD>" + plain.slice(cwd.length).replace(/\\/g, "/");
+    };
+    const clean = (v) => {
+        if (typeof v === "string") return cleanText(v);
+        if (Array.isArray(v)) return v.map(clean);
+        if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)]));
+        return v;
+    };
+    return { calls: clean(JSON.parse(JSON.stringify(calls))), out: clean(out) };
 }
 
 const profileInfo = {

@@ -28,11 +28,11 @@
         "out": [["err", "  ✗ fetchAccountInfo exploded"]]
     },
     "profile avatar": {
-        "calls": [["changeAccountAvatar", "<CWD>\\pic.jpg"]],
+        "calls": [["changeAccountAvatar", "<CWD>/pic.jpg"]],
         "out": [["err", "  ✓ Avatar updated"]]
     },
     "profile avatar fails": {
-        "calls": [["changeAccountAvatar", "<CWD>\\pic.jpg"]],
+        "calls": [["changeAccountAvatar", "<CWD>/pic.jpg"]],
         "out": [["err", "  ✗ Avatar update failed: changeAccountAvatar exploded"]]
     },
     "profile bio view": {

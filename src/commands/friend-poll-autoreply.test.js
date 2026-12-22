@@ -708,7 +708,8 @@ const EXPECTED = {
             ["err", "  ● Total votes: undefined"],
             ["err", "  ● Multi-choice: No"],
             ["err", "  ● Anonymous: No"],
-            ["err", "  ● Expires: 1/1/2026, 7:00:00 AM"],
+            // Local time of the machine running the test, so the zone (CI runs in UTC) does not matter.
+            ["err", `  ● Expires: ${new Date(1767225600000).toLocaleString()}`],
             ["out", ""],
             ["out", "  ID    VOTES  OPTION"],
             ["out", "  --------------------------------------------------"],

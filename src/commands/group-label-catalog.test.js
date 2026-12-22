@@ -1553,13 +1553,16 @@ const EXPECTED = {
     },
 };
 
+// Node 22 adds " (line 1 column 2)" to JSON.parse errors, Node 20 does not: compare without it.
+const sameOnEveryNode = (v) => JSON.parse(JSON.stringify(v ?? null).replace(/ \(line \d+ column \d+\)/g, ""));
 if (process.env.RECORD === "1") {
     const rec = await recordAll();
     process.stdout.write(JSON.stringify(rec, null, 1));
 } else {
     test("group/label/catalog behave exactly as recorded", async () => {
         const rec = await recordAll();
-        for (const name of Object.keys(EXPECTED)) assert.deepEqual(rec[name], EXPECTED[name], name);
+        for (const name of Object.keys(EXPECTED))
+            assert.deepEqual(sameOnEveryNode(rec[name]), sameOnEveryNode(EXPECTED[name]), name);
         assert.deepEqual(Object.keys(rec).sort(), Object.keys(EXPECTED).sort());
     });
 }

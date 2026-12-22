@@ -328,21 +328,84 @@ describe("oa init in agent mode (--app-id given)", () => {
     });
 
     it("runs the OAuth callback flow and saves the tokens", async () => {
-        cfg.onListen.push(redirect("/favicon.ico"));
         cfg.http.push({ access_token: "AT", refresh_token: "RT", expires_in: 3600 });
         const done = run(["--json", "oa", "init", "--app-id", "A1", "--secret", "S1", "--skip-webhook"]);
-        // first request is not the callback: 404, then the real redirect arrives
-        for (let i = 0; i < 50 && !trace.some((t) => t[0] === "res"); i++) await new Promise((r) => setImmediate(r));
+        // Wait for the callback server, then drive both requests from here so their order is fixed:
+        // a stray request (404) first, then the real redirect.
+        for (let i = 0; i < 1000 && handlers.length === 0; i++) await new Promise((r) => setImmediate(r));
+        assert.equal(handlers.length, 1, "callback server should be created");
+        await hit(handlers[0], { url: "/favicon.ico" });
         await hit(handlers[0], { url: "/callback?code=C0DE&oa_id=OA77" });
         await done;
-        const c = readCreds().default;
-        assert.equal(c.accessToken, "AT");
-        assert.equal(c.refreshToken, "RT");
-        assert.equal(c.expiresIn, 3600);
-        assert.equal(c.oaId, "OA77");
-        assert.equal(jsonResult().expiresIn, 3600);
-        assert.ok(trace.some((t) => t[0] === "spawn" && String(t[2][0]).includes("oauth.zaloapp.com")));
-        assert.equal(digest(), "5b3599de2eeda3545d7f71b0d1ad64845a207a2bb2bde4a69e8e07cb60508a8a");
+        const redirectUri = "http%3A%2F%2Flocalhost%3A3456%2Fcallback";
+        // Spelled out instead of hashed so a mismatch on another platform shows a readable diff.
+        assert.deepEqual(trace, [
+            [
+                "spawn",
+                "<opener>",
+                [`https://oauth.zaloapp.com/v4/oa/permission?app_id=A1&redirect_uri=${redirectUri}`],
+                { detached: true, stdio: "ignore", shell: false, windowsHide: true },
+            ],
+            ["listen", 0, 3456],
+            ["res", "/favicon.ico", 404, null, null],
+            [
+                "http",
+                "https://oauth.zaloapp.com/v4/oa/access_token",
+                "POST",
+                `code=C0DE&app_id=A1&grant_type=authorization_code&redirect_uri=${redirectUri}`,
+            ],
+            [
+                "res",
+                "/callback?code=C0DE&oa_id=OA77",
+                200,
+                { "Content-Type": "text/html; charset=utf-8" },
+                "<h2>Login successful!</h2><p>Return to terminal.</p>",
+            ],
+            ["close", 0],
+            ["http", "https://openapi.zalo.me/v2.0/oa/getoa", "GET", ""],
+            [
+                "out",
+                JSON.stringify(
+                    {
+                        steps: [
+                            "credentials_saved",
+                            "oauth_login_ok",
+                            "profile_verified",
+                            "webhook_skipped",
+                            "complete",
+                        ],
+                        ok: true,
+                        expiresIn: 3600,
+                        oa: { name: "Shop", id: "oa1", followers: 3 },
+                    },
+                    null,
+                    2,
+                ),
+            ],
+            [
+                "creds",
+                {
+                    default: {
+                        appId: "A1",
+                        secretKey: "S1",
+                        updatedAt: "2026-05-06T07:08:09.000Z",
+                        accessToken: "AT",
+                        refreshToken: "RT",
+                        expiresIn: 3600,
+                        oaId: "OA77",
+                    },
+                },
+            ],
+        ]);
+        assert.deepEqual(Object.keys(readCreds().default), [
+            "appId",
+            "secretKey",
+            "updatedAt",
+            "accessToken",
+            "refreshToken",
+            "expiresIn",
+            "oaId",
+        ]);
     });
 
     it("reports an OAuth redirect without a code", async () => {

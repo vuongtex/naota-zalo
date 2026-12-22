@@ -91,6 +91,21 @@ function fakeApi(calls) {
     );
 }
 
+/**
+ * Paths built from the working folder differ per machine and per OS: write them as `<CWD>/name`.
+ * @param {object} value
+ * @param {string} [cwd]
+ */
+export function maskCwd(value, cwd = process.cwd()) {
+    const text = JSON.stringify(value);
+    const escaped = JSON.stringify(cwd).slice(1, -1);
+    const masked = text
+        .split(escaped)
+        .join("<CWD>")
+        .replace(/<CWD>((?:\\\\|\/)[^"]*)/g, (_m, rest) => "<CWD>" + rest.replace(/\\\\/g, "/"));
+    return JSON.parse(masked);
+}
+
 function argsFor(entry) {
     return entry.args.filter((a) => a.required).map((a) => (/id/i.test(a.name) ? "123" : "1"));
 }
@@ -120,7 +135,9 @@ async function runOne(entry, withOptions) {
     console.log = (...a) => out.push(["out", a.map(String).join(" ")]);
     console.error = (...a) => out.push(["err", a.map(String).join(" ")]);
     console.warn = (...a) => out.push(["err", a.map(String).join(" ")]);
-    process.stdout.write = (s) => (out.push(["out", String(s)]), true);
+    // Only text is ours: under `node --test` the runner reports through this same stdout in binary chunks.
+    process.stdout.write = (s, ...rest) =>
+        typeof s === "string" ? (out.push(["out", s]), true) : orig.write.call(process.stdout, s, ...rest);
     let exitCode = null;
     process.exit = (c) => {
         exitCode = c ?? 0;
@@ -161,7 +178,7 @@ async function runOne(entry, withOptions) {
     ]);
     const code = exitCode ?? process.exitCode ?? null;
     process.exitCode = undefined;
-    return { argv: argv.join(" "), calls, out: clean, exitCode: code, thrown };
+    return maskCwd({ argv: argv.join(" "), calls, out: clean, exitCode: code, thrown });
 }
 
 export async function cliCalls() {

@@ -332,6 +332,8 @@ test("oa command tree registers login, init and listen alongside the REST comman
     });
 });
 
+// Node 22 adds " (line 1 column 2)" to JSON.parse errors, Node 20 does not: compare without it.
+const sameOnEveryNode = (v) => JSON.parse(JSON.stringify(v ?? null).replace(/ \(line \d+ column \d+\)/g, ""));
 test("oa subcommands send and print exactly what the recorded run did", async () => {
     const results = {};
     for (const [name, argv, opts] of cases) results[name] = await run(argv, opts);
@@ -342,5 +344,6 @@ test("oa subcommands send and print exactly what the recorded run did", async ()
     }
     const golden = JSON.parse(fs.readFileSync(goldenPath, "utf8"));
     assert.deepEqual(Object.keys(results), Object.keys(golden));
-    for (const name of Object.keys(golden)) assert.deepEqual(results[name], golden[name], `case "${name}"`);
+    for (const name of Object.keys(golden))
+        assert.deepEqual(sameOnEveryNode(results[name]), sameOnEveryNode(golden[name]), `case "${name}"`);
 });

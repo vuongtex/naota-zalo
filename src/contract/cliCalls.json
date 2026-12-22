@@ -430,7 +430,7 @@
                 [
                     "uploadProductPhoto",
                     {
-                        "file": "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1"
+                        "file": "<CWD>/1"
                     }
                 ]
             ],
@@ -446,7 +446,7 @@
                 [
                     "uploadProductPhoto",
                     {
-                        "file": "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1"
+                        "file": "<CWD>/1"
                     }
                 ]
             ],
@@ -1324,7 +1324,7 @@
     "group avatar": {
         "bare": {
             "argv": "--json group avatar 123 1",
-            "calls": [["changeGroupAvatar", "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1", "123"]],
+            "calls": [["changeGroupAvatar", "<CWD>/1", "123"]],
             "out": [
                 ["out", "{\n  \"fake\": \"changeGroupAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
             ],
@@ -1333,7 +1333,7 @@
         },
         "all": {
             "argv": "--json group avatar 123 1",
-            "calls": [["changeGroupAvatar", "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1", "123"]],
+            "calls": [["changeGroupAvatar", "<CWD>/1", "123"]],
             "out": [
                 ["out", "{\n  \"fake\": \"changeGroupAvatar\",\n  \"data\": [],\n  \"items\": [],\n  \"status\": 0\n}"]
             ],
@@ -2749,7 +2749,7 @@
     "profile avatar": {
         "bare": {
             "argv": "--json profile avatar 1",
-            "calls": [["changeAccountAvatar", "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1"]],
+            "calls": [["changeAccountAvatar", "<CWD>/1"]],
             "out": [
                 [
                     "out",
@@ -2761,7 +2761,7 @@
         },
         "all": {
             "argv": "--json profile avatar 1",
-            "calls": [["changeAccountAvatar", "D:\\HOANG NGOC VUONG\\CLAUDE\\VIBECODING\\naota-zalo-vietlai\\1"]],
+            "calls": [["changeAccountAvatar", "<CWD>/1"]],
             "out": [
                 [
                     "out",
