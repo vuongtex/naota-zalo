@@ -1,97 +1,102 @@
 /**
- * Tests for QR display utility — JSON mode structured output for AI agents.
+ * displayQR: the PNG is saved, JSON mode prints one machine-readable line,
+ * human mode prints the full data URL. The home folder is redirected to a
+ * temporary one before the module loads, so the real config dir is untouched.
  */
 
-import { describe, it, beforeEach, afterEach } from "node:test";
+import { describe, it, before, after, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { displayQR, getQRPath } from "./qr-display.js";
-import { existsSync, unlinkSync, mkdirSync } from "fs";
-import { dirname } from "path";
+import { existsSync, rmSync, mkdtempSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 
-// Tiny valid 1x1 white PNG as base64 (for testing without real QR)
-const TINY_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
+const fakeHome = mkdtempSync(join(tmpdir(), "qr-display-home-"));
+process.env.HOME = fakeHome;
+process.env.USERPROFILE = fakeHome;
+const { displayQR, getQRPath } = await import("./qr-display.js");
+
+// 1x1 white PNG
+const PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
 
 describe("displayQR", () => {
-    let originalLog;
-    let captured;
+    let logs;
+    let writes;
+    let restore;
+
+    before(() => assert.ok(getQRPath().startsWith(fakeHome)));
+    after(() => rmSync(fakeHome, { recursive: true, force: true }));
 
     beforeEach(() => {
-        // Capture console.log output
-        originalLog = console.log;
-        captured = [];
-        console.log = (...args) => captured.push(args.join(" "));
-
-        // Ensure config dir exists for file save
-        const qrDir = dirname(getQRPath());
-        mkdirSync(qrDir, { recursive: true });
+        logs = [];
+        writes = [];
+        const { log } = console;
+        const write = process.stdout.write;
+        console.log = (...a) => logs.push(a.join(" "));
+        // Binary chunks belong to the test runner (it reports through stdout): let them through.
+        process.stdout.write = (chunk, ...rest) => {
+            if (typeof chunk !== "string") return write.call(process.stdout, chunk, ...rest);
+            writes.push(chunk);
+            return true;
+        };
+        restore = () => {
+            console.log = log;
+            process.stdout.write = write;
+        };
     });
 
     afterEach(() => {
-        console.log = originalLog;
+        restore();
         delete process.env.ZALO_JSON_MODE;
-
-        // Clean up saved QR file
-        try {
-            unlinkSync(getQRPath());
-        } catch {}
+        rmSync(getQRPath(), { force: true });
     });
 
-    it("JSON mode outputs structured event with all fields", () => {
+    it("JSON mode prints exactly one event line with every field", () => {
         process.env.ZALO_JSON_MODE = "1";
-        displayQR({ data: { image: TINY_PNG_B64 } });
-
-        assert.equal(captured.length, 1, "should output exactly one JSON line");
-        const parsed = JSON.parse(captured[0]);
-        assert.equal(parsed.event, "qr");
-        assert.equal(parsed.image, TINY_PNG_B64);
-        assert.ok(parsed.file.endsWith("qr.png"), "file path should end with qr.png");
-        assert.ok(parsed.dataUrl.startsWith("data:image/png;base64,"), "dataUrl should be a data URL");
-        assert.ok(parsed.dataUrl.includes(TINY_PNG_B64), "dataUrl should contain full base64");
+        displayQR({ data: { image: PNG_B64 } });
+        assert.equal(logs.length, 1);
+        assert.deepEqual(JSON.parse(logs[0]), {
+            event: "qr",
+            image: PNG_B64,
+            file: getQRPath(),
+            dataUrl: `data:image/png;base64,${PNG_B64}`,
+        });
+        assert.ok(getQRPath().endsWith("qr.png"));
     });
 
-    it("JSON mode does not output terminal escape sequences", () => {
+    it("JSON mode writes no terminal image escape", () => {
         process.env.ZALO_JSON_MODE = "1";
-
-        // Also capture stdout.write
-        const stdoutWrites = [];
-        const originalWrite = process.stdout.write;
-        process.stdout.write = (data) => stdoutWrites.push(data);
-
-        displayQR({ data: { image: TINY_PNG_B64 } });
-
-        process.stdout.write = originalWrite;
-
-        // No iTerm2 escape sequences
-        const hasEscape = stdoutWrites.some((w) => typeof w === "string" && w.includes("\x1b]1337"));
-        assert.ok(!hasEscape, "JSON mode should not output terminal escape sequences");
+        displayQR({ data: { image: PNG_B64 } });
+        assert.ok(!writes.some((w) => w.includes("\x1b]1337")));
     });
 
-    it("saves QR PNG file in both modes", () => {
+    it("the PNG lands on disk with the decoded bytes", () => {
         process.env.ZALO_JSON_MODE = "1";
-        displayQR({ data: { image: TINY_PNG_B64 } });
-        assert.ok(existsSync(getQRPath()), "QR PNG should be saved to disk");
+        displayQR({ data: { image: PNG_B64 } });
+        assert.ok(existsSync(getQRPath()));
+        assert.equal(readFileSync(getQRPath()).toString("base64"), PNG_B64);
     });
 
-    it("handles empty image gracefully in JSON mode", () => {
+    it("an event without an image prints nothing", () => {
         process.env.ZALO_JSON_MODE = "1";
         displayQR({ data: {} });
-        assert.equal(captured.length, 0, "should not output anything for empty image");
+        assert.equal(logs.length, 0);
+        assert.equal(existsSync(getQRPath()), false);
     });
 
-    it("human mode outputs data URL with full base64 (not truncated)", () => {
-        // No ZALO_JSON_MODE set = human mode
-        // Suppress stdout.write (terminal escapes)
-        const originalWrite = process.stdout.write;
-        process.stdout.write = () => true;
+    it("human mode draws the picture inline and prints the whole data URL", () => {
+        displayQR({ data: { image: PNG_B64 } });
+        assert.deepEqual(writes, [`\x1b]1337;File=inline=1;width=30;preserveAspectRatio=1:${PNG_B64}\x07\n`]);
+        const url = logs.find((l) => l.startsWith("data:image/png;base64,"));
+        assert.equal(url, `data:image/png;base64,${PNG_B64}`);
+        assert.ok(!url.includes("..."));
+    });
 
-        displayQR({ data: { image: TINY_PNG_B64 } });
-
-        process.stdout.write = originalWrite;
-
-        // Find the data URL line in captured output
-        const dataUrlLine = captured.find((line) => line.startsWith("data:image/png;base64,"));
-        assert.ok(dataUrlLine, "should output a data URL line");
-        assert.ok(dataUrlLine.includes(TINY_PNG_B64), "data URL should contain full base64, not truncated");
-        assert.ok(!dataUrlLine.includes("..."), "data URL should not be truncated with ...");
+    it("hands the path to zca-js saveToFile when it is offered", async () => {
+        process.env.ZALO_JSON_MODE = "1";
+        const asked = [];
+        displayQR({ data: {}, actions: { saveToFile: async (p) => asked.push(p) } });
+        displayQR({ data: {}, actions: { saveToFile: () => Promise.reject(new Error("x")) } });
+        await new Promise((r) => setImmediate(r));
+        assert.deepEqual(asked, [getQRPath()]);
     });
 });

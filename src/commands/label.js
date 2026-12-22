@@ -1,39 +1,37 @@
 /**
- * Label commands — list and update conversation/contact labels.
+ * `label` - read and rewrite the colour tags Zalo puts on conversations.
  */
 
 import { getApi } from "../core/zalo-client.js";
 import { success, error, output } from "../utils/output.js";
 
 export function registerLabelCommands(program) {
-    const label = program.command("label").description("Manage conversation labels");
+    const labels = program.command("label").description("Read or replace the labels on conversations");
+    const asJson = () => program.opts().json;
 
-    label
+    labels
         .command("list")
-        .description("List all labels")
+        .description("Print every label of this account")
         .action(async () => {
             try {
-                const result = await getApi().getLabels();
-                output(result, program.opts().json);
-            } catch (e) {
-                error(`Get labels failed: ${e.message}`);
+                output(await getApi().getLabels(), asJson());
+            } catch (err) {
+                error(`Get labels failed: ${err.message}`);
             }
         });
 
-    label
+    labels
         .command("update <json>")
-        .description('Update labels (JSON payload: {"labelData":[...],"version":N})')
+        .description('Replace the label set with a JSON body such as {"labelData":[...],"version":N}')
         .action(async (json) => {
             try {
-                const payload = JSON.parse(json);
-                const result = await getApi().updateLabels(payload);
-                output(result, program.opts().json, () => success("Labels updated"));
-            } catch (e) {
-                if (e instanceof SyntaxError) {
-                    error(`Invalid JSON: ${e.message}`);
-                } else {
-                    error(`Update labels failed: ${e.message}`);
-                }
+                const body = JSON.parse(json); // parsed before touching the session
+                const saved = await getApi().updateLabels(body);
+                output(saved, asJson(), () => success("Labels updated"));
+            } catch (err) {
+                // A parse failure is the caller's typo, anything else came back from Zalo.
+                const why = err instanceof SyntaxError ? "Invalid JSON" : "Update labels failed";
+                error(`${why}: ${err.message}`);
             }
         });
 }

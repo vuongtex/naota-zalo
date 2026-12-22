@@ -5,280 +5,205 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HistoryStore, parseTimeBoundary } from "./history-store.js";
 
-/** Helper: create a history message */
-function m(msgId, timestamp, text = "hi") {
-    return { msgId, timestamp, text, threadId: "T1" };
-}
+/** A message in thread T1 with the given id and time. */
+const at = (msgId, timestamp, extra = {}) => ({ msgId, timestamp, text: "hi", threadId: "T1", ...extra });
 
-/** Helper: create a history message with sender + thread */
-function msg(msgId, timestamp, { senderId = "u1", threadId = "T1" } = {}) {
-    return { msgId, timestamp, text: "hi", senderId, threadId };
-}
+/** Ids of a result page, in the order returned. */
+const ids = (page) => page.messages.map((x) => x.msgId);
 
-describe("HistoryStore ingest", () => {
-    it("stores messages and reports count", () => {
+const EMPTY_PAGE = { messages: [], cursor: null, hasMore: false };
+
+describe("HistoryStore: adding messages", () => {
+    it("counts what it stores, per thread and overall", () => {
         const store = new HistoryStore();
-        const added = store.ingest("T1", [m("1", 100), m("2", 200)]);
-        assert.equal(added, 2);
+        assert.equal(store.ingest("T1", [at("1", 100), at("2", 200)]), 2);
         assert.equal(store.count("T1"), 2);
         assert.equal(store.size(), 2);
     });
 
-    it("dedupes by msgId across ingests", () => {
+    it("skips ids it already holds, both across calls and inside one batch", () => {
         const store = new HistoryStore();
-        store.ingest("T1", [m("1", 100), m("2", 200)]);
-        const added = store.ingest("T1", [m("2", 200), m("3", 300)]);
-        assert.equal(added, 1); // only msgId 3 is new
+        store.ingest("T1", [at("1", 100), at("2", 200)]);
+        assert.equal(store.ingest("T1", [at("2", 200), at("3", 300)]), 1);
         assert.equal(store.count("T1"), 3);
+        assert.equal(new HistoryStore().ingest("T1", [at("7", 1), at("7", 1)]), 1);
     });
 
-    it("dedupes duplicates within a single batch", () => {
+    it("compares ids as strings, so 1 and '1' are the same message", () => {
         const store = new HistoryStore();
-        const added = store.ingest("T1", [m("1", 100), m("1", 100)]);
-        assert.equal(added, 1);
+        store.ingest("T1", [at(1, 100)]);
+        assert.equal(store.ingest("T1", [at("1", 100)]), 0);
     });
 
-    it("keeps messages sorted ascending by timestamp regardless of ingest order", () => {
+    it("orders by timestamp whatever order the batch came in", () => {
         const store = new HistoryStore();
-        store.ingest("T1", [m("3", 300), m("1", 100), m("2", 200)]);
-        const { messages } = store.read("T1", { limit: 10 });
-        assert.deepEqual(
-            messages.map((x) => x.msgId),
-            ["1", "2", "3"],
-        );
+        store.ingest("T1", [at("3", 300), at("1", 100), at("2", 200)]);
+        assert.deepEqual(ids(store.read("T1", { limit: 10 })), ["1", "2", "3"]);
     });
 
-    it("treats numeric and string msgIds as equal for dedup", () => {
-        const store = new HistoryStore();
-        store.ingest("T1", [m(1, 100)]);
-        const added = store.ingest("T1", [m("1", 100)]);
-        assert.equal(added, 0);
-    });
-
-    it("ignores empty / invalid input", () => {
+    it("returns 0 for nothing to add: empty list, non-list, no thread, no msgId", () => {
         const store = new HistoryStore();
         assert.equal(store.ingest("T1", []), 0);
         assert.equal(store.ingest("T1", null), 0);
-        assert.equal(store.ingest("", [m("1", 100)]), 0);
-        assert.equal(store.ingest("T1", [{ timestamp: 1 }]), 0); // no msgId
+        assert.equal(store.ingest("", [at("1", 100)]), 0);
+        assert.equal(store.ingest("T1", [{ timestamp: 1 }]), 0);
     });
 
-    it("caps per thread, evicting oldest", () => {
+    it("drops the oldest once a thread is over its cap", () => {
         const store = new HistoryStore(3);
-        store.ingest("T1", [m("1", 100), m("2", 200), m("3", 300), m("4", 400)]);
+        store.ingest("T1", [at("1", 100), at("2", 200), at("3", 300), at("4", 400)]);
         assert.equal(store.count("T1"), 3);
-        const { messages } = store.read("T1", { limit: 10 });
-        assert.deepEqual(
-            messages.map((x) => x.msgId),
-            ["2", "3", "4"], // oldest (1) evicted
-        );
+        assert.deepEqual(ids(store.read("T1", { limit: 10 })), ["2", "3", "4"]);
     });
 });
 
-describe("HistoryStore read + pagination", () => {
-    it("returns the newest `limit` messages, oldest-first", () => {
+describe("HistoryStore: reading pages", () => {
+    const fourInT1 = () => {
         const store = new HistoryStore();
-        store.ingest("T1", [m("1", 100), m("2", 200), m("3", 300), m("4", 400)]);
-        const { messages, cursor, hasMore } = store.read("T1", { limit: 2 });
-        assert.deepEqual(
-            messages.map((x) => x.msgId),
-            ["3", "4"],
-        );
-        assert.equal(cursor, "3"); // oldest in page
-        assert.equal(hasMore, true);
+        store.ingest("T1", [at("1", 100), at("2", 200), at("3", 300), at("4", 400)]);
+        return store;
+    };
+
+    it("gives the newest `limit` messages, oldest of them first, with a cursor", () => {
+        const page = fourInT1().read("T1", { limit: 2 });
+        assert.deepEqual(ids(page), ["3", "4"]);
+        assert.equal(page.cursor, "3");
+        assert.equal(page.hasMore, true);
     });
 
-    it("pages backward via the `before` cursor", () => {
-        const store = new HistoryStore();
-        store.ingest("T1", [m("1", 100), m("2", 200), m("3", 300), m("4", 400)]);
-        const first = store.read("T1", { limit: 2 }); // [3,4], cursor 3
-        const older = store.read("T1", { limit: 2, before: first.cursor });
-        assert.deepEqual(
-            older.messages.map((x) => x.msgId),
-            ["1", "2"],
-        );
+    it("walks back in time with the cursor until nothing is left", () => {
+        const store = fourInT1();
+        const older = store.read("T1", { limit: 2, before: store.read("T1", { limit: 2 }).cursor });
+        assert.deepEqual(ids(older), ["1", "2"]);
         assert.equal(older.hasMore, false);
     });
 
-    it("returns empty for unknown thread", () => {
-        const store = new HistoryStore();
-        const { messages, cursor, hasMore } = store.read("nope", { limit: 5 });
-        assert.deepEqual(messages, []);
-        assert.equal(cursor, null);
-        assert.equal(hasMore, false);
+    it("an unknown thread is an empty page", () => {
+        assert.deepEqual(new HistoryStore().read("nope", { limit: 5 }), EMPTY_PAGE);
     });
 
-    it("returns empty for an unknown `before` cursor (evicted → nothing older)", () => {
-        const store = new HistoryStore();
-        store.ingest("T1", [m("1", 100), m("2", 200)]);
-        const { messages, cursor, hasMore } = store.read("T1", { limit: 10, before: "9999" });
-        assert.deepEqual(messages, []);
-        assert.equal(cursor, null);
-        assert.equal(hasMore, false);
+    it("a cursor it no longer holds means nothing older exists", () => {
+        assert.deepEqual(fourInT1().read("T1", { limit: 10, before: "9999" }), EMPTY_PAGE);
     });
 });
 
-describe("HistoryStore query filters", () => {
-    function seeded() {
+describe("HistoryStore: query filters", () => {
+    // T1: alice@100, bob@200, alice@300   T2: alice@150, carol@250
+    const twoThreads = () => {
         const store = new HistoryStore();
         store.ingest("T1", [
-            msg("1", 100, { senderId: "alice", threadId: "T1" }),
-            msg("2", 200, { senderId: "bob", threadId: "T1" }),
-            msg("3", 300, { senderId: "alice", threadId: "T1" }),
+            at("1", 100, { senderId: "alice" }),
+            at("2", 200, { senderId: "bob" }),
+            at("3", 300, { senderId: "alice" }),
         ]);
         store.ingest("T2", [
-            msg("4", 150, { senderId: "alice", threadId: "T2" }),
-            msg("5", 250, { senderId: "carol", threadId: "T2" }),
+            at("4", 150, { senderId: "alice", threadId: "T2" }),
+            at("5", 250, { senderId: "carol", threadId: "T2" }),
         ]);
         return store;
-    }
+    };
 
-    it("filters by senderId within a thread", () => {
-        const { messages } = seeded().query({ threadId: "T1", senderId: "alice" });
-        assert.deepEqual(
-            messages.map((x) => x.msgId),
-            ["1", "3"],
-        );
+    it("one sender in one thread", () => {
+        assert.deepEqual(ids(twoThreads().query({ threadId: "T1", senderId: "alice" })), ["1", "3"]);
     });
 
-    it("filters by senderId across all threads when threadId omitted", () => {
-        const { messages } = seeded().query({ senderId: "alice" });
-        // Merged + sorted by timestamp: T1/1(100), T2/4(150), T1/3(300)
-        assert.deepEqual(
-            messages.map((x) => x.msgId),
-            ["1", "4", "3"],
-        );
+    it("one sender over every thread, merged by time", () => {
+        assert.deepEqual(ids(twoThreads().query({ senderId: "alice" })), ["1", "4", "3"]);
     });
 
-    it("filters by since/until (inclusive)", () => {
-        const { messages } = seeded().query({ since: 150, until: 250 });
-        assert.deepEqual(messages.map((x) => x.msgId).sort(), ["2", "4", "5"]);
+    it("since and until are both inclusive", () => {
+        assert.deepEqual(ids(twoThreads().query({ since: 150, until: 250 })).sort(), ["2", "4", "5"]);
     });
 
-    it("combines senderId + date range + cross-thread", () => {
-        const { messages } = seeded().query({ senderId: "alice", since: 120 });
-        assert.deepEqual(
-            messages.map((x) => x.msgId),
-            ["4", "3"],
-        );
+    it("sender and time window together, across threads", () => {
+        assert.deepEqual(ids(twoThreads().query({ senderId: "alice", since: 120 })), ["4", "3"]);
     });
 
-    it("paginates cross-thread results backward via the cursor", () => {
-        const store = seeded();
-        const first = store.query({ senderId: "alice", limit: 1 }); // newest alice msg = "3"
-        assert.deepEqual(
-            first.messages.map((x) => x.msgId),
-            ["3"],
-        );
-        assert.equal(first.hasMore, true);
-        const older = store.query({ senderId: "alice", limit: 10, before: first.cursor });
-        assert.deepEqual(
-            older.messages.map((x) => x.msgId),
-            ["1", "4"],
-        );
+    it("cursor paging also works on a merged result", () => {
+        const store = twoThreads();
+        const newest = store.query({ senderId: "alice", limit: 1 });
+        assert.deepEqual(ids(newest), ["3"]);
+        assert.equal(newest.hasMore, true);
+        assert.deepEqual(ids(store.query({ senderId: "alice", limit: 10, before: newest.cursor })), ["1", "4"]);
     });
 
-    it("returns empty for an evicted cross-thread `before` cursor", () => {
-        const { messages, cursor, hasMore } = seeded().query({ senderId: "alice", before: "9999" });
-        assert.deepEqual(messages, []);
-        assert.equal(cursor, null);
-        assert.equal(hasMore, false);
+    it("a missing cursor on a merged result is an empty page", () => {
+        assert.deepEqual(twoThreads().query({ senderId: "alice", before: "9999" }), EMPTY_PAGE);
     });
 
-    it("breaks equal-timestamp ties by lexicographic msgId (deterministic)", () => {
+    it("same timestamp: ordered by msgId as text", () => {
         const store = new HistoryStore();
-        store.ingest("T1", [msg("b", 100), msg("a", 100), msg("c", 100)]);
-        const { messages } = store.query({ threadId: "T1" });
-        assert.deepEqual(
-            messages.map((x) => x.msgId),
-            ["a", "b", "c"],
-        );
+        store.ingest("T1", [at("b", 100), at("a", 100), at("c", 100)]);
+        assert.deepEqual(ids(store.query({ threadId: "T1" })), ["a", "b", "c"]);
     });
 });
 
 describe("parseTimeBoundary", () => {
-    it("passes through numeric ms", () => {
+    it("numbers and digit strings are milliseconds as given", () => {
         assert.equal(parseTimeBoundary(1785070103366), 1785070103366);
-    });
-
-    it("parses an all-digit string as ms", () => {
         assert.equal(parseTimeBoundary("1785070103366"), 1785070103366);
     });
 
-    it("parses a date-only string to local start of day", () => {
-        assert.equal(parseTimeBoundary("2026-07-26"), new Date("2026-07-26T00:00:00").getTime());
+    it("a bare date is local midnight, or the day's last millisecond for an end bound", () => {
+        const midnight = new Date("2026-07-26T00:00:00").getTime();
+        assert.equal(parseTimeBoundary("2026-07-26"), midnight);
+        assert.equal(parseTimeBoundary("2026-07-26", true), midnight + 86400000 - 1);
     });
 
-    it("parses an ISO datetime with Z as UTC", () => {
+    it("an ISO time with Z is read as UTC", () => {
         assert.equal(parseTimeBoundary("2026-07-26T10:00:00Z"), Date.parse("2026-07-26T10:00:00Z"));
     });
 
-    it("resolves a date-only end boundary to end of day", () => {
-        const start = new Date("2026-07-26T00:00:00").getTime();
-        assert.equal(parseTimeBoundary("2026-07-26", true), start + 86400000 - 1);
-    });
-
-    it("returns null for empty/invalid input", () => {
-        assert.equal(parseTimeBoundary(null), null);
-        assert.equal(parseTimeBoundary(undefined), null);
-        assert.equal(parseTimeBoundary(""), null);
-        assert.equal(parseTimeBoundary("not-a-date"), null);
+    it("empty or unparseable input gives null", () => {
+        for (const v of [null, undefined, "", "not-a-date", Number.NaN]) assert.equal(parseTimeBoundary(v), null);
     });
 });
 
-describe("HistoryStore on disk (1.5.0)", () => {
-    const tmpFile = () => join(mkdtempSync(join(tmpdir(), "history-")), "history.jsonl");
+describe("HistoryStore: kept on disk (1.5.0)", () => {
+    const newFile = () => join(mkdtempSync(join(tmpdir(), "history-")), "history.jsonl");
 
-    it("a restart keeps what was stored", () => {
-        const file = tmpFile();
+    it("a second store on the same file sees the first one's messages", () => {
+        const file = newFile();
         const now = Date.now();
-        const a = new HistoryStore(2000, { filePath: file });
-        a.ingest("T1", [m("1", now - 1000), m("2", now - 500)]);
-        a.ingest("T2", [msg("9", now - 100, { threadId: "T2" })]);
-        const b = new HistoryStore(2000, { filePath: file });
-        assert.equal(b.count("T1"), 2);
-        assert.equal(b.count("T2"), 1);
-        assert.deepEqual(
-            b.read("T1").messages.map((x) => x.msgId),
-            ["1", "2"],
-        );
+        const first = new HistoryStore(2000, { filePath: file });
+        first.ingest("T1", [at("1", now - 1000), at("2", now - 500)]);
+        first.ingest("T2", [at("9", now - 100, { threadId: "T2" })]);
+        const second = new HistoryStore(2000, { filePath: file });
+        assert.equal(second.count("T1"), 2);
+        assert.equal(second.count("T2"), 1);
+        assert.deepEqual(ids(second.read("T1")), ["1", "2"]);
     });
 
-    it("duplicates are not written twice and a torn last line is skipped", () => {
-        const file = tmpFile();
+    it("a repeated message is written once; a half-written last line is ignored", () => {
+        const file = newFile();
         const now = Date.now();
-        const a = new HistoryStore(2000, { filePath: file });
-        a.ingest("T1", [m("1", now)]);
-        a.ingest("T1", [m("1", now)]);
+        const store = new HistoryStore(2000, { filePath: file });
+        store.ingest("T1", [at("1", now)]);
+        store.ingest("T1", [at("1", now)]);
         assert.equal(readFileSync(file, "utf8").trim().split("\n").length, 1);
         appendFileSync(file, '{"msgId":"2","threadId":"T1","tim');
-        const b = new HistoryStore(2000, { filePath: file });
-        assert.equal(b.count("T1"), 1);
+        assert.equal(new HistoryStore(2000, { filePath: file }).count("T1"), 1);
     });
 
-    it("messages older than keepDays are dropped on load and on compaction", () => {
-        const file = tmpFile();
-        const day = 86400000;
-        let t = Date.now();
-        const now = () => t;
-        const a = new HistoryStore(2000, { filePath: file, keepDays: 30, now });
-        a.ingest("T1", [m("old", t - 40 * day), m("new", t - day)]);
-        const b = new HistoryStore(2000, { filePath: file, keepDays: 30, now });
-        assert.deepEqual(
-            b.read("T1").messages.map((x) => x.msgId),
-            ["new"],
-        );
-        b.compact();
+    it("expired messages are left out when loading and removed by compaction", () => {
+        const file = newFile();
+        const DAY = 86400000;
+        let clock = Date.now();
+        const opts = { filePath: file, keepDays: 30, now: () => clock };
+        new HistoryStore(2000, opts).ingest("T1", [at("old", clock - 40 * DAY), at("new", clock - DAY)]);
+        const reloaded = new HistoryStore(2000, opts);
+        assert.deepEqual(ids(reloaded.read("T1")), ["new"]);
+        reloaded.compact();
         assert.equal(readFileSync(file, "utf8").trim().split("\n").length, 1);
-        t += 31 * day;
-        b.compact();
-        assert.equal(b.count("T1"), 0);
+        clock += 31 * DAY;
+        reloaded.compact();
+        assert.equal(reloaded.count("T1"), 0);
         assert.equal(readFileSync(file, "utf8"), "");
     });
 
-    it("without a file it stays in memory only", () => {
+    it("with no file path it simply works in memory", () => {
         const store = new HistoryStore(2000);
-        store.ingest("T1", [m("1", 100)]);
+        store.ingest("T1", [at("1", 100)]);
         assert.equal(store.count("T1"), 1);
     });
 });

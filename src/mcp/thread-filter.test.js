@@ -2,205 +2,181 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ThreadFilter } from "./thread-filter.js";
 
-/** Helper: create a ThreadFilter with given patterns and keywords */
-function makeFilter(watchThreads = ["dm:*", "group:*"], triggerKeywords = []) {
-    return new ThreadFilter({ watchThreads, triggerKeywords });
-}
+/** Build a filter from watch rules and trigger words (defaults: every chat, no words). */
+const filterOf = (rules = ["dm:*", "group:*"], words = []) =>
+    new ThreadFilter({ watchThreads: rules, triggerKeywords: words });
 
-describe("ThreadFilter shouldWatch - glob patterns", () => {
-    it("dm:* matches any DM thread", () => {
-        const f = makeFilter(["dm:*"]);
-        assert.equal(f.shouldWatch("user_123", "dm"), true);
-        assert.equal(f.shouldWatch("abc", "dm"), true);
+describe("ThreadFilter.shouldWatch: whole-type rules", () => {
+    it("'dm:*' covers every direct chat", () => {
+        const filter = filterOf(["dm:*"]);
+        for (const id of ["user_123", "abc", "0"]) assert.equal(filter.shouldWatch(id, "dm"), true);
     });
 
-    it("group:* matches any group thread", () => {
-        const f = makeFilter(["group:*"]);
-        assert.equal(f.shouldWatch("support_456", "group"), true);
-        assert.equal(f.shouldWatch("anything", "group"), true);
+    it("'group:*' covers every group", () => {
+        const filter = filterOf(["group:*"]);
+        for (const id of ["support_456", "anything"]) assert.equal(filter.shouldWatch(id, "group"), true);
     });
 
-    it("dm:* does not match group threads", () => {
-        const f = makeFilter(["dm:*"]);
-        assert.equal(f.shouldWatch("some_group", "group"), false);
+    it("a type rule never reaches the other type", () => {
+        assert.equal(filterOf(["dm:*"]).shouldWatch("some_group", "group"), false);
+        assert.equal(filterOf(["group:*"]).shouldWatch("some_user", "dm"), false);
     });
 
-    it("group:* does not match dm threads", () => {
-        const f = makeFilter(["group:*"]);
-        assert.equal(f.shouldWatch("some_user", "dm"), false);
-    });
-});
-
-describe("ThreadFilter shouldWatch - exact match", () => {
-    it("exact group pattern matches only that thread id", () => {
-        const f = makeFilter(["group:support_123"]);
-        assert.equal(f.shouldWatch("support_123", "group"), true);
-        assert.equal(f.shouldWatch("support_456", "group"), false);
-    });
-
-    it("exact dm pattern matches only that thread id", () => {
-        const f = makeFilter(["dm:user_42"]);
-        assert.equal(f.shouldWatch("user_42", "dm"), true);
-        assert.equal(f.shouldWatch("user_99", "dm"), false);
-    });
-
-    it("exact match requires type prefix to align", () => {
-        const f = makeFilter(["group:support_123"]);
-        // same id but different type should not match
-        assert.equal(f.shouldWatch("support_123", "dm"), false);
+    it("watches both types when the config has no watchThreads", () => {
+        const filter = new ThreadFilter({});
+        assert.equal(filter.shouldWatch("u", "dm"), true);
+        assert.equal(filter.shouldWatch("g", "group"), true);
+        assert.equal(filter.shouldWatch("x", "other"), false);
     });
 });
 
-describe("ThreadFilter shouldWatch - catch-all patterns", () => {
-    it("* matches any thread regardless of type", () => {
-        const f = makeFilter(["*"]);
-        assert.equal(f.shouldWatch("user_1", "dm"), true);
-        assert.equal(f.shouldWatch("group_1", "group"), true);
+describe("ThreadFilter.shouldWatch: single-conversation rules", () => {
+    it("'group:<id>' covers that group only", () => {
+        const filter = filterOf(["group:support_123"]);
+        assert.equal(filter.shouldWatch("support_123", "group"), true);
+        assert.equal(filter.shouldWatch("support_456", "group"), false);
     });
 
-    it("*:* matches any thread regardless of type", () => {
-        const f = makeFilter(["*:*"]);
-        assert.equal(f.shouldWatch("user_1", "dm"), true);
-        assert.equal(f.shouldWatch("group_1", "group"), true);
-    });
-});
-
-describe("ThreadFilter shouldWatch - unmatched patterns", () => {
-    it("returns false when no pattern matches", () => {
-        const f = makeFilter(["group:specific_only"]);
-        assert.equal(f.shouldWatch("other_group", "group"), false);
-        assert.equal(f.shouldWatch("any_user", "dm"), false);
+    it("'dm:<id>' covers that chat only", () => {
+        const filter = filterOf(["dm:user_42"]);
+        assert.equal(filter.shouldWatch("user_42", "dm"), true);
+        assert.equal(filter.shouldWatch("user_99", "dm"), false);
     });
 
-    it("empty watchThreads array never matches", () => {
-        const f = makeFilter([]);
-        assert.equal(f.shouldWatch("x", "dm"), false);
-        assert.equal(f.shouldWatch("y", "group"), false);
+    it("the id must come with the matching type", () => {
+        assert.equal(filterOf(["group:support_123"]).shouldWatch("support_123", "dm"), false);
+    });
+
+    it("any one of several rules is enough", () => {
+        const filter = filterOf(["dm:a", "group:b"]);
+        assert.equal(filter.shouldWatch("a", "dm"), true);
+        assert.equal(filter.shouldWatch("b", "group"), true);
+        assert.equal(filter.shouldWatch("a", "group"), false);
     });
 });
 
-describe("ThreadFilter shouldKeep - system messages dropped", () => {
-    const SYSTEM_TYPES = ["system", "join", "leave", "pin", "unpin", "rename"];
-
-    for (const type of SYSTEM_TYPES) {
-        it(`drops message with type="${type}"`, () => {
-            const f = makeFilter();
-            assert.equal(f.shouldKeep({ type, text: "some text" }), false);
+describe("ThreadFilter.shouldWatch: catch-all rules", () => {
+    for (const rule of ["*", "*:*"]) {
+        it(`'${rule}' covers both direct chats and groups`, () => {
+            const filter = filterOf([rule]);
+            assert.equal(filter.shouldWatch("user_1", "dm"), true);
+            assert.equal(filter.shouldWatch("group_1", "group"), true);
         });
     }
 });
 
-describe("ThreadFilter shouldKeep - sticker messages dropped", () => {
-    it("drops sticker-only messages", () => {
-        const f = makeFilter();
-        assert.equal(f.shouldKeep({ type: "sticker" }), false);
+describe("ThreadFilter.shouldWatch: nothing matches", () => {
+    it("is false when no rule fits", () => {
+        const filter = filterOf(["group:specific_only"]);
+        assert.equal(filter.shouldWatch("other_group", "group"), false);
+        assert.equal(filter.shouldWatch("any_user", "dm"), false);
+    });
+
+    it("an explicitly empty rule list watches nothing", () => {
+        const filter = filterOf([]);
+        assert.equal(filter.shouldWatch("x", "dm"), false);
+        assert.equal(filter.shouldWatch("y", "group"), false);
+    });
+
+    it("rules are not general globs", () => {
+        const filter = filterOf(["dm:user_*", "*:abc"]);
+        assert.equal(filter.shouldWatch("user_1", "dm"), false);
+        assert.equal(filter.shouldWatch("abc", "dm"), false);
     });
 });
 
-describe("ThreadFilter shouldKeep - short emoji-only messages dropped", () => {
-    it("drops single emoji (< 3 chars)", () => {
-        const f = makeFilter();
-        assert.equal(f.shouldKeep({ text: "👍" }), false);
-    });
+describe("ThreadFilter.shouldKeep: notices are dropped", () => {
+    for (const type of ["system", "join", "leave", "pin", "unpin", "rename"]) {
+        it(`drops type "${type}" even with text`, () => {
+            assert.equal(filterOf().shouldKeep({ type, text: "some text" }), false);
+        });
+    }
+});
 
-    it("drops two-char emoji message", () => {
-        const f = makeFilter();
-        assert.equal(f.shouldKeep({ text: "😂" }), false);
-    });
-
-    it("keeps messages with 3+ chars even if emoji", () => {
-        const f = makeFilter();
-        // Three emojis — length in JS may vary; use text that is clearly >= 3 code units
-        assert.equal(f.shouldKeep({ text: "hey" }), true);
-    });
-
-    it("drops whitespace-only short message", () => {
-        const f = makeFilter();
-        // 1-2 spaces are < 3 chars and match /^[\s\p{Emoji}]*$/u
-        assert.equal(f.shouldKeep({ text: " " }), false);
+describe("ThreadFilter.shouldKeep: stickers are dropped", () => {
+    it("drops a sticker with or without text", () => {
+        assert.equal(filterOf().shouldKeep({ type: "sticker" }), false);
+        assert.equal(filterOf().shouldKeep({ type: "sticker", text: "a long caption" }), false);
     });
 });
 
-describe("ThreadFilter shouldKeep - kept messages", () => {
-    it("keeps normal text messages", () => {
-        const f = makeFilter();
-        assert.equal(f.shouldKeep({ type: "text", text: "Hello there!" }), true);
+describe("ThreadFilter.shouldKeep: tiny emoji texts are dropped", () => {
+    it("drops one emoji", () => {
+        assert.equal(filterOf().shouldKeep({ text: "👍" }), false);
     });
 
-    it("keeps image messages (no text)", () => {
-        const f = makeFilter();
-        assert.equal(f.shouldKeep({ type: "image" }), true);
+    it("drops an emoji written with two code units", () => {
+        assert.equal(filterOf().shouldKeep({ text: "😂" }), false);
     });
 
-    it("keeps file messages", () => {
-        const f = makeFilter();
-        assert.equal(f.shouldKeep({ type: "file" }), true);
+    it("drops a short whitespace-only text", () => {
+        assert.equal(filterOf().shouldKeep({ text: " " }), false);
+        assert.equal(filterOf().shouldKeep({ text: "\n " }), false);
     });
 
-    it("keeps link messages", () => {
-        const f = makeFilter();
-        assert.equal(f.shouldKeep({ type: "link", text: "https://example.com" }), true);
+    it("keeps short texts that are not all emoji", () => {
+        assert.equal(filterOf().shouldKeep({ text: "ok" }), true);
+        assert.equal(filterOf().shouldKeep({ text: "a👍" }), true);
     });
 
-    it("keeps message with no type field", () => {
-        const f = makeFilter();
-        assert.equal(f.shouldKeep({ text: "plain message" }), true);
+    it("keeps texts of 3 or more code units", () => {
+        assert.equal(filterOf().shouldKeep({ text: "hey" }), true);
+        assert.equal(filterOf().shouldKeep({ text: "👍👍" }), true);
     });
 });
 
-describe("ThreadFilter isTrigger", () => {
-    it("detects keyword in message text (case-insensitive)", () => {
-        const f = makeFilter(["dm:*"], ["@bot"]);
-        assert.equal(f.isTrigger({ text: "Hey @BOT help me" }), true);
-    });
-
-    it("detects keyword at start of text", () => {
-        const f = makeFilter(["dm:*"], ["help"]);
-        assert.equal(f.isTrigger({ text: "help me please" }), true);
-    });
-
-    it("returns false when keyword not present", () => {
-        const f = makeFilter(["dm:*"], ["@bot"]);
-        assert.equal(f.isTrigger({ text: "just a normal message" }), false);
-    });
-
-    it("returns false when no keywords configured", () => {
-        const f = makeFilter(["dm:*"], []);
-        assert.equal(f.isTrigger({ text: "@bot trigger me" }), false);
-    });
-
-    it("returns false when text is empty string", () => {
-        const f = makeFilter(["dm:*"], ["@bot"]);
-        assert.equal(f.isTrigger({ text: "" }), false);
-    });
-
-    it("returns false when text property is missing", () => {
-        const f = makeFilter(["dm:*"], ["@bot"]);
-        assert.equal(f.isTrigger({}), false);
-    });
-
-    it("matches any of multiple keywords", () => {
-        const f = makeFilter(["dm:*"], ["urgent", "help", "broken"]);
-        assert.equal(f.isTrigger({ text: "system is broken" }), true);
-        assert.equal(f.isTrigger({ text: "need urgent attention" }), true);
-        assert.equal(f.isTrigger({ text: "everything is fine" }), false);
-    });
+describe("ThreadFilter.shouldKeep: everything else stays", () => {
+    const kept = [
+        { type: "text", text: "Hello there!" },
+        { type: "image" },
+        { type: "file" },
+        { type: "link", text: "https://example.com" },
+        { text: "plain message" },
+        {},
+        { type: "text", text: null },
+        { type: "text", text: "" },
+    ];
+    for (const message of kept) {
+        it(`keeps ${JSON.stringify(message)}`, () => {
+            assert.equal(filterOf().shouldKeep(message), true);
+        });
+    }
 });
 
-describe("ThreadFilter edge cases", () => {
-    it("shouldKeep handles empty message object", () => {
-        const f = makeFilter();
-        // No type, no text — should keep (default allow)
-        assert.equal(f.shouldKeep({}), true);
+describe("ThreadFilter.isTrigger", () => {
+    it("finds a keyword regardless of case on either side", () => {
+        assert.equal(filterOf(["dm:*"], ["@bot"]).isTrigger({ text: "Hey @BOT help me" }), true);
+        assert.equal(filterOf(["dm:*"], ["URGENT"]).isTrigger({ text: "this is urgent" }), true);
     });
 
-    it("shouldKeep handles null text field gracefully", () => {
-        const f = makeFilter();
-        assert.equal(f.shouldKeep({ type: "text", text: null }), true);
+    it("finds a keyword at the start of the text", () => {
+        assert.equal(filterOf(["dm:*"], ["help"]).isTrigger({ text: "help me please" }), true);
     });
 
-    it("isTrigger handles null text field", () => {
-        const f = makeFilter(["dm:*"], ["keyword"]);
-        assert.equal(f.isTrigger({ text: null }), false);
+    it("finds a keyword inside a longer word", () => {
+        assert.equal(filterOf(["dm:*"], ["help"]).isTrigger({ text: "unhelpful" }), true);
+    });
+
+    it("is false when the keyword is absent", () => {
+        assert.equal(filterOf(["dm:*"], ["@bot"]).isTrigger({ text: "just a normal message" }), false);
+    });
+
+    it("is false when no keywords are configured", () => {
+        assert.equal(filterOf(["dm:*"], []).isTrigger({ text: "@bot trigger me" }), false);
+        assert.equal(new ThreadFilter({}).isTrigger({ text: "@bot trigger me" }), false);
+    });
+
+    it("is false for empty, missing or null text", () => {
+        const filter = filterOf(["dm:*"], ["@bot", "keyword"]);
+        assert.equal(filter.isTrigger({ text: "" }), false);
+        assert.equal(filter.isTrigger({}), false);
+        assert.equal(filter.isTrigger({ text: null }), false);
+    });
+
+    it("any one of several keywords is enough", () => {
+        const filter = filterOf(["dm:*"], ["urgent", "help", "broken"]);
+        assert.equal(filter.isTrigger({ text: "system is broken" }), true);
+        assert.equal(filter.isTrigger({ text: "need urgent attention" }), true);
+        assert.equal(filter.isTrigger({ text: "everything is fine" }), false);
     });
 });

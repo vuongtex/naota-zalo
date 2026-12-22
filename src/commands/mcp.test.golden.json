@@ -1,0 +1,2300 @@
+{
+    "stdio": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["sync.heartbeat"],
+            ["listener.stop", "a"],
+            ["notifier.destroy"],
+            ["push.stop"],
+            ["exit", 0]
+        ]
+    },
+    "limits": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: undefined"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api b>"],
+            ["createMCPServer", ["<Api b>", "<Buffer>", "<Filter>", {}, "<Names>", "<History>", "<JoinLog>", "<Sync>"]],
+            ["new Notifier", "<Api b>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "b",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ]
+        ],
+        "first": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            [
+                "stderr",
+                "[mcp] Config loaded: {\"bufferMaxAge\":\"30m\",\"bufferMaxSize\":50,\"historyMaxPerThread\":10,\"historyKeepDays\":3,\"historyBackfillPages\":1,\"historyBackfillPageTimeout\":\"2s\",\"groupJoinsMax\":9}"
+            ],
+            ["new Buffer", 50, 1800000],
+            ["new Filter", true],
+            [
+                "new History",
+                10,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 3
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 9],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {
+                            "bufferMaxAge": "30m",
+                            "bufferMaxSize": 50,
+                            "historyMaxPerThread": 10,
+                            "historyKeepDays": 3,
+                            "historyBackfillPages": 1,
+                            "historyBackfillPageTimeout": "2s",
+                            "groupJoinsMax": 9
+                        },
+                        "media": {
+                            "downloadDir": "/dl"
+                        }
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ]
+        ]
+    },
+    "loginFail": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Auto-login failed: cookie expired"],
+            ["exit", 1]
+        ]
+    },
+    "http": {
+        "trace": [],
+        "runs": {
+            "full": [
+                ["setSelfListen", true],
+                ["autoLogin", true],
+                ["stderr", "[mcp] Config loaded: {}"],
+                ["new Buffer", 500, 7200000],
+                ["new Filter", true],
+                [
+                    "new History",
+                    2000,
+                    {
+                        "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                        "keepDays": 30
+                    }
+                ],
+                ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+                ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+                ["names.init", "<Api full>"],
+                [
+                    "createHTTPServer",
+                    "<fn registerTools>",
+                    {
+                        "api": "<Api full>",
+                        "buffer": "<Buffer>",
+                        "filter": "<Filter>",
+                        "config": {
+                            "limits": {},
+                            "media": {}
+                        },
+                        "nameCache": "<Names>",
+                        "historyStore": "<History>",
+                        "joinLog": "<JoinLog>",
+                        "syncLog": "<Sync>"
+                    },
+                    8123,
+                    "tok",
+                    "0.0.0.0"
+                ],
+                ["stderr", "[mcp] HTTP server started on port 8123"],
+                ["new Notifier", "<Api full>", true],
+                [
+                    "createLivePush",
+                    null,
+                    "9.9.9",
+                    {
+                        "cursor": 7,
+                        "connected": false
+                    }
+                ],
+                [
+                    "listener.start",
+                    "full",
+                    {
+                        "retryOnClose": true
+                    }
+                ],
+                ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+                [
+                    "push",
+                    "ready",
+                    {
+                        "cursor": 7,
+                        "connected": false
+                    }
+                ]
+            ],
+            "blankAuth": [
+                ["setSelfListen", true],
+                ["autoLogin", true],
+                ["stderr", "[mcp] Config loaded: {}"],
+                ["new Buffer", 500, 7200000],
+                ["new Filter", true],
+                [
+                    "new History",
+                    2000,
+                    {
+                        "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                        "keepDays": 30
+                    }
+                ],
+                ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+                ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+                ["names.init", "<Api blankAuth>"],
+                [
+                    "createHTTPServer",
+                    "<fn registerTools>",
+                    {
+                        "api": "<Api blankAuth>",
+                        "buffer": "<Buffer>",
+                        "filter": "<Filter>",
+                        "config": {
+                            "limits": {},
+                            "media": {}
+                        },
+                        "nameCache": "<Names>",
+                        "historyStore": "<History>",
+                        "joinLog": "<JoinLog>",
+                        "syncLog": "<Sync>"
+                    },
+                    65535,
+                    null,
+                    "127.0.0.1"
+                ],
+                ["stderr", "[mcp] HTTP server started on port 65535"],
+                ["new Notifier", "<Api blankAuth>", true],
+                [
+                    "createLivePush",
+                    null,
+                    "9.9.9",
+                    {
+                        "cursor": 7,
+                        "connected": false
+                    }
+                ],
+                [
+                    "listener.start",
+                    "blankAuth",
+                    {
+                        "retryOnClose": true
+                    }
+                ],
+                ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+                [
+                    "push",
+                    "ready",
+                    {
+                        "cursor": 7,
+                        "connected": false
+                    }
+                ]
+            ],
+            "plain": [
+                ["setSelfListen", true],
+                ["autoLogin", true],
+                ["stderr", "[mcp] Config loaded: {}"],
+                ["new Buffer", 500, 7200000],
+                ["new Filter", true],
+                [
+                    "new History",
+                    2000,
+                    {
+                        "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                        "keepDays": 30
+                    }
+                ],
+                ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+                ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+                ["names.init", "<Api plain>"],
+                [
+                    "createHTTPServer",
+                    "<fn registerTools>",
+                    {
+                        "api": "<Api plain>",
+                        "buffer": "<Buffer>",
+                        "filter": "<Filter>",
+                        "config": {
+                            "limits": {},
+                            "media": {}
+                        },
+                        "nameCache": "<Names>",
+                        "historyStore": "<History>",
+                        "joinLog": "<JoinLog>",
+                        "syncLog": "<Sync>"
+                    },
+                    1,
+                    null,
+                    "127.0.0.1"
+                ],
+                ["stderr", "[mcp] HTTP server started on port 1"],
+                ["new Notifier", "<Api plain>", true],
+                [
+                    "createLivePush",
+                    null,
+                    "9.9.9",
+                    {
+                        "cursor": 7,
+                        "connected": false
+                    }
+                ],
+                [
+                    "listener.start",
+                    "plain",
+                    {
+                        "retryOnClose": true
+                    }
+                ],
+                ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+                [
+                    "push",
+                    "ready",
+                    {
+                        "cursor": 7,
+                        "connected": false
+                    }
+                ]
+            ],
+            "zero": [
+                ["setSelfListen", true],
+                ["autoLogin", true],
+                ["stderr", "[mcp] Config loaded: {}"],
+                ["new Buffer", 500, 7200000],
+                ["new Filter", true],
+                [
+                    "new History",
+                    2000,
+                    {
+                        "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                        "keepDays": 30
+                    }
+                ],
+                ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+                ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+                ["names.init", "<Api zero>"],
+                ["stderr", "[mcp] Invalid port: 0. Must be 1-65535."],
+                ["exit", 1]
+            ],
+            "word": [
+                ["setSelfListen", true],
+                ["autoLogin", true],
+                ["stderr", "[mcp] Config loaded: {}"],
+                ["new Buffer", 500, 7200000],
+                ["new Filter", true],
+                [
+                    "new History",
+                    2000,
+                    {
+                        "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                        "keepDays": 30
+                    }
+                ],
+                ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+                ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+                ["names.init", "<Api word>"],
+                ["stderr", "[mcp] Invalid port: abc. Must be 1-65535."],
+                ["exit", 1]
+            ],
+            "big": [
+                ["setSelfListen", true],
+                ["autoLogin", true],
+                ["stderr", "[mcp] Config loaded: {}"],
+                ["new Buffer", 500, 7200000],
+                ["new Filter", true],
+                [
+                    "new History",
+                    2000,
+                    {
+                        "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                        "keepDays": 30
+                    }
+                ],
+                ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+                ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+                ["names.init", "<Api big>"],
+                ["stderr", "[mcp] Invalid port: 65536. Must be 1-65535."],
+                ["exit", 1]
+            ],
+            "frac": [
+                ["setSelfListen", true],
+                ["autoLogin", true],
+                ["stderr", "[mcp] Config loaded: {}"],
+                ["new Buffer", 500, 7200000],
+                ["new Filter", true],
+                [
+                    "new History",
+                    2000,
+                    {
+                        "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                        "keepDays": 30
+                    }
+                ],
+                ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+                ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+                ["names.init", "<Api frac>"],
+                ["stderr", "[mcp] Invalid port: 80.5. Must be 1-65535."],
+                ["exit", 1]
+            ],
+            "busy": [
+                ["setSelfListen", true],
+                ["autoLogin", true],
+                ["stderr", "[mcp] Config loaded: {}"],
+                ["new Buffer", 500, 7200000],
+                ["new Filter", true],
+                [
+                    "new History",
+                    2000,
+                    {
+                        "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                        "keepDays": 30
+                    }
+                ],
+                ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+                ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+                ["names.init", "<Api busy>"],
+                [
+                    "createHTTPServer",
+                    "<fn registerTools>",
+                    {
+                        "api": "<Api busy>",
+                        "buffer": "<Buffer>",
+                        "filter": "<Filter>",
+                        "config": {
+                            "limits": {},
+                            "media": {}
+                        },
+                        "nameCache": "<Names>",
+                        "historyStore": "<History>",
+                        "joinLog": "<JoinLog>",
+                        "syncLog": "<Sync>"
+                    },
+                    9000,
+                    null,
+                    "127.0.0.1"
+                ],
+                ["stderr", "[mcp] Failed to start MCP server: port busy"],
+                ["exit", 1]
+            ],
+            "close": [
+                ["setSelfListen", true],
+                ["autoLogin", true],
+                ["stderr", "[mcp] Config loaded: {}"],
+                ["new Buffer", 500, 7200000],
+                ["new Filter", true],
+                [
+                    "new History",
+                    2000,
+                    {
+                        "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                        "keepDays": 30
+                    }
+                ],
+                ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+                ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+                ["names.init", "<Api h>"],
+                [
+                    "createHTTPServer",
+                    "<fn registerTools>",
+                    {
+                        "api": "<Api h>",
+                        "buffer": "<Buffer>",
+                        "filter": "<Filter>",
+                        "config": {
+                            "limits": {},
+                            "media": {}
+                        },
+                        "nameCache": "<Names>",
+                        "historyStore": "<History>",
+                        "joinLog": "<JoinLog>",
+                        "syncLog": "<Sync>"
+                    },
+                    9001,
+                    null,
+                    "127.0.0.1"
+                ],
+                ["stderr", "[mcp] HTTP server started on port 9001"],
+                ["new Notifier", "<Api h>", true],
+                [
+                    "createLivePush",
+                    null,
+                    "9.9.9",
+                    {
+                        "cursor": 7,
+                        "connected": false
+                    }
+                ],
+                [
+                    "listener.start",
+                    "h",
+                    {
+                        "retryOnClose": true
+                    }
+                ],
+                ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+                [
+                    "push",
+                    "ready",
+                    {
+                        "cursor": 7,
+                        "connected": false
+                    }
+                ],
+                ["listener.stop", "h"],
+                ["notifier.destroy"],
+                ["push.stop"],
+                ["http.close"],
+                ["exit", 0]
+            ]
+        }
+    },
+    "failures": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api b>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api b>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api b>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "b",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Failed to start listener: socket refused"],
+            ["exit", 1]
+        ],
+        "first": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            ["stderr", "[mcp] Thread name cache init failed (non-fatal): friends list down"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["stderr", "[mcp] Failed to start MCP server: stdio broke"],
+            ["exit", 1]
+        ]
+    },
+    "messages": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {
+                            "downloadDir": "/media"
+                        }
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                {
+                    "url": "http://push.test"
+                },
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["buffer.setOnPush"],
+            ["stderr", "[mcp] Live push on: the consumer is told when a message arrives"],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "push",
+                "messages",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["history.ingest", "u1", ["m1"]],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "m1",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000000000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", "m1"],
+            ["stderr", "[mcp] Buffered dm msg from u1"],
+            ["history.ingest", "u1", ["self1"]],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "self1",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": true,
+                    "text": "hi",
+                    "timestamp": 1700000000000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null
+                }
+            ],
+            ["stderr", "[mcp] Buffered dm msg from u1"],
+            ["history.ingest", "u9", ["unw"]],
+            ["history.ingest", "u1", ["noisy"]],
+            ["history.ingest", "u2", ["pic"]],
+            [
+                "autoDownloadMedia",
+                "pic",
+                {
+                    "downloadDir": "/media",
+                    "threadName": "Binh"
+                }
+            ],
+            [
+                "buffer.push",
+                "u2",
+                {
+                    "id": "pic",
+                    "cliMsgId": "c1",
+                    "threadId": "u2",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "p",
+                    "timestamp": 1700000000000,
+                    "type": "chat.photo",
+                    "attachment": {
+                        "type": "chat.photo",
+                        "url": "https://img/1.jpg",
+                        "description": "p"
+                    },
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", "pic"],
+            ["stderr", "[mcp] Buffered dm msg from u2"],
+            ["history.ingest", "u1", ["mypic"]],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "mypic",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": true,
+                    "text": "https://img/2.jpg",
+                    "timestamp": 1700000000000,
+                    "type": "chat.photo",
+                    "attachment": {
+                        "type": "chat.photo",
+                        "url": "https://img/2.jpg",
+                        "description": null
+                    },
+                    "replyTo": null
+                }
+            ],
+            ["stderr", "[mcp] Buffered dm msg from u1"],
+            ["history.ingest", "u1", ["nourl"]],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "nourl",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "x",
+                    "timestamp": 1700000000000,
+                    "type": "chat.photo",
+                    "attachment": {
+                        "type": "chat.photo",
+                        "url": null,
+                        "description": "x"
+                    },
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", "nourl"],
+            ["stderr", "[mcp] Buffered dm msg from u1"],
+            ["history.ingest", "u1", ["doc"]],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "doc",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "https://f",
+                    "timestamp": 1700000000000,
+                    "type": "share.file",
+                    "attachment": {
+                        "type": "share.file",
+                        "url": "https://f",
+                        "description": null
+                    },
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", "doc"],
+            ["stderr", "[mcp] Buffered dm msg from u1"],
+            ["history.ingest", "g5", ["newgroup"]],
+            ["names.ensureGroupName", "<Api a>", "g5"],
+            [
+                "autoDownloadMedia",
+                "newgroup",
+                {
+                    "downloadDir": "/media",
+                    "threadName": "Group g5"
+                }
+            ],
+            [
+                "buffer.push",
+                "g5",
+                {
+                    "id": "newgroup",
+                    "cliMsgId": "c1",
+                    "threadId": "g5",
+                    "threadType": "group",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "https://img/3.jpg",
+                    "timestamp": 1700000000000,
+                    "type": "chat.photo",
+                    "attachment": {
+                        "type": "chat.photo",
+                        "url": "https://img/3.jpg",
+                        "description": null
+                    },
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", "newgroup"],
+            ["stderr", "[mcp] Buffered group msg from g5"],
+            ["history.ingest", "g5", ["known"]],
+            [
+                "buffer.push",
+                "g5",
+                {
+                    "id": "known",
+                    "cliMsgId": "c1",
+                    "threadId": "g5",
+                    "threadType": "group",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000000000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", "known"],
+            ["stderr", "[mcp] Buffered group msg from g5"],
+            ["history.ingest", "u7", ["dmUnknown"]],
+            [
+                "buffer.push",
+                "u7",
+                {
+                    "id": "dmUnknown",
+                    "cliMsgId": "c1",
+                    "threadId": "u7",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000000000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", "dmUnknown"],
+            ["stderr", "[mcp] Buffered dm msg from u7"],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "noHistory",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000000000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", "noHistory"],
+            ["stderr", "[mcp] Buffered dm msg from u1"],
+            ["stderr", "[mcp] message handling failed: Cannot read properties of undefined (reading 'content')"],
+            [
+                "buffer.push",
+                "",
+                {
+                    "id": "",
+                    "cliMsgId": "c1",
+                    "threadId": "",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000000000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", ""],
+            ["stderr", "[mcp] Buffered dm msg from "]
+        ]
+    },
+    "noSelf": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["history.ingest", "u1", ["mine"]],
+            ["history.ingest", "u1", ["theirs"]],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "theirs",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000000000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null
+                }
+            ],
+            ["notifier.onMessage", "theirs"],
+            ["stderr", "[mcp] Buffered dm msg from u1"]
+        ]
+    },
+    "reactions": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "buffer.push",
+                "g1",
+                {
+                    "id": "r1",
+                    "threadId": "g1",
+                    "threadType": "group",
+                    "senderId": "u3",
+                    "senderName": "Chi",
+                    "isSelf": false,
+                    "text": null,
+                    "timestamp": 1699999999995,
+                    "type": "reaction",
+                    "attachment": null,
+                    "replyTo": null,
+                    "reaction": {
+                        "name": "heart",
+                        "code": "/-heart",
+                        "emoji": "❤️",
+                        "removed": false,
+                        "targetMsgId": "m1",
+                        "targetCliMsgId": "c1"
+                    }
+                }
+            ],
+            ["stderr", "[mcp] Buffered reaction in group g1"],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "r5-u3-1699999999995",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u3",
+                    "senderName": "Chi",
+                    "isSelf": true,
+                    "text": null,
+                    "timestamp": 1699999999995,
+                    "type": "reaction",
+                    "attachment": null,
+                    "replyTo": null,
+                    "reaction": {
+                        "name": null,
+                        "code": "",
+                        "emoji": null,
+                        "removed": true,
+                        "targetMsgId": "5",
+                        "targetCliMsgId": null
+                    }
+                }
+            ],
+            ["stderr", "[mcp] Buffered reaction in dm u1"],
+            ["stderr", "[mcp] reaction parse failed: bad frame"]
+        ]
+    },
+    "groupEvents": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["names.noteGroupName", "g1", "Shop"],
+            ["names.noteGroupName", "g8", "Eight"],
+            ["names.noteGroupName", "g1", "Shop"],
+            [
+                "joinLog.add",
+                [
+                    {
+                        "groupId": "g1",
+                        "groupName": "Shop",
+                        "userId": "n1",
+                        "userName": "Nam",
+                        "addedBy": "me",
+                        "addedByMe": true,
+                        "time": 1699999999991
+                    },
+                    {
+                        "groupId": "g1",
+                        "groupName": "Shop",
+                        "userId": "n2",
+                        "userName": null,
+                        "addedBy": "me",
+                        "addedByMe": true,
+                        "time": 1699999999991
+                    }
+                ]
+            ],
+            [
+                "buffer.push",
+                "g1",
+                {
+                    "id": "join:g1:n1:1699999999991",
+                    "threadId": "g1",
+                    "threadType": "group",
+                    "senderId": "n1",
+                    "senderName": "Nam",
+                    "text": "[Nam joined the group]",
+                    "timestamp": 1699999999991,
+                    "type": "group.join",
+                    "attachment": null,
+                    "replyTo": null,
+                    "event": {
+                        "kind": "join",
+                        "groupName": "Shop",
+                        "addedBy": "me",
+                        "addedByMe": true,
+                        "time": 1699999999991
+                    }
+                }
+            ],
+            [
+                "buffer.push",
+                "g1",
+                {
+                    "id": "join:g1:n2:1699999999991",
+                    "threadId": "g1",
+                    "threadType": "group",
+                    "senderId": "n2",
+                    "senderName": null,
+                    "text": "[n2 joined the group]",
+                    "timestamp": 1699999999991,
+                    "type": "group.join",
+                    "attachment": null,
+                    "replyTo": null,
+                    "event": {
+                        "kind": "join",
+                        "groupName": "Shop",
+                        "addedBy": "me",
+                        "addedByMe": true,
+                        "time": 1699999999991
+                    }
+                }
+            ],
+            ["stderr", "[mcp] 2 member(s) joined group g1"],
+            ["names.noteGroupName", "g2", null],
+            [
+                "joinLog.add",
+                [
+                    {
+                        "groupId": "g2",
+                        "groupName": null,
+                        "userId": "n3",
+                        "userName": null,
+                        "addedBy": null,
+                        "addedByMe": false,
+                        "time": 1700000000000
+                    }
+                ]
+            ],
+            ["names.noteGroupName", "g1", null],
+            ["names.noteGroupName", "g1", null],
+            ["getPendingGroupMembers", "a", "g1"],
+            [
+                "buffer.push",
+                "g1",
+                {
+                    "id": "joinreq:g1:p1:1699999999997",
+                    "threadId": "g1",
+                    "threadType": "group",
+                    "senderId": "p1",
+                    "senderName": "Phuong",
+                    "text": "[Phuong asked to join the group]",
+                    "timestamp": 1699999999997,
+                    "type": "group.join_request",
+                    "attachment": null,
+                    "replyTo": null,
+                    "event": {
+                        "kind": "join_request",
+                        "totalPending": 2,
+                        "time": 1699999999997
+                    }
+                }
+            ],
+            [
+                "buffer.push",
+                "g1",
+                {
+                    "id": "joinreq:g1:p2:1699999999997",
+                    "threadId": "g1",
+                    "threadType": "group",
+                    "senderId": "p2",
+                    "senderName": null,
+                    "text": "[p2 asked to join the group]",
+                    "timestamp": 1699999999997,
+                    "type": "group.join_request",
+                    "attachment": null,
+                    "replyTo": null,
+                    "event": {
+                        "kind": "join_request",
+                        "totalPending": 2,
+                        "time": 1699999999997
+                    }
+                }
+            ],
+            ["stderr", "[mcp] 2 join request(s) for group g1"],
+            ["names.noteGroupName", "g3", null],
+            ["getPendingGroupMembers", "a", "g3"],
+            ["stderr", "[mcp] pending list for g3 unavailable: not admin"],
+            [
+                "buffer.push",
+                "g3",
+                {
+                    "id": "joinreq:g3:p3:1700000000000",
+                    "threadId": "g3",
+                    "threadType": "group",
+                    "senderId": "p3",
+                    "senderName": null,
+                    "text": "[p3 asked to join the group]",
+                    "timestamp": 1700000000000,
+                    "type": "group.join_request",
+                    "attachment": null,
+                    "replyTo": null,
+                    "event": {
+                        "kind": "join_request",
+                        "totalPending": null,
+                        "time": 1700000000000
+                    }
+                }
+            ],
+            ["stderr", "[mcp] 1 join request(s) for group g3"],
+            ["names.noteGroupName", "g4", null],
+            ["getPendingGroupMembers", "a", "g4"],
+            ["stderr", "[mcp] pending list for g4 unavailable: timeout"],
+            [
+                "buffer.push",
+                "g4",
+                {
+                    "id": "joinreq:g4:p4:1700000000000",
+                    "threadId": "g4",
+                    "threadType": "group",
+                    "senderId": "p4",
+                    "senderName": null,
+                    "text": "[p4 asked to join the group]",
+                    "timestamp": 1700000000000,
+                    "type": "group.join_request",
+                    "attachment": null,
+                    "replyTo": null,
+                    "event": {
+                        "kind": "join_request",
+                        "totalPending": null,
+                        "time": 1700000000000
+                    }
+                }
+            ],
+            ["stderr", "[mcp] 1 join request(s) for group g4"],
+            ["names.noteGroupName", "g2", null],
+            ["names.noteGroupName", "g1", null],
+            ["stderr", "[mcp] group_event parse failed: no own id"],
+            ["names.noteGroupName", null, null],
+            ["stderr", "[mcp] group_event parse failed: no own id"]
+        ]
+    },
+    "backfill": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {\"historyBackfillPages\":3}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {
+                            "historyBackfillPages": 3
+                        },
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "a", 0, null],
+            ["history.ingest", "u1", ["d1"]],
+            ["history.ingest", "u2", ["d2"]],
+            ["requestOldMessages", "a", 0, "act2"],
+            ["history.ingest", "u1", ["d3", "act2"]],
+            ["requestOldMessages", "a", 1, null],
+            ["history.ingest", "g7", ["gm1"]],
+            ["requestOldMessages", "a", 1, "gm1"],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 4,
+                    "oldestTs": 1699999940000,
+                    "exhausted": true,
+                    "raws": 4
+                },
+                {
+                    "ingested": 1,
+                    "oldestTs": 1699999999990,
+                    "exhausted": true,
+                    "raws": 1
+                }
+            ],
+            ["names.ensureGroupName", "<Api a>", "g7"],
+            ["stderr", "[mcp] History backfill: 4 DM + 1 group message(s) across 3 thread(s)"],
+            [
+                "push",
+                "disconnected",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["sync.onDisconnected"],
+            ["stderr", "[mcp] Disconnected (code: 1006). Auto-retrying..."],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "a", 0, null],
+            ["history.ingest", "u1", ["late", "lateSelf", "early"]],
+            ["requestOldMessages", "a", 0, "early"],
+            ["sync.dueHeartbeat"],
+            ["requestOldMessages", "a", 1, null],
+            ["history.ingest", "g7", ["gm2", "gm1"]],
+            ["requestOldMessages", "a", 1, "gm1"],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 3,
+                    "oldestTs": 1699999600000,
+                    "exhausted": false,
+                    "raws": 3
+                },
+                {
+                    "ingested": 2,
+                    "oldestTs": 1700000009050,
+                    "exhausted": false,
+                    "raws": 2
+                }
+            ],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "late",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000009000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null,
+                    "recovered": true
+                }
+            ],
+            [
+                "buffer.push",
+                "g7",
+                {
+                    "id": "gm2",
+                    "cliMsgId": "c1",
+                    "threadId": "g7",
+                    "threadType": "group",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000009100,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null,
+                    "recovered": true
+                }
+            ],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "lateSelf",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": true,
+                    "text": "hi",
+                    "timestamp": 1700000009500,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null,
+                    "recovered": true
+                }
+            ],
+            [
+                "stderr",
+                "[mcp] History backfill: 3 DM + 2 group message(s) across 3 thread(s); 3 message(s) from a short drop put into the live feed"
+            ],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "a", 0, null],
+            ["sync.dueHeartbeat"],
+            ["requestOldMessages", "a", 1, null],
+            ["history.ingest", "g7", ["gm3"]],
+            ["requestOldMessages", "a", 1, "gm3"],
+            ["history.ingest", "g7", ["gm4"]],
+            ["requestOldMessages", "a", 1, "gm4"],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": false,
+                    "raws": 0
+                },
+                {
+                    "ingested": 2,
+                    "oldestTs": 1700000030000,
+                    "exhausted": false,
+                    "raws": 2
+                }
+            ],
+            [
+                "buffer.push",
+                "g7",
+                {
+                    "id": "gm3",
+                    "cliMsgId": "c1",
+                    "threadId": "g7",
+                    "threadType": "group",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000030000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null,
+                    "recovered": true
+                }
+            ],
+            [
+                "buffer.push",
+                "g7",
+                {
+                    "id": "gm4",
+                    "cliMsgId": "c1",
+                    "threadId": "g7",
+                    "threadType": "group",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1700000031000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null,
+                    "recovered": true
+                }
+            ],
+            [
+                "stderr",
+                "[mcp] History backfill: 0 DM + 2 group message(s) across 3 thread(s); outage of 30s NOT fully covered, 2 message(s) recovered to the live feed"
+            ],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "a", 0, null],
+            ["requestOldMessages", "a", 1, null],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": true,
+                    "raws": 0
+                },
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": true,
+                    "raws": 0
+                }
+            ],
+            [
+                "stderr",
+                "[mcp] History backfill: 0 DM + 0 group message(s) across 3 thread(s); outage of 4s covered, 0 message(s) recovered to the live feed"
+            ],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "a", 0, null],
+            ["requestOldMessages", "a", 1, null],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": false,
+                    "raws": 0
+                },
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": false,
+                    "raws": 0
+                }
+            ],
+            [
+                "stderr",
+                "[mcp] History backfill: 0 DM + 0 group message(s) across 3 thread(s); outage of 4s covered, 0 message(s) recovered to the live feed"
+            ],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "a", 0, null],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "a", 0, null],
+            ["history.ingest", "u1", ["s1"]],
+            ["requestOldMessages", "a", 0, "s1"],
+            ["history.ingest", "u1", ["s2"]],
+            ["requestOldMessages", "a", 0, "s2"],
+            ["sync.dueHeartbeat"],
+            ["requestOldMessages", "a", 1, null],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 2,
+                    "oldestTs": 1699999999000,
+                    "exhausted": false,
+                    "raws": 2
+                },
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": true,
+                    "raws": 0
+                }
+            ],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "s1",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1699999999000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null,
+                    "recovered": true
+                }
+            ],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "s2",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u1",
+                    "senderName": "An",
+                    "isSelf": false,
+                    "text": "hi",
+                    "timestamp": 1699999999000,
+                    "type": "text",
+                    "attachment": null,
+                    "replyTo": null,
+                    "recovered": true
+                }
+            ],
+            [
+                "stderr",
+                "[mcp] History backfill: 2 DM + 0 group message(s) across 3 thread(s); outage of 4s covered, 2 message(s) recovered to the live feed"
+            ],
+            ["sync.dueHeartbeat"],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "a", 0, null],
+            ["stderr", "[mcp] History backfill failed (non-fatal): Cannot read properties of null (reading 'data')"]
+        ]
+    },
+    "closes": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api z>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api z>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api z>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "z",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "push",
+                "disconnected",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["sync.onDisconnected"],
+            ["stderr", "[mcp] Duplicate Zalo Web session detected. Exiting."],
+            ["exit", 1]
+        ],
+        "first": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "a", 0, null],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["requestOldMessages", "a", 1, null],
+            [
+                "push",
+                "disconnected",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["sync.onDisconnected"],
+            ["stderr", "[mcp] Connection closed (code: 1000). Re-login in 5s... (reconnect #1, rapid #0)"],
+            ["clearSession"],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Re-login successful. Restarting listener..."],
+            [
+                "listener.start",
+                "b",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Reconnected (#1)"],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "b", 0, null],
+            [
+                "push",
+                "disconnected",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["sync.onDisconnected"],
+            ["stderr", "[mcp] Connection closed (code: 1000). Re-login in 5s... (reconnect #2, rapid #1)"],
+            ["clearSession"],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Re-login failed: first try. Retrying in 30s..."],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["clearSession"],
+            ["autoLogin", true],
+            ["requestOldMessages", "b", 1, null],
+            [
+                "listener.start",
+                "c",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Re-login successful on retry."],
+            [
+                "push",
+                "disconnected",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["sync.onDisconnected"],
+            ["stderr", "[mcp] Connection closed (code: 1006). Re-login in 10s... (reconnect #3, rapid #2)"],
+            ["sync.dueHeartbeat"],
+            ["clearSession"],
+            ["autoLogin", true],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": false,
+                    "raws": 0
+                },
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": false,
+                    "raws": 0
+                }
+            ],
+            ["stderr", "[mcp] Re-login successful. Restarting listener..."],
+            [
+                "listener.start",
+                "d",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] History backfill: 0 DM + 0 group message(s) across 3 thread(s)"],
+            ["stderr", "[mcp] Reconnected (#3)"],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "d", 0, null],
+            [
+                "push",
+                "disconnected",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["sync.onDisconnected"],
+            [
+                "stderr",
+                "[mcp] Rapid reconnects (code 1000) — another Zalo web session is likely active. Run only ONE Claude client's Zalo MCP server at a time (Claude Code OR the desktop app); the native Zalo app is fine. Backing off to avoid an eviction loop."
+            ],
+            ["stderr", "[mcp] Connection closed (code: 1000). Re-login in 20s... (reconnect #4, rapid #3)"],
+            ["sync.dueHeartbeat"],
+            ["clearSession"],
+            ["autoLogin", true],
+            ["requestOldMessages", "d", 1, null],
+            ["stderr", "[mcp] Re-login successful. Restarting listener..."],
+            [
+                "listener.start",
+                "e",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Reconnected (#4)"],
+            [
+                "push",
+                "connected",
+                {
+                    "cursor": 7,
+                    "connected": true
+                }
+            ],
+            ["sync.onConnected"],
+            ["requestOldMessages", "e", 0, null],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["requestOldMessages", "e", 1, null],
+            [
+                "push",
+                "disconnected",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["sync.onDisconnected"],
+            ["stderr", "[mcp] Connection closed (code: 1000). Re-login in 5s... (reconnect #5, rapid #0)"],
+            ["sync.dueHeartbeat"],
+            ["clearSession"],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Re-login failed: a. Retrying in 30s..."],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["clearSession"],
+            ["autoLogin", true],
+            [
+                "sync.onBackfill",
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": false,
+                    "raws": 0
+                },
+                {
+                    "ingested": 0,
+                    "oldestTs": null,
+                    "exhausted": false,
+                    "raws": 0
+                }
+            ],
+            ["stderr", "[mcp] Re-login retry failed: b. Exiting."],
+            ["exit", 1]
+        ]
+    },
+    "errors": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            ["stderr", "[mcp] Listener error: decode failed"],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["sync.dueHeartbeat"],
+            ["stderr", "[mcp] Listener error: unknown (+2 more since the last line)"]
+        ]
+    }
+}

@@ -1,0 +1,349 @@
+{
+    "plain": {
+        "trace": [
+            [
+                "start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Listening for Zalo events... Press Ctrl+C to stop."],
+            ["stderr", "  ● Events: message,friend"],
+            ["stderr", "  ● Auto-reconnect enabled."],
+            ["stderr", "  ● ← [DM] [u1] hello  (msgId: m1)"],
+            ["stderr", "  ● → [DM] [u1] hello  (msgId: m2)"],
+            ["stderr", "  ● ← [GR] [g1] [share.file | \"Doc\" | https://x/y]  (msgId: m3)"],
+            ["stderr", "  ● ← [DM] [u1] [attachment]  (msgId: m4)"],
+            ["stderr", "  ● ← [DM] [u1] [chat.sticker]  (msgId: m5)"],
+            ["stderr", "  ● ← [DM] [u1] [non-text]  (msgId: m6)"],
+            ["stderr", "  ● friend_added — f0"],
+            ["stderr", "  ● friend_removed — f1"],
+            ["stderr", "  ● Friend request from f2: \"hi\""],
+            ["stderr", "  ● undo_request — f3"],
+            ["stderr", "  ● reject_request — f4"],
+            ["stderr", "  ● seen_request — f5"],
+            ["stderr", "  ● blocked — f6"],
+            ["stderr", "  ● unblocked — f7"],
+            ["stderr", "  ● friend_unknown — f9"]
+        ]
+    },
+    "json": {
+        "trace": [
+            ["stderr", "  ● Saving messages to: <TMP>/logs/deep"],
+            [
+                "start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Listening for Zalo events... Press Ctrl+C to stop."],
+            ["stderr", "  ● Events: message, friend,group,reaction"],
+            ["stderr", "  ● Auto-reconnect enabled."],
+            ["stderr", "  ● Message filter: user"],
+            ["stderr", "  ● Webhook: http://hook.test/x"],
+            ["stderr", "  ● Save dir: <TMP>/logs/deep (JSONL per thread)"],
+            ["stderr", "  ● Auto-accept friend requests: ON"],
+            [
+                "stdout",
+                "{\"event\":\"message\",\"msgId\":\"m1\",\"cliMsgId\":\"c1\",\"threadId\":\"u1\",\"type\":0,\"isSelf\":false,\"uidFrom\":\"u1\",\"dName\":\"An\",\"msgType\":\"webchat\",\"content\":\"hello\"}"
+            ],
+            [
+                "fetch",
+                "http://hook.test/x",
+                "POST",
+                {
+                    "Content-Type": "application/json"
+                },
+                {
+                    "event": "message",
+                    "msgId": "m1",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "type": 0,
+                    "isSelf": false,
+                    "uidFrom": "u1",
+                    "dName": "An",
+                    "msgType": "webchat",
+                    "content": "hello"
+                },
+                true
+            ],
+            [
+                "stdout",
+                "{\"event\":\"friend_request\",\"threadId\":\"f2\",\"isSelf\":false,\"data\":{\"fromUid\":\"f2\",\"message\":\"add me\"}}"
+            ],
+            [
+                "fetch",
+                "http://hook.test/x",
+                "POST",
+                {
+                    "Content-Type": "application/json"
+                },
+                {
+                    "event": "friend_request",
+                    "threadId": "f2",
+                    "isSelf": false,
+                    "data": {
+                        "fromUid": "f2",
+                        "message": "add me"
+                    }
+                },
+                true
+            ],
+            ["acceptFriendRequest", "a", "f2"],
+            [
+                "stdout",
+                "{\"event\":\"friend_request\",\"threadId\":\"f3\",\"isSelf\":true,\"data\":{\"fromUid\":\"f3\"}}"
+            ],
+            [
+                "fetch",
+                "http://hook.test/x",
+                "POST",
+                {
+                    "Content-Type": "application/json"
+                },
+                {
+                    "event": "friend_request",
+                    "threadId": "f3",
+                    "isSelf": true,
+                    "data": {
+                        "fromUid": "f3"
+                    }
+                },
+                true
+            ],
+            ["stdout", "{\"event\":\"group_leave\",\"threadId\":\"g1\",\"isSelf\":true,\"data\":{\"x\":1}}"],
+            [
+                "fetch",
+                "http://hook.test/x",
+                "POST",
+                {
+                    "Content-Type": "application/json"
+                },
+                {
+                    "event": "group_leave",
+                    "threadId": "g1",
+                    "isSelf": true,
+                    "data": {
+                        "x": 1
+                    }
+                },
+                true
+            ],
+            [
+                "stdout",
+                "{\"event\":\"reaction\",\"threadId\":\"u1\",\"isSelf\":false,\"isGroup\":false,\"data\":{\"r\":1}}"
+            ],
+            [
+                "fetch",
+                "http://hook.test/x",
+                "POST",
+                {
+                    "Content-Type": "application/json"
+                },
+                {
+                    "event": "reaction",
+                    "threadId": "u1",
+                    "isSelf": false,
+                    "isGroup": false,
+                    "data": {
+                        "r": 1
+                    }
+                },
+                true
+            ],
+            [
+                "stdout",
+                "{\"event\":\"message\",\"msgId\":\"m9\",\"cliMsgId\":\"c1\",\"threadId\":\"u1\",\"type\":0,\"isSelf\":false,\"uidFrom\":\"u1\",\"dName\":\"An\",\"msgType\":\"webchat\",\"content\":\"hello\"}"
+            ],
+            [
+                "fetch",
+                "http://hook.test/x",
+                "POST",
+                {
+                    "Content-Type": "application/json"
+                },
+                {
+                    "event": "message",
+                    "msgId": "m9",
+                    "cliMsgId": "c1",
+                    "threadId": "u1",
+                    "type": 0,
+                    "isSelf": false,
+                    "uidFrom": "u1",
+                    "dName": "An",
+                    "msgType": "webchat",
+                    "content": "hello"
+                },
+                true
+            ],
+            ["stderr", "  ✓ Auto-accepted friend request from f2"],
+            ["stderr", "[listen] Webhook failed: hook down"]
+        ],
+        "files": {
+            "f2.jsonl": "{\"event\":\"friend_request\",\"threadId\":\"f2\",\"isSelf\":false,\"data\":{\"fromUid\":\"f2\",\"message\":\"add me\"},\"savedAt\":\"2023-11-14T22:13:20.000Z\"}\n",
+            "f3.jsonl": "{\"event\":\"friend_request\",\"threadId\":\"f3\",\"isSelf\":true,\"data\":{\"fromUid\":\"f3\"},\"savedAt\":\"2023-11-14T22:13:20.000Z\"}\n",
+            "g1.jsonl": "{\"event\":\"group_leave\",\"threadId\":\"g1\",\"isSelf\":true,\"data\":{\"x\":1},\"savedAt\":\"2023-11-14T22:13:20.000Z\"}\n",
+            "u1.jsonl": "{\"event\":\"message\",\"msgId\":\"m1\",\"cliMsgId\":\"c1\",\"threadId\":\"u1\",\"type\":0,\"isSelf\":false,\"uidFrom\":\"u1\",\"dName\":\"An\",\"msgType\":\"webchat\",\"content\":\"hello\",\"savedAt\":\"2023-11-14T22:13:20.000Z\"}\n{\"event\":\"reaction\",\"threadId\":\"u1\",\"isSelf\":false,\"isGroup\":false,\"data\":{\"r\":1},\"savedAt\":\"2023-11-14T22:13:20.000Z\"}\n{\"event\":\"message\",\"msgId\":\"m9\",\"cliMsgId\":\"c1\",\"threadId\":\"u1\",\"type\":0,\"isSelf\":false,\"uidFrom\":\"u1\",\"dName\":\"An\",\"msgType\":\"webchat\",\"content\":\"hello\",\"savedAt\":\"2023-11-14T22:13:20.000Z\"}\n"
+        }
+    },
+    "groupFilter": {
+        "trace": [
+            ["stderr", "  ● Saving messages to: <TMP>/exists"],
+            [
+                "start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Listening for Zalo events... Press Ctrl+C to stop."],
+            ["stderr", "  ● Events: message,friend"],
+            ["stderr", "  ● Auto-reconnect enabled."],
+            ["stderr", "  ● Message filter: group"],
+            ["stderr", "  ● Save dir: <TMP>/exists (JSONL per thread)"],
+            ["stderr", "  ● Auto-accept friend requests: ON"],
+            ["stderr", "  ● Saving messages to: <TMP>/exists"],
+            [
+                "start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Listening for Zalo events... Press Ctrl+C to stop."],
+            ["stderr", "  ● Events: message,friend"],
+            ["stderr", "  ● Auto-reconnect enabled."],
+            ["stderr", "  ● Message filter: group"],
+            ["stderr", "  ● Save dir: <TMP>/exists (JSONL per thread)"],
+            ["stderr", "  ● Auto-accept friend requests: ON"],
+            ["stderr", "  ● → [GR] [g9] hello  (msgId: m1)"],
+            ["stderr", "  ● → [GR] [g9] hello  (msgId: m1)"],
+            ["stderr", "  ● ← [GR] [undefined] no thread  (msgId: nt)"],
+            ["stderr", "  ● ← [GR] [undefined] no thread  (msgId: nt)"],
+            ["stderr", "  ● Friend request from f2: \"\""],
+            ["acceptFriendRequest", "a", "f2"],
+            ["stderr", "  ● Friend request from f2: \"\""],
+            ["acceptFriendRequest", "a", "f2"],
+            ["stderr", "  ✗ Auto-accept failed: accept boom"],
+            ["stderr", "  ✗ Auto-accept failed: accept boom"]
+        ],
+        "files": ["f2.jsonl", "g9.jsonl"]
+    },
+    "noSession": {
+        "trace": [
+            ["stderr", "  ✗ Listen failed: Not logged in. Run: naota-zalo login"],
+            ["exit", 1]
+        ]
+    },
+    "lifecycle": {
+        "trace": [
+            [
+                "start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Listening for Zalo events... Press Ctrl+C to stop."],
+            ["stderr", "  ● Events: message"],
+            ["stderr", "  ● Auto-reconnect enabled."],
+            ["stderr", "  ● ← [DM] [u1] hello  (msgId: m1)"],
+            ["stderr", "  ⚠ Disconnected (code: 1006). Auto-retrying..."],
+            ["stderr", "  ⚠ Connection closed (code: 1000). Re-login in 5s... (uptime: 1m5s)"],
+            ["clearSession"],
+            ["autoLogin", null],
+            ["stderr", "  ● Re-login successful. Restarting listener..."],
+            [
+                "start",
+                "b",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Reconnected (#1, uptime: 1m10s, events: 1)"],
+            ["stderr", "  ● ← [DM] [u1] hello  (msgId: m1)"],
+            ["stderr", "  ⚠ Connection closed (code: 1006). Re-login in 5s... (uptime: 1h2m)"],
+            ["clearSession"],
+            ["autoLogin", null],
+            ["stderr", "  ✗ Re-login failed: expired. Retrying in 30s..."],
+            ["clearSession"],
+            ["autoLogin", null],
+            [
+                "start",
+                "c",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Re-login successful on retry."],
+            ["stderr", "  ● Reconnected (#2, uptime: 1h3m, events: 2)"],
+            ["stderr", "  ● ← [DM] [u1] hello  (msgId: old)"],
+            ["stop", "c"],
+            ["stderr", "[listen] Stop failed: stop boom"],
+            ["stderr", "  ● Stopped. Uptime: 1h3m, events: 3, reconnects: 2"],
+            ["exit", 0]
+        ]
+    },
+    "relogFail": {
+        "trace": [
+            [
+                "start",
+                "d",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Listening for Zalo events... Press Ctrl+C to stop."],
+            ["stderr", "  ● Events: message,friend"],
+            ["stderr", "  ● Auto-reconnect enabled."],
+            ["stderr", "  ✗ Another Zalo Web session opened. Listener stopped."],
+            ["exit", 1]
+        ],
+        "first": [
+            ["stderr", "  ● Saving messages to: <TMP>/s2"],
+            [
+                "start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Listening for Zalo events... Press Ctrl+C to stop."],
+            ["stderr", "  ● Events: message,friend"],
+            ["stderr", "  ● Auto-reconnect enabled."],
+            ["stderr", "  ● Save dir: <TMP>/s2 (JSONL per thread)"],
+            ["stderr", "  ⚠ Connection closed (code: 4000). Re-login in 5s... (uptime: 0m0s)"],
+            ["clearSession"],
+            ["autoLogin", null],
+            ["stderr", "  ✗ Re-login failed: one. Retrying in 30s..."],
+            ["clearSession"],
+            ["autoLogin", null],
+            ["stderr", "  ✗ Re-login retry failed: two. Exiting."],
+            ["exit", 1]
+        ]
+    },
+    "sigint": {
+        "trace": [
+            ["stderr", "  ● Saving messages to: <TMP>/s3"],
+            [
+                "start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "  ● Listening for Zalo events... Press Ctrl+C to stop."],
+            ["stderr", "  ● Events: message,friend"],
+            ["stderr", "  ● Auto-reconnect enabled."],
+            ["stderr", "  ● Save dir: <TMP>/s3 (JSONL per thread)"],
+            ["stderr", "  ● ← [DM] [u1] hello  (msgId: m1)"],
+            ["stop", "a"],
+            ["stderr", "  ● Stopped. Uptime: 0m7s, events: 1, reconnects: 0"],
+            ["stderr", "  ● Messages saved to: <TMP>/s3"],
+            ["exit", 0]
+        ]
+    }
+}

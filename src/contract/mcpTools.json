@@ -1,0 +1,395 @@
+{
+    "zalo_get_messages": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": "string"
+                },
+                "since": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                },
+                "limit": {
+                    "default": 20,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                }
+            },
+            "required": ["since", "limit"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_send_message": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "threadType": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "styles": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "start": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                            },
+                            "len": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                            },
+                            "st": {
+                                "type": "string",
+                                "enum": [
+                                    "b",
+                                    "i",
+                                    "u",
+                                    "s",
+                                    "c_db342e",
+                                    "c_f27806",
+                                    "c_f7b503",
+                                    "c_15a85f",
+                                    "f_13",
+                                    "f_18",
+                                    "lst_1",
+                                    "lst_2"
+                                ]
+                            }
+                        },
+                        "required": ["start", "len", "st"],
+                        "additionalProperties": false
+                    }
+                },
+                "replyToMsgId": {
+                    "type": "string"
+                }
+            },
+            "required": ["threadId", "text", "threadType"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_send_typing": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": "string"
+                },
+                "threadType": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                }
+            },
+            "required": ["threadId", "threadType"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_send_file": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": "string"
+                },
+                "paths": {
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "caption": {
+                    "default": "",
+                    "type": "string"
+                },
+                "threadType": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                }
+            },
+            "required": ["threadId", "paths", "caption", "threadType"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_add_reaction": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": "string"
+                },
+                "msgId": {
+                    "type": "string"
+                },
+                "reaction": {
+                    "type": "string"
+                },
+                "cliMsgId": {
+                    "type": "string"
+                },
+                "threadType": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                }
+            },
+            "required": ["threadId", "msgId", "reaction", "threadType"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_list_threads": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "type": {
+                    "default": "all",
+                    "type": "string",
+                    "enum": ["group", "dm", "all"]
+                }
+            },
+            "required": ["type"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_search_threads": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "type": {
+                    "default": "all",
+                    "type": "string",
+                    "enum": ["group", "dm", "all"]
+                },
+                "limit": {
+                    "default": 10,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                }
+            },
+            "required": ["query", "type", "limit"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_mark_read": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "cursor": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                }
+            },
+            "required": ["cursor"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_get_history": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": "string"
+                },
+                "threadType": {
+                    "default": 0,
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "senderId": {
+                    "type": ["string", "null"]
+                },
+                "since": {
+                    "type": ["string", "number", "null"]
+                },
+                "until": {
+                    "type": ["string", "number", "null"]
+                },
+                "limit": {
+                    "default": 50,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                },
+                "lastMsgId": {
+                    "type": ["string", "null"]
+                }
+            },
+            "required": ["threadId", "threadType", "limit"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_search_history": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "senderId": {
+                    "type": ["string", "null"]
+                },
+                "threadId": {
+                    "type": ["string", "null"]
+                },
+                "since": {
+                    "type": ["string", "number", "null"]
+                },
+                "until": {
+                    "type": ["string", "number", "null"]
+                },
+                "limit": {
+                    "default": 50,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 200
+                },
+                "before": {
+                    "type": ["string", "null"]
+                }
+            },
+            "required": ["limit"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_get_group_joins": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": ["string", "null"]
+                },
+                "userId": {
+                    "type": ["string", "null"]
+                },
+                "since": {
+                    "type": ["string", "number", "null"]
+                },
+                "until": {
+                    "type": ["string", "number", "null"]
+                },
+                "limit": {
+                    "default": 50,
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                }
+            },
+            "required": ["limit"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_list_join_requests": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": "string"
+                }
+            },
+            "required": ["threadId"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_review_join_requests": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": "string"
+                },
+                "userIds": {
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "action": {
+                    "type": "string",
+                    "enum": ["approve", "reject"]
+                }
+            },
+            "required": ["threadId", "userIds", "action"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_get_labels": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "threadId": {
+                    "type": "string"
+                },
+                "refresh": {
+                    "default": false,
+                    "type": "boolean"
+                }
+            },
+            "required": ["refresh"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    },
+    "zalo_view_media": {
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "messageId": {
+                    "type": "string"
+                },
+                "threadId": {
+                    "type": "string"
+                },
+                "open": {
+                    "default": true,
+                    "type": "boolean"
+                }
+            },
+            "required": ["messageId", "open"],
+            "additionalProperties": false
+        },
+        "annotations": null
+    }
+}

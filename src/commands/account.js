@@ -1,178 +1,176 @@
 /**
- * Account commands — multi-account management with per-account proxy.
- * Includes export for headless/CI credential transfer.
+ * `account ...` commands: several Zalo accounts on one machine, each with an optional proxy of its
+ * own, plus `export` to carry a saved session to another machine (servers, CI).
  */
 
-import { writeFileSync, chmodSync } from "fs";
-import { resolve } from "path";
-import { loginWithQR, loginWithCredentials, extractCredentials, clearSession } from "../core/zalo-client.js";
-import { saveCredentials, loadCredentials } from "../core/credentials.js";
-import { listAccounts, getActive, setActive, addAccount, removeAccount, getAccount } from "../core/accounts.js";
+import fs from "fs";
+import path from "path";
+import { addAccount, getAccount, getActive, listAccounts, removeAccount, setActive } from "../core/accounts.js";
+import { loadCredentials, saveCredentials } from "../core/credentials.js";
+import { clearSession, extractCredentials, loginWithCredentials, loginWithQR } from "../core/zalo-client.js";
+import { error, info, output, success, warning } from "../utils/output.js";
 import { maskProxy } from "../utils/proxy-helpers.js";
-import { displayQR, getQRPath } from "../utils/qr-display.js";
+import { getQRPath, displayQR } from "../utils/qr-display.js";
 import { startQrServer } from "../utils/qr-http-server.js";
-import { success, error, info, warning, output } from "../utils/output.js";
+
+/** Same account entry with the proxy password hidden. */
+const masked = (entry) => ({ ...entry, proxy: maskProxy(entry.proxy) });
+
+/** Print the account table (or the empty hint) on stdout: it is data, not a status line. */
+function printTable(entries) {
+    if (entries.length === 0) {
+        console.log("  No accounts. Use: naota-zalo account login");
+        return;
+    }
+    const row = (mark, id, name, proxy) => `  ${mark.padEnd(8)} ${id.padEnd(22)} ${name.padEnd(20)} ${proxy}`;
+    console.log(row("Active", "Owner ID", "Name", "Proxy"));
+    console.log(`  ${"─".repeat(75)}`);
+    for (const entry of entries) {
+        console.log(row(entry.active ? "  ★" : "   ", entry.ownId, entry.name || "", maskProxy(entry.proxy)));
+    }
+}
+
+/**
+ * Resolve what the user typed for `switch`: an exact owner id, or else the single account whose
+ * id or name contains the text. Returns null when there is no match or more than one.
+ */
+function pickAccount(query) {
+    const exact = getAccount(query);
+    if (exact) return exact;
+    const candidates = listAccounts().filter((a) => a.ownId.includes(query) || (a.name || "").includes(query));
+    return candidates.length === 1 ? candidates[0] : null;
+}
+
+/** Display name for a new sign-in: profile name, else the given label, else the owner id. */
+async function nameAfterSignIn(label, ownId) {
+    try {
+        const { getApi } = await import("../core/zalo-client.js");
+        const me = await getApi().fetchAccountInfo();
+        return me?.profile?.displayName || label || ownId;
+    } catch {
+        return label;
+    }
+}
 
 export function registerAccountCommands(program) {
-    const account = program.command("account").description("Manage multiple Zalo accounts with proxy");
+    const asJson = () => program.opts().json;
+    const account = program.command("account").description("Handle several Zalo accounts, each with its own proxy");
 
     account
         .command("list")
-        .description("List all registered accounts")
+        .description("Show every saved account and which one is active")
         .action(() => {
-            const accounts = listAccounts();
-            const safe = accounts.map((a) => ({ ...a, proxy: maskProxy(a.proxy) }));
-            output(safe, program.opts().json, () => {
-                if (!accounts.length) {
-                    // Empty state is command output (data), not a status message → stdout.
-                    console.log("  No accounts. Use: naota-zalo account login");
-                    return;
-                }
-                console.log(`  ${"Active".padEnd(8)} ${"Owner ID".padEnd(22)} ${"Name".padEnd(20)} Proxy`);
-                console.log(`  ${"─".repeat(75)}`);
-                for (const a of accounts) {
-                    const marker = a.active ? "  ★" : "   ";
-                    console.log(
-                        `  ${marker.padEnd(8)} ${a.ownId.padEnd(22)} ${(a.name || "").padEnd(20)} ${maskProxy(a.proxy)}`,
-                    );
-                }
-            });
+            const entries = listAccounts();
+            output(entries.map(masked), asJson(), () => printTable(entries));
         });
 
     account
         .command("login")
-        .description("Login a new Zalo account via QR code")
-        .option("-p, --proxy <url>", "Dedicated proxy URL for this account")
-        .option("-n, --name <label>", "Friendly label", "")
-        .option("--qr-url", "Start local HTTP server to view QR in browser (for VPS/headless)")
+        .description("Add a Zalo account by scanning a QR code")
+        .option("-p, --proxy <url>", "Proxy reserved for this account")
+        .option("-n, --name <label>", "Label to remember this account by", "")
+        .option("--qr-url", "Serve the QR image on a local web page (headless machines, VPS)")
         .action(async (opts) => {
+            const via = opts.proxy ? ` via ${maskProxy(opts.proxy)}` : "";
             if (opts.proxy) info(`Using proxy: ${maskProxy(opts.proxy)}`);
             info("Generating QR code... Scan with Zalo mobile app.");
 
-            let qrServer = null;
+            let qrPage = null;
             try {
                 const { ownId } = await loginWithQR(opts.proxy, (event) => {
                     displayQR(event);
-                    if (!qrServer) {
-                        qrServer = startQrServer(getQRPath());
-                    }
+                    qrPage ??= startQrServer(getQRPath());
                 });
-
-                // Fetch display name from Zalo profile
-                let displayName = opts.name || "";
-                try {
-                    const { getApi } = await import("../core/zalo-client.js");
-                    const accountInfo = await getApi().fetchAccountInfo();
-                    displayName = accountInfo?.profile?.displayName || displayName || ownId;
-                } catch {}
-
-                const creds = extractCredentials();
-                saveCredentials(ownId, creds);
-                addAccount(ownId, displayName, opts.proxy);
-                success(
-                    `Account logged in: ${displayName} (${ownId})${opts.proxy ? ` via ${maskProxy(opts.proxy)}` : ""}`,
-                );
+                const name = await nameAfterSignIn(opts.name || "", ownId);
+                saveCredentials(ownId, extractCredentials());
+                addAccount(ownId, name, opts.proxy);
+                success(`Account logged in: ${name} (${ownId})${via}`);
             } catch (e) {
                 error(`Login failed: ${e.message}`);
             } finally {
-                if (qrServer) qrServer.close();
+                qrPage?.close();
             }
         });
 
     account
         .command("switch <ownerId>")
-        .description("Switch active account (restarts connection with account proxy)")
+        .description("Make another account active and reconnect through its proxy")
         .action(async (ownerId) => {
-            let acc = getAccount(ownerId);
-            if (!acc) {
-                const all = listAccounts();
-                const matches = all.filter((a) => a.ownId.includes(ownerId) || (a.name || "").includes(ownerId));
-                if (matches.length === 1) {
-                    ownerId = matches[0].ownId;
-                    acc = matches[0];
-                } else {
-                    error(`Account not found: ${ownerId}`);
-                    return;
-                }
+            const target = pickAccount(ownerId);
+            if (!target) {
+                error(`Account not found: ${ownerId}`);
+                return;
             }
-
-            const creds = loadCredentials(ownerId);
-            if (!creds) {
-                error(`No credentials for ${ownerId}. Re-login needed.`);
+            const id = target.ownId;
+            const saved = loadCredentials(id);
+            if (!saved) {
+                error(`No credentials for ${id}. Re-login needed.`);
                 return;
             }
 
-            info(`Switching to ${ownerId} (${acc?.name || ""})`);
-            if (acc?.proxy) info(`Proxy: ${maskProxy(acc.proxy)}`);
-
+            info(`Switching to ${id} (${target.name || ""})`);
+            if (target.proxy) info(`Proxy: ${maskProxy(target.proxy)}`);
             clearSession();
             try {
-                await loginWithCredentials(creds, acc?.proxy || null);
-                setActive(ownerId);
-                success(`Switched to ${ownerId}`);
+                await loginWithCredentials(saved, target.proxy || null);
             } catch (e) {
                 error(`Switch failed: ${e.message}`);
+                return;
             }
+            setActive(id);
+            success(`Switched to ${id}`);
         });
 
     account
         .command("remove <ownerId>")
-        .description("Remove account and delete its credentials")
+        .description("Forget an account and delete its saved session")
         .action((ownerId) => {
-            if (removeAccount(ownerId)) {
-                success(`Account ${ownerId} removed`);
-            } else {
-                error(`Account not found: ${ownerId}`);
-            }
+            if (!removeAccount(ownerId)) error(`Account not found: ${ownerId}`);
+            else success(`Account ${ownerId} removed`);
         });
 
     account
         .command("info")
-        .description("Show currently active account")
+        .description("Show the account that is active now")
         .action(() => {
-            const active = getActive();
-            const safe = active ? { ...active, proxy: maskProxy(active.proxy) } : null;
-            output(safe, program.opts().json, () => {
-                if (!active) {
+            const current = getActive();
+            output(current ? masked(current) : null, asJson(), () => {
+                if (!current) {
                     info("No active account.");
                     return;
                 }
-                console.log(`  Owner ID: ${active.ownId}`);
-                console.log(`  Name:     ${active.name || "-"}`);
-                console.log(`  Proxy:    ${maskProxy(active.proxy)}`);
-                console.log(`  Active:   yes`);
+                const lines = [
+                    `  Owner ID: ${current.ownId}`,
+                    `  Name:     ${current.name || "-"}`,
+                    `  Proxy:    ${maskProxy(current.proxy)}`,
+                    "  Active:   yes",
+                ];
+                lines.forEach((line) => console.log(line));
             });
         });
 
     account
         .command("export [ownerId]")
-        .description("Export account credentials for transfer to another machine")
-        .option("-o, --output <path>", "Output file path", "./zalo-creds.json")
+        .description("Write an account's saved session to a file, to sign in on another machine")
+        .option("-o, --output <path>", "File to write", "./zalo-creds.json")
         .action((ownerId, opts) => {
-            const acc = ownerId ? getAccount(ownerId) : getActive();
-            if (!acc) {
+            const source = ownerId ? getAccount(ownerId) : getActive();
+            if (!source) {
                 error("No account found to export.");
                 return;
             }
-
-            const creds = loadCredentials(acc.ownId);
-            if (!creds) {
-                error(`No credentials for ${acc.ownId}.`);
+            const saved = loadCredentials(source.ownId);
+            if (!saved) {
+                error(`No credentials for ${source.ownId}.`);
                 return;
             }
 
-            const exportData = {
-                ...creds,
-                proxy: acc.proxy || null,
-                ownId: acc.ownId,
-                name: acc.name || "",
-            };
+            const bundle = { ...saved, proxy: source.proxy || null, ownId: source.ownId, name: source.name || "" };
+            const file = path.resolve(opts.output);
+            fs.writeFileSync(file, JSON.stringify(bundle, null, 2), "utf-8");
+            fs.chmodSync(file, 0o600);
 
-            const outPath = resolve(opts.output);
-            writeFileSync(outPath, JSON.stringify(exportData, null, 2), "utf-8");
-            chmodSync(outPath, 0o600);
-
-            success(`Exported to ${outPath}`);
+            success(`Exported to ${file}`);
             warning("This file contains login credentials. Keep it secure and do not commit to git.");
             info(`Import on another machine: naota-zalo login --credentials ${opts.output}`);
         });

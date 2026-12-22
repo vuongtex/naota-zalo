@@ -1,81 +1,87 @@
 /**
- * Auto-reply commands — list, create, update, delete auto-reply messages.
+ * `auto-reply` command group: the canned answers a Zalo account sends by itself while the owner is
+ * away. Rules can be listed, added, changed and removed.
  */
 
 import { getApi } from "../core/zalo-client.js";
 import { success, error, output } from "../utils/output.js";
 
-export function registerAutoReplyCommands(program) {
-    const ar = program.command("auto-reply").description("Manage auto-reply messages");
+/**
+ * Shared time window / audience flags. `--enable` must be declared before `--no-enable`: commander
+ * derives the default of the pair from whichever comes first.
+ */
+function withRuleFlags(cmd, enableHelp, disableHelp, enableDefault, uidsHelp) {
+    if (enableDefault === undefined) cmd.option("--enable", enableHelp);
+    else cmd.option("--enable", enableHelp, enableDefault);
+    return cmd
+        .option("--no-enable", disableHelp)
+        .option("--start <ms>", "When the rule starts, epoch milliseconds", parseInt, 0)
+        .option("--end <ms>", "When the rule stops, epoch milliseconds", parseInt, 0)
+        .option("--scope <n>", "Who gets the reply: 0=all, 1=friends, 2=strangers", parseInt, 0)
+        .option("--uids <ids...>", uidsHelp);
+}
 
-    ar.command("list")
-        .description("List all auto-reply rules")
+/** The rule body zca-js expects; `uids` is only sent when given. */
+function ruleBody(content, enabled, opts) {
+    const body = { content, isEnable: enabled, startTime: opts.start, endTime: opts.end, scope: opts.scope };
+    if (opts.uids) body.uids = opts.uids;
+    return body;
+}
+
+export function registerAutoReplyCommands(program) {
+    const group = program.command("auto-reply").description("Automatic replies sent while you are away");
+    const asJson = () => program.opts().json;
+
+    group
+        .command("list")
+        .description("Show the auto-reply rules on this account")
         .action(async () => {
             try {
-                const result = await getApi().getAutoReplyList();
-                output(result, program.opts().json);
+                output(await getApi().getAutoReplyList(), asJson());
             } catch (e) {
                 error(`Get auto-reply list failed: ${e.message}`);
             }
         });
 
-    ar.command("create <content>")
-        .description("Create an auto-reply rule")
-        .option("--enable", "Enable the rule (default: true)", true)
-        .option("--no-enable", "Create disabled")
-        .option("--start <ms>", "Start time (epoch ms)", parseInt, 0)
-        .option("--end <ms>", "End time (epoch ms)", parseInt, 0)
-        .option("--scope <n>", "Scope: 0=all, 1=friends, 2=strangers", parseInt, 0)
-        .option("--uids <ids...>", "Specific user IDs to auto-reply to")
-        .action(async (content, opts) => {
-            try {
-                const payload = {
-                    content,
-                    isEnable: opts.enable,
-                    startTime: opts.start,
-                    endTime: opts.end,
-                    scope: opts.scope,
-                };
-                if (opts.uids) payload.uids = opts.uids;
-                const result = await getApi().createAutoReply(payload);
-                output(result, program.opts().json, () => success("Auto-reply created"));
-            } catch (e) {
-                error(`Create auto-reply failed: ${e.message}`);
-            }
-        });
+    withRuleFlags(
+        group.command("create <content>").description("Add a new auto-reply rule with this text"),
+        "Turn the rule on (default: true)",
+        "Add the rule switched off",
+        true,
+        "Only answer these user ids",
+    ).action(async (content, opts) => {
+        try {
+            const made = await getApi().createAutoReply(ruleBody(content, opts.enable, opts));
+            output(made, asJson(), () => success("Auto-reply created"));
+        } catch (e) {
+            error(`Create auto-reply failed: ${e.message}`);
+        }
+    });
 
-    ar.command("update <id> <content>")
-        .description("Update an auto-reply rule")
-        .option("--enable", "Enable the rule")
-        .option("--no-enable", "Disable the rule")
-        .option("--start <ms>", "Start time (epoch ms)", parseInt, 0)
-        .option("--end <ms>", "End time (epoch ms)", parseInt, 0)
-        .option("--scope <n>", "Scope: 0=all, 1=friends, 2=strangers", parseInt, 0)
-        .option("--uids <ids...>", "Specific user IDs")
-        .action(async (id, content, opts) => {
-            try {
-                const payload = {
-                    id: Number(id),
-                    content,
-                    isEnable: opts.enable ?? true,
-                    startTime: opts.start,
-                    endTime: opts.end,
-                    scope: opts.scope,
-                };
-                if (opts.uids) payload.uids = opts.uids;
-                const result = await getApi().updateAutoReply(payload);
-                output(result, program.opts().json, () => success(`Auto-reply ${id} updated`));
-            } catch (e) {
-                error(`Update auto-reply failed: ${e.message}`);
-            }
-        });
+    withRuleFlags(
+        group.command("update <id> <content>").description("Change the text and settings of a rule"),
+        "Switch the rule on",
+        "Switch the rule off",
+        undefined,
+        "Only answer these user ids",
+    ).action(async (id, content, opts) => {
+        try {
+            // Without either flag the rule stays (or becomes) enabled.
+            const body = { id: Number(id), ...ruleBody(content, opts.enable ?? true, opts) };
+            const changed = await getApi().updateAutoReply(body);
+            output(changed, asJson(), () => success(`Auto-reply ${id} updated`));
+        } catch (e) {
+            error(`Update auto-reply failed: ${e.message}`);
+        }
+    });
 
-    ar.command("delete <id>")
-        .description("Delete an auto-reply rule")
+    group
+        .command("delete <id>")
+        .description("Remove an auto-reply rule")
         .action(async (id) => {
             try {
-                const result = await getApi().deleteAutoReply(Number(id));
-                output(result, program.opts().json, () => success(`Auto-reply ${id} deleted`));
+                const gone = await getApi().deleteAutoReply(Number(id));
+                output(gone, asJson(), () => success(`Auto-reply ${id} deleted`));
             } catch (e) {
                 error(`Delete auto-reply failed: ${e.message}`);
             }

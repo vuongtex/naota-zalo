@@ -1,33 +1,42 @@
-import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { describe, it, before, after } from "node:test";
 import fs from "node:fs";
-import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { mimeTypeFor, formatBytes, buildUploadForm, MAX_FILE_BYTES } from "./upload-helpers.js";
+import { join } from "node:path";
+import { mimeTypeFor, formatBytes, buildUploadForm, MAX_FILE_BYTES, MAX_IMAGE_BYTES } from "./upload-helpers.js";
+
+describe("upload size caps", () => {
+    it("are 1 MB for images and 5 MB for files", () => {
+        assert.equal(MAX_IMAGE_BYTES, 1048576);
+        assert.equal(MAX_FILE_BYTES, 5242880);
+    });
+});
 
 describe("mimeTypeFor", () => {
-    it("maps common image extensions", () => {
-        assert.equal(mimeTypeFor("photo.jpg"), "image/jpeg");
-        assert.equal(mimeTypeFor("photo.PNG"), "image/png");
-        assert.equal(mimeTypeFor("anim.gif"), "image/gif");
-    });
+    const table = {
+        "photo.jpg": "image/jpeg",
+        "photo.PNG": "image/png",
+        "anim.gif": "image/gif",
+        "report.pdf": "application/pdf",
+        "sheet.xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "data.csv": "text/csv",
+        "binary.xyz": "application/octet-stream",
+        noext: "application/octet-stream",
+        "": "application/octet-stream",
+    };
+    for (const [name, mime] of Object.entries(table)) {
+        it(`${JSON.stringify(name)} → ${mime}`, () => assert.equal(mimeTypeFor(name), mime));
+    }
 
-    it("maps document extensions", () => {
-        assert.equal(mimeTypeFor("report.pdf"), "application/pdf");
-        assert.equal(mimeTypeFor("sheet.xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        assert.equal(mimeTypeFor("data.csv"), "text/csv");
-    });
-
-    it("falls back to octet-stream for unknown or missing extensions", () => {
-        assert.equal(mimeTypeFor("binary.xyz"), "application/octet-stream");
-        assert.equal(mimeTypeFor("noext"), "application/octet-stream");
-        assert.equal(mimeTypeFor(""), "application/octet-stream");
+    it("treats a missing name as unknown", () => {
+        assert.equal(mimeTypeFor(undefined), "application/octet-stream");
     });
 });
 
 describe("formatBytes", () => {
-    it("formats bytes, KB and MB", () => {
+    it("picks B, KB or MB", () => {
         assert.equal(formatBytes(512), "512 B");
+        assert.equal(formatBytes(1023), "1023 B");
         assert.equal(formatBytes(2048), "2.0 KB");
         assert.equal(formatBytes(5 * 1024 * 1024), "5.0 MB");
     });
@@ -35,47 +44,42 @@ describe("formatBytes", () => {
 
 describe("buildUploadForm", () => {
     let dir;
+    const opts = { maxBytes: MAX_FILE_BYTES };
 
     before(() => {
         dir = fs.mkdtempSync(join(tmpdir(), "zalo-upload-"));
     });
+    after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-    after(() => {
-        fs.rmSync(dir, { recursive: true, force: true });
-    });
-
-    it("builds a multipart form with the file basename and MIME type", async () => {
-        const filePath = join(dir, "report.pdf");
-        fs.writeFileSync(filePath, "%PDF-1.4 test");
-
-        const form = buildUploadForm(filePath, { maxBytes: MAX_FILE_BYTES });
-        const part = form.get("file");
-
+    it("puts the file in a part named file, with its base name and MIME type", async () => {
+        const path = join(dir, "report.pdf");
+        fs.writeFileSync(path, "%PDF-1.4 test");
+        const part = buildUploadForm(path, opts).get("file");
         assert.equal(part.name, "report.pdf");
         assert.equal(part.type, "application/pdf");
         assert.equal(await part.text(), "%PDF-1.4 test");
     });
 
-    it("throws a clear error when the file is missing", () => {
-        assert.throws(() => buildUploadForm(join(dir, "nope.pdf"), { maxBytes: MAX_FILE_BYTES }), /File not found/);
+    it("rejects a missing path", () => {
+        assert.throws(() => buildUploadForm(join(dir, "nope.pdf"), opts), /File not found/);
     });
 
-    it("throws when the path is a directory", () => {
-        assert.throws(() => buildUploadForm(dir, { maxBytes: MAX_FILE_BYTES }), /Not a file/);
+    it("rejects a folder", () => {
+        assert.throws(() => buildUploadForm(dir, opts), /Not a file/);
     });
 
-    it("throws when the file is empty", () => {
-        const filePath = join(dir, "empty.txt");
-        fs.writeFileSync(filePath, "");
-        assert.throws(() => buildUploadForm(filePath, { maxBytes: MAX_FILE_BYTES }), /File is empty/);
+    it("rejects an empty file", () => {
+        const path = join(dir, "empty.txt");
+        fs.writeFileSync(path, "");
+        assert.throws(() => buildUploadForm(path, opts), /File is empty/);
     });
 
-    it("throws when the file exceeds the size cap", () => {
-        const filePath = join(dir, "big.txt");
-        fs.writeFileSync(filePath, "x".repeat(2048));
-        assert.throws(
-            () => buildUploadForm(filePath, { maxBytes: 1024, label: "Image" }),
-            /Image too large: 2.0 KB \(Zalo OA limit is 1.0 KB\)/,
-        );
+    it("rejects a file over the cap and names both sizes", () => {
+        const path = join(dir, "big.txt");
+        fs.writeFileSync(path, "x".repeat(2048));
+        assert.throws(() => buildUploadForm(path, { maxBytes: 1024, label: "Image" }), {
+            message: `Image too large: 2.0 KB (Zalo OA limit is 1.0 KB) — ${path}`,
+        });
+        assert.throws(() => buildUploadForm(path, { maxBytes: 1024 }), /^Error: File too large/);
     });
 });

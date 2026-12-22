@@ -1,91 +1,72 @@
 /**
- * Cross-platform QR display utility.
- * Displays Zalo's official QR PNG inline in terminal and saves to file.
+ * Shows the login QR that Zalo sends during QR sign-in.
  *
- * IMPORTANT: Uses Zalo-server-generated PNG (via event.data.image base64),
- * NOT qrcode-terminal which re-encodes the token text into a different QR
- * that Zalo app cannot recognize as a login request.
+ * The picture must be the PNG Zalo itself generated (event.data.image, base64).
+ * Re-drawing the token text as a new QR (e.g. with qrcode-terminal) produces a
+ * code the Zalo app does not accept as a login request.
  *
- * Display methods:
- * 1. iTerm2/Kitty/WezTerm inline image (renders PNG directly in terminal)
- * 2. Save PNG to config dir
- * 3. Base64 data URL (for IDE/agent preview)
- * 4. File path with platform-specific open hint
+ * What happens with the picture:
+ * - it is always written to <config dir>/qr.png (the QR web server and NAOTA read it there);
+ * - with ZALO_JSON_MODE=1, one JSON line describes it for programs;
+ * - otherwise it is drawn inline (iTerm2-style escape, also understood by
+ *   Kitty/WezTerm) followed by the file path, an "open" hint and a data URL.
  */
 
-import { resolve } from "path";
-import { writeFileSync, mkdirSync } from "fs";
-import { platform } from "os";
-import { CONFIG_DIR } from "../core/credentials.js";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { platform } from "node:os";
+import { resolve } from "node:path";
 import { info } from "./output.js";
+import { CONFIG_DIR } from "../core/credentials.js";
 
-const QR_PATH = resolve(CONFIG_DIR, "qr.png");
+const QR_FILE = resolve(CONFIG_DIR, "qr.png");
 
-/** Get platform-specific command to open a file. */
-function getOpenCommand() {
-    switch (platform()) {
-        case "darwin":
-            return "open";
-        case "win32":
-            return "start";
-        default:
-            return "xdg-open";
+/** The command people type on this OS to open a file with its default app. */
+const OPENERS = { darwin: "open", win32: "start" };
+const opener = () => OPENERS[platform()] ?? "xdg-open";
+
+/** Write the PNG next to the credentials; a failure here must not break login. */
+function savePng(base64) {
+    try {
+        mkdirSync(CONFIG_DIR, { recursive: true });
+        writeFileSync(QR_FILE, Buffer.from(base64, "base64"));
+    } catch {
+        /* ignore: the picture is still printed */
     }
+}
+
+/** Human output: inline picture, then hints on stderr and the data URL on stdout. */
+function showInTerminal(base64) {
+    const normalized = Buffer.from(base64, "base64").toString("base64");
+    process.stdout.write(`\x1b]1337;File=inline=1;width=30;preserveAspectRatio=1:${normalized}\x07\n`);
+    info(`QR image saved: ${QR_FILE}`);
+    info(`To open: ${opener()} "${QR_FILE}"`);
+    info("Copy this URL and paste in any browser to view QR:");
+    console.log(`data:image/png;base64,${base64}`);
 }
 
 /**
- * Display QR code from a zca-js login QR event.
- * Synchronous — safe to call from zca-js callback.
- * In JSON mode (--json), outputs structured event for AI agents.
- * @param {object} event - zca-js QR callback event
+ * Handle a zca-js QR event. Runs synchronously, so it is safe inside the
+ * zca-js callback.
+ * @param {object} event - the QR event zca-js passes to the login callback
  */
 export function displayQR(event) {
-    const imageB64 = event.data?.image || "";
-    const jsonMode = process.env.ZALO_JSON_MODE === "1";
+    const base64 = event.data?.image || "";
 
-    // Always save PNG to config dir (needed by HTTP server and agents)
-    if (imageB64) {
-        try {
-            mkdirSync(CONFIG_DIR, { recursive: true });
-            writeFileSync(QR_PATH, Buffer.from(imageB64, "base64"));
-        } catch {}
-    }
+    if (base64) savePng(base64);
 
-    // Also fire-and-forget the zca-js built-in save
-    if (event.actions?.saveToFile) {
-        event.actions.saveToFile(QR_PATH).catch(() => {});
-    }
+    // zca-js can also write the file itself; let it, without waiting or failing.
+    event.actions?.saveToFile?.(QR_FILE).catch(() => {});
 
-    // JSON mode: structured output for AI agents — no terminal escapes, no noise
-    if (jsonMode) {
-        if (imageB64) {
-            console.log(
-                JSON.stringify({
-                    event: "qr",
-                    image: imageB64,
-                    file: QR_PATH,
-                    dataUrl: `data:image/png;base64,${imageB64}`,
-                }),
-            );
-        }
+    if (!base64) return;
+    if (process.env.ZALO_JSON_MODE === "1") {
+        const line = { event: "qr", image: base64, file: QR_FILE, dataUrl: `data:image/png;base64,${base64}` };
+        console.log(JSON.stringify(line));
         return;
     }
-
-    // Human mode: terminal inline image + hints
-    if (imageB64) {
-        // iTerm2/Kitty/WezTerm inline image protocol
-        const b64ForTerm = Buffer.from(imageB64, "base64").toString("base64");
-        process.stdout.write(`\x1b]1337;File=inline=1;width=30;preserveAspectRatio=1:${b64ForTerm}\x07\n`);
-
-        const openCmd = getOpenCommand();
-        info(`QR image saved: ${QR_PATH}`);
-        info(`To open: ${openCmd} "${QR_PATH}"`);
-        info("Copy this URL and paste in any browser to view QR:");
-        console.log(`data:image/png;base64,${imageB64}`);
-    }
+    showInTerminal(base64);
 }
 
-/** Get the QR image path. */
+/** Where the QR PNG is written. */
 export function getQRPath() {
-    return QR_PATH;
+    return QR_FILE;
 }

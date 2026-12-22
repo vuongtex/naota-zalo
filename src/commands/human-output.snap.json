@@ -1,0 +1,810 @@
+{
+    "profile me": {
+        "calls": [["fetchAccountInfo"]],
+        "out": [
+            ["err", "  ● Name: Vuong"],
+            ["err", "  ● User ID: u1"],
+            ["err", "  ● Phone: 0900"],
+            ["err", "  ● Gender: Female"],
+            ["err", "  ● DOB: 05/04/1990"],
+            ["err", "  ● Status: hello"],
+            ["err", "  ● Avatar: http://a"]
+        ]
+    },
+    "profile me empty": {
+        "calls": [["fetchAccountInfo"]],
+        "out": [
+            ["err", "  ● Name: ?"],
+            ["err", "  ● User ID: ?"],
+            ["err", "  ● Phone: ?"],
+            ["err", "  ● Gender: Male"],
+            ["err", "  ● DOB: ?"],
+            ["err", "  ● Status: (none)"],
+            ["err", "  ● Avatar: ?"]
+        ]
+    },
+    "profile me fails": {
+        "calls": [["fetchAccountInfo"]],
+        "out": [["err", "  ✗ fetchAccountInfo exploded"]]
+    },
+    "profile avatar": {
+        "calls": [["changeAccountAvatar", "<CWD>/pic.jpg"]],
+        "out": [["err", "  ✓ Avatar updated"]]
+    },
+    "profile avatar fails": {
+        "calls": [["changeAccountAvatar", "<CWD>/pic.jpg"]],
+        "out": [["err", "  ✗ Avatar update failed: changeAccountAvatar exploded"]]
+    },
+    "profile bio view": {
+        "calls": [["fetchAccountInfo"]],
+        "out": [["err", "  ● Bio: hello"]]
+    },
+    "profile bio view empty": {
+        "calls": [["fetchAccountInfo"]],
+        "out": [["err", "  ● Bio: (empty)"]]
+    },
+    "profile bio set ok": {
+        "calls": [["updateProfileBio", "new"], ["fetchAccountInfo"]],
+        "out": [["err", "  ✓ Bio updated to: \"new\""]]
+    },
+    "profile bio set lag": {
+        "calls": [["updateProfileBio", "new"], ["fetchAccountInfo"]],
+        "out": [
+            ["err", "  ✓ Bio update request sent: \"new\""],
+            [
+                "err",
+                "  ● Note: Zalo may take time to reflect changes, or bio may not be supported for your account type."
+            ]
+        ]
+    },
+    "profile bio set json": {
+        "calls": [["updateProfileBio", "new"], ["fetchAccountInfo"]],
+        "out": [["out", "{\n  \"bio\": \"\",\n  \"requested\": \"new\"\n}"]]
+    },
+    "profile bio fails": {
+        "calls": [["updateProfileBio", "x"]],
+        "out": [["err", "  ✗ Bio update failed: updateProfileBio exploded"]]
+    },
+    "profile update none": {
+        "calls": [],
+        "out": [["err", "  ✗ Provide at least one: --name, --dob, or --gender"]]
+    },
+    "profile update name": {
+        "calls": [
+            ["fetchAccountInfo"],
+            [
+                "updateProfile",
+                {
+                    "profile": {
+                        "name": "Moi",
+                        "dob": "1990-04-05",
+                        "gender": 1
+                    }
+                }
+            ]
+        ],
+        "out": [["err", "  ✓ Profile updated"]]
+    },
+    "profile update gender0": {
+        "calls": [
+            ["fetchAccountInfo"],
+            [
+                "updateProfile",
+                {
+                    "profile": {
+                        "dob": "2000-01-01",
+                        "gender": 0
+                    }
+                }
+            ]
+        ],
+        "out": [["err", "  ✓ Profile updated"]]
+    },
+    "profile update dob bad sdob": {
+        "calls": [
+            ["fetchAccountInfo"],
+            [
+                "updateProfile",
+                {
+                    "profile": {
+                        "name": "Z",
+                        "dob": "1999-01-02",
+                        "gender": 1
+                    }
+                }
+            ]
+        ],
+        "out": [["err", "  ✓ Profile updated"]]
+    },
+    "profile update fails": {
+        "calls": [
+            ["fetchAccountInfo"],
+            [
+                "updateProfile",
+                {
+                    "profile": {
+                        "name": "a",
+                        "dob": "2000-01-01",
+                        "gender": 0
+                    }
+                }
+            ]
+        ],
+        "out": [["err", "  ✗ Profile update failed: updateProfile exploded"]]
+    },
+    "profile settings": {
+        "calls": [["getSettings"]],
+        "out": [
+            ["err", "  ● Privacy settings:"],
+            ["out", ""],
+            ["out", "  Show online status             visible  (online-status=1)"],
+            ["out", "  Display seen status            hidden  (seen-status=0)"],
+            ["out", "  Birthday visibility            partial (day/month)  (birthday=2)"],
+            ["out", "  Receive messages from          everyone  (receive-msg=1)"],
+            ["out", "  Accept calls from              9  (accept-call=9)"],
+            ["out", "  Find by phone number           enabled  (add-by-phone=1)"],
+            ["out", "  Find by QR code                undefined  (add-by-qr=undefined)"],
+            ["out", "  Find via group                 undefined  (add-by-group=undefined)"],
+            ["out", "  Show in friend recommendations undefined  (recommend=undefined)"],
+            ["out", ""],
+            ["err", "  ● Update: naota-zalo profile set <setting> <value>"],
+            ["err", "  ● Example: naota-zalo profile set online-status 0"]
+        ]
+    },
+    "profile settings fails": {
+        "calls": [["getSettings"]],
+        "out": [["err", "  ✗ getSettings exploded"]]
+    },
+    "profile avatars": {
+        "calls": [["getAvatarList", 50, 1]],
+        "out": [["out", "{\n  \"photos\": []\n}"]]
+    },
+    "profile avatars opts": {
+        "calls": [["getAvatarList", null, null]],
+        "out": [["out", "{}"]]
+    },
+    "profile avatars fails": {
+        "calls": [["getAvatarList", 50, 1]],
+        "out": [["err", "  ✗ Get avatars failed: getAvatarList exploded"]]
+    },
+    "profile full-avatar": {
+        "calls": [["getFullAvatar", "f1"]],
+        "out": [["err", "  ● Avatar: http://big"]]
+    },
+    "profile full-avatar none": {
+        "calls": [["getFullAvatar", "f1"]],
+        "out": [["err", "  ● Avatar: ?"]]
+    },
+    "profile full-avatar fails": {
+        "calls": [["getFullAvatar", "f1"]],
+        "out": [["err", "  ✗ Get full avatar failed: getFullAvatar exploded"]]
+    },
+    "profile avatar-url": {
+        "calls": [["getAvatarUrlProfile", ["a", "b"]]],
+        "out": [["out", "{\n  \"a\": 1\n}"]]
+    },
+    "profile avatar-url fails": {
+        "calls": [["getAvatarUrlProfile", ["a"]]],
+        "out": [["err", "  ✗ Get avatar URLs failed: getAvatarUrlProfile exploded"]]
+    },
+    "profile delete-avatar": {
+        "calls": [["deleteAvatar", ["p1", "p2"]]],
+        "out": [["err", "  ✓ Deleted 2 avatar(s)"]]
+    },
+    "profile delete-avatar fails": {
+        "calls": [["deleteAvatar", ["p1"]]],
+        "out": [["err", "  ✗ Delete avatar failed: deleteAvatar exploded"]]
+    },
+    "profile reuse-avatar": {
+        "calls": [["reuseAvatar", "p1"]],
+        "out": [["err", "  ✓ Avatar reused"]]
+    },
+    "profile reuse-avatar fails": {
+        "calls": [["reuseAvatar", "p1"]],
+        "out": [["err", "  ✗ Reuse avatar failed: reuseAvatar exploded"]]
+    },
+    "profile set ok": {
+        "calls": [["updateSettings", "accept_stranger_call", 4]],
+        "out": [["err", "  ✓ Accept calls from: friends + contacted (4)"]]
+    },
+    "profile set unknown": {
+        "calls": [],
+        "out": [
+            [
+                "err",
+                "  ✗ Unknown setting: \"nope\". Valid: online-status, seen-status, birthday, receive-msg, accept-call, add-by-phone, add-by-qr, add-by-group, recommend"
+            ]
+        ]
+    },
+    "profile set bad value": {
+        "calls": [],
+        "out": [["err", "  ✗ Invalid value for receive-msg. Valid: 1=everyone, 2=friends only"]]
+    },
+    "profile set fails": {
+        "calls": [["updateSettings", "display_on_recommend_friend", 1]],
+        "out": [["err", "  ✗ Setting update failed: updateSettings exploded"]]
+    },
+    "conv recent": {
+        "calls": [["getAllFriends"], ["getAllGroups"], ["getGroupInfo", ["g1", "g2", "g3"]]],
+        "out": [
+            ["err", "  ● 4 conversation(s):"],
+            ["out", ""],
+            ["out", "  THREAD_ID               TYPE    NAME"],
+            ["out", "  ------------------------------------------------------------"],
+            ["out", "  b                       User          B"],
+            ["out", "  c                       User          ?"],
+            ["out", "  g1                      Group(5)      G1"],
+            ["out", "  g2                      Group(0)      ?"],
+            ["out", ""],
+            ["err", "  ● Use thread_id with messaging commands:"],
+            ["err", "  ●   naota-zalo msg send <thread_id> \"Hello\"           (User)"],
+            ["err", "  ●   naota-zalo msg send <thread_id> \"Hello\" -t 1      (Group)"]
+        ]
+    },
+    "conv recent json": {
+        "calls": [["getAllFriends"], ["getAllGroups"]],
+        "out": [["out", "[]"]]
+    },
+    "conv recent empty": {
+        "calls": [["getAllFriends"], ["getAllGroups"]],
+        "out": [["err", "  ✗ No conversations found."]]
+    },
+    "conv recent groups batch fails": {
+        "calls": [["getAllGroups"], ["getGroupInfo", ["g1"]]],
+        "out": [["err", "  ✗ No conversations found."]]
+    },
+    "conv recent many groups": {
+        "calls": [
+            ["getAllGroups"],
+            [
+                "getGroupInfo",
+                [
+                    "g0",
+                    "g1",
+                    "g2",
+                    "g3",
+                    "g4",
+                    "g5",
+                    "g6",
+                    "g7",
+                    "g8",
+                    "g9",
+                    "g10",
+                    "g11",
+                    "g12",
+                    "g13",
+                    "g14",
+                    "g15",
+                    "g16",
+                    "g17",
+                    "g18",
+                    "g19",
+                    "g20",
+                    "g21",
+                    "g22",
+                    "g23",
+                    "g24",
+                    "g25",
+                    "g26",
+                    "g27",
+                    "g28",
+                    "g29",
+                    "g30",
+                    "g31",
+                    "g32",
+                    "g33",
+                    "g34",
+                    "g35",
+                    "g36",
+                    "g37",
+                    "g38",
+                    "g39",
+                    "g40",
+                    "g41",
+                    "g42",
+                    "g43",
+                    "g44",
+                    "g45",
+                    "g46",
+                    "g47",
+                    "g48",
+                    "g49"
+                ]
+            ],
+            [
+                "getGroupInfo",
+                [
+                    "g50",
+                    "g51",
+                    "g52",
+                    "g53",
+                    "g54",
+                    "g55",
+                    "g56",
+                    "g57",
+                    "g58",
+                    "g59",
+                    "g60",
+                    "g61",
+                    "g62",
+                    "g63",
+                    "g64",
+                    "g65",
+                    "g66",
+                    "g67",
+                    "g68",
+                    "g69",
+                    "g70",
+                    "g71",
+                    "g72",
+                    "g73",
+                    "g74",
+                    "g75",
+                    "g76",
+                    "g77",
+                    "g78",
+                    "g79",
+                    "g80",
+                    "g81",
+                    "g82",
+                    "g83",
+                    "g84",
+                    "g85",
+                    "g86",
+                    "g87",
+                    "g88",
+                    "g89",
+                    "g90",
+                    "g91",
+                    "g92",
+                    "g93",
+                    "g94",
+                    "g95",
+                    "g96",
+                    "g97",
+                    "g98",
+                    "g99"
+                ]
+            ],
+            [
+                "getGroupInfo",
+                [
+                    "g100",
+                    "g101",
+                    "g102",
+                    "g103",
+                    "g104",
+                    "g105",
+                    "g106",
+                    "g107",
+                    "g108",
+                    "g109",
+                    "g110",
+                    "g111",
+                    "g112",
+                    "g113",
+                    "g114",
+                    "g115",
+                    "g116",
+                    "g117",
+                    "g118",
+                    "g119",
+                    "g120",
+                    "g121",
+                    "g122",
+                    "g123",
+                    "g124",
+                    "g125",
+                    "g126",
+                    "g127",
+                    "g128",
+                    "g129"
+                ]
+            ]
+        ],
+        "out": [
+            ["err", "  ● 3 conversation(s):"],
+            ["out", ""],
+            ["out", "  THREAD_ID               TYPE    NAME"],
+            ["out", "  ------------------------------------------------------------"],
+            ["out", "  g0                      Group(50)     first of 50"],
+            ["out", "  g50                     Group(50)     first of 50"],
+            ["out", "  g100                    Group(30)     first of 30"],
+            ["out", ""],
+            ["err", "  ● Use thread_id with messaging commands:"],
+            ["err", "  ●   naota-zalo msg send <thread_id> \"Hello\"           (User)"],
+            ["err", "  ●   naota-zalo msg send <thread_id> \"Hello\" -t 1      (Group)"]
+        ]
+    },
+    "conv recent friends-only": {
+        "calls": [["getAllFriends"]],
+        "out": [["err", "  ✗ No conversations found."]]
+    },
+    "conv recent fails": {
+        "calls": [["getAllFriends"]],
+        "out": [["err", "  ✗ getAllFriends exploded"]]
+    },
+    "conv pinned": {
+        "calls": [["getPinnedConversations"]],
+        "out": [["out", "{\n  \"conversations\": [\n    \"x\"\n  ]\n}"]]
+    },
+    "conv pinned fails": {
+        "calls": [["getPinnedConversations"]],
+        "out": [["err", "  ✗ getPinnedConversations exploded"]]
+    },
+    "conv archived": {
+        "calls": [["getArchivedConversations"]],
+        "out": [["out", "[]"]]
+    },
+    "conv archived fails": {
+        "calls": [["getArchivedConversations"]],
+        "out": [["err", "  ✗ getArchivedConversations exploded"]]
+    },
+    "conv mute": {
+        "calls": [["setMute", "t1", 0, -1]],
+        "out": [["err", "  ✓ Conversation muted"]]
+    },
+    "conv mute opts": {
+        "calls": [["setMute", "t1", 1, 3600]],
+        "out": [["err", "  ✓ Conversation muted"]]
+    },
+    "conv mute fails": {
+        "calls": [["setMute", "t1", 0, -1]],
+        "out": [["err", "  ✗ setMute exploded"]]
+    },
+    "conv unmute": {
+        "calls": [["setMute", "t1", 1, 0]],
+        "out": [["err", "  ✓ Conversation unmuted"]]
+    },
+    "conv unmute fails": {
+        "calls": [["setMute", "t1", 0, 0]],
+        "out": [["err", "  ✗ setMute exploded"]]
+    },
+    "conv read": {
+        "calls": [["sendSeenEvent", "t1", 0]],
+        "out": [["err", "  ✓ Marked as read"]]
+    },
+    "conv read fails": {
+        "calls": [["sendSeenEvent", "t1", 0]],
+        "out": [["err", "  ✗ sendSeenEvent exploded"]]
+    },
+    "conv unread": {
+        "calls": [["markAsUnread", "t1", 1]],
+        "out": [["err", "  ✓ Marked as unread"]]
+    },
+    "conv unread fails": {
+        "calls": [["markAsUnread", "t1", 0]],
+        "out": [["err", "  ✗ markAsUnread exploded"]]
+    },
+    "conv hidden": {
+        "calls": [["getHiddenConversations"]],
+        "out": [["out", "{\n  \"pin\": \"x\"\n}"]]
+    },
+    "conv hidden fails": {
+        "calls": [["getHiddenConversations"]],
+        "out": [["err", "  ✗ Get hidden conversations failed: getHiddenConversations exploded"]]
+    },
+    "conv hide": {
+        "calls": [["setHiddenConversations", true, ["a", "b"], 1]],
+        "out": [["err", "  ✓ Hidden 2 conversation(s)"]]
+    },
+    "conv hide fails": {
+        "calls": [["setHiddenConversations", true, ["a"], 0]],
+        "out": [["err", "  ✗ Hide failed: setHiddenConversations exploded"]]
+    },
+    "conv unhide": {
+        "calls": [["setHiddenConversations", false, ["a"], 0]],
+        "out": [["err", "  ✓ Unhidden 1 conversation(s)"]]
+    },
+    "conv unhide fails": {
+        "calls": [["setHiddenConversations", false, ["a"], 0]],
+        "out": [["err", "  ✗ Unhide failed: setHiddenConversations exploded"]]
+    },
+    "conv hidden-pin": {
+        "calls": [["updateHiddenConversPin", "1234"]],
+        "out": [["err", "  ✓ Hidden conversation PIN updated"]]
+    },
+    "conv hidden-pin fails": {
+        "calls": [["updateHiddenConversPin", "1234"]],
+        "out": [["err", "  ✗ Update PIN failed: updateHiddenConversPin exploded"]]
+    },
+    "conv hidden-pin-reset": {
+        "calls": [["resetHiddenConversPin"]],
+        "out": [["err", "  ✓ Hidden conversation PIN reset"]]
+    },
+    "conv hidden-pin-reset fails": {
+        "calls": [["resetHiddenConversPin"]],
+        "out": [["err", "  ✗ Reset PIN failed: resetHiddenConversPin exploded"]]
+    },
+    "conv auto-delete-status": {
+        "calls": [["getAutoDeleteChat"]],
+        "out": [["out", "{\n  \"a\": 1\n}"]]
+    },
+    "conv auto-delete-status fails": {
+        "calls": [["getAutoDeleteChat"]],
+        "out": [["err", "  ✗ Get auto-delete status failed: getAutoDeleteChat exploded"]]
+    },
+    "conv auto-delete 7d": {
+        "calls": [["updateAutoDeleteChat", 604800000, "t1", 1]],
+        "out": [["err", "  ✓ Auto-delete set to 7d for t1"]]
+    },
+    "conv auto-delete off": {
+        "calls": [["updateAutoDeleteChat", 0, "t1", 0]],
+        "out": [["err", "  ✓ Auto-delete set to off for t1"]]
+    },
+    "conv auto-delete bad": {
+        "calls": [],
+        "out": [["err", "  ✗ Invalid TTL \"2d\". Valid: off, 1d, 7d, 14d"]]
+    },
+    "conv auto-delete fails": {
+        "calls": [["updateAutoDeleteChat", 86400000, "t1", 0]],
+        "out": [["err", "  ✗ Set auto-delete failed: updateAutoDeleteChat exploded"]]
+    },
+    "conv delete": {
+        "calls": [["deleteConversation", "t1", 1]],
+        "out": [["err", "  ✓ Conversation deleted"]]
+    },
+    "conv delete json": {
+        "calls": [["deleteConversation", "t1", 0]],
+        "out": [["out", "{\n  \"ok\": true\n}"]]
+    },
+    "conv delete fails": {
+        "calls": [["deleteConversation", "t1", 0]],
+        "out": [["err", "  ✗ deleteConversation exploded"]]
+    },
+    "reminder create default": {
+        "calls": [
+            [
+                "createReminder",
+                {
+                    "title": "Hop",
+                    "emoji": "⏰",
+                    "startTime": 1767225600000,
+                    "repeat": 0
+                },
+                "t1",
+                0
+            ]
+        ],
+        "out": [
+            ["err", "  ✓ Reminder created: \"Hop\""],
+            ["err", "  ● Reminder ID: r1"],
+            ["err", "  ● Time: 1/1/2026, 12:00:00 AM"]
+        ]
+    },
+    "reminder create full": {
+        "calls": [
+            [
+                "createReminder",
+                {
+                    "title": "Hop",
+                    "emoji": "X",
+                    "startTime": 1772600760000,
+                    "repeat": 2
+                },
+                "t1",
+                1
+            ]
+        ],
+        "out": [
+            ["err", "  ✓ Reminder created: \"Hop\""],
+            ["err", "  ● Reminder ID: r2"],
+            ["err", "  ● Time: 3/4/2026, 5:06:00 AM"],
+            ["err", "  ● Repeat: Weekly"]
+        ]
+    },
+    "reminder create iso": {
+        "calls": [
+            [
+                "createReminder",
+                {
+                    "title": "Hop",
+                    "emoji": "⏰",
+                    "startTime": 1772600760000,
+                    "repeat": 0
+                },
+                "t1",
+                0
+            ]
+        ],
+        "out": [
+            ["err", "  ✓ Reminder created: \"Hop\""],
+            ["err", "  ● Reminder ID: ?"],
+            ["err", "  ● Time: 3/4/2026, 5:06:00 AM"]
+        ]
+    },
+    "reminder create bad repeat": {
+        "calls": [],
+        "out": [["err", "  ✗ Invalid repeat mode: \"yearly\". Valid: none, daily, weekly, monthly"]]
+    },
+    "reminder create bad time": {
+        "calls": [],
+        "out": [["err", "  ✗ Invalid time format: \"soon\". Use \"YYYY-MM-DD HH:mm\" or ISO format."]]
+    },
+    "reminder create fails": {
+        "calls": [
+            [
+                "createReminder",
+                {
+                    "title": "Hop",
+                    "emoji": "⏰",
+                    "startTime": 1767225600000,
+                    "repeat": 0
+                },
+                "t1",
+                0
+            ]
+        ],
+        "out": [["err", "  ✗ Create reminder failed: createReminder exploded"]]
+    },
+    "reminder list": {
+        "calls": [
+            [
+                "getListReminder",
+                {
+                    "count": 5
+                },
+                "t1",
+                1
+            ]
+        ],
+        "out": [
+            ["err", "  ● 3 reminder(s):"],
+            ["out", ""],
+            ["out", "  E [r1] A"],
+            ["out", "     Time: 1/1/2026, 12:00:00 AM | Repeat: Daily"],
+            ["out", "   [r2] ?"],
+            ["out", "     Time: 1/1/2026, 12:01:00 AM | Repeat: None"],
+            ["out", "   [?] ?"],
+            ["out", "     Time: Invalid Date | Repeat: None"]
+        ]
+    },
+    "reminder list empty": {
+        "calls": [
+            [
+                "getListReminder",
+                {
+                    "count": 20
+                },
+                "t1",
+                0
+            ]
+        ],
+        "out": [["err", "  ● No reminders found."]]
+    },
+    "reminder list swallowed": {
+        "calls": [
+            [
+                "getListReminder",
+                {
+                    "count": 20
+                },
+                "t1",
+                0
+            ]
+        ],
+        "out": [["err", "  ● No reminders found."]]
+    },
+    "reminder list json": {
+        "calls": [
+            [
+                "getListReminder",
+                {
+                    "count": 20
+                },
+                "t1",
+                0
+            ]
+        ],
+        "out": [["out", "[\n  {\n    \"id\": 1\n  }\n]"]]
+    },
+    "reminder info": {
+        "calls": [["getReminder", "r1"]],
+        "out": [
+            ["err", "  ● Title: E T"],
+            ["err", "  ● Reminder ID: r9"],
+            ["err", "  ● Created: 1/1/2026, 12:00:00 AM"],
+            ["err", "  ● Time: 1/1/2026, 12:00:00 AM"],
+            ["err", "  ● Repeat: Monthly"],
+            ["err", "  ● Creator: c1"],
+            ["err", "  ● Responses: 2 accepted, 1 rejected"]
+        ]
+    },
+    "reminder info sparse": {
+        "calls": [["getReminder", "r1"]],
+        "out": [
+            ["err", "  ● Title:  ?"],
+            ["err", "  ● Reminder ID: r1"],
+            ["err", "  ● Created: Invalid Date"],
+            ["err", "  ● Time: Invalid Date"],
+            ["err", "  ● Repeat: None"],
+            ["err", "  ● Creator: undefined"]
+        ]
+    },
+    "reminder info fails": {
+        "calls": [["getReminder", "r1"]],
+        "out": [["err", "  ✗ Get reminder failed: getReminder exploded"]]
+    },
+    "reminder responses": {
+        "calls": [["getReminderResponses", "r1"]],
+        "out": [
+            ["err", "  ● Accepted (2):"],
+            ["out", "  ✓ a"],
+            ["out", "  ✓ b"],
+            ["err", "  ● Rejected (1):"],
+            ["out", "  ✗ c"]
+        ]
+    },
+    "reminder responses empty": {
+        "calls": [["getReminderResponses", "r1"]],
+        "out": [
+            ["err", "  ● Accepted (0):"],
+            ["err", "  ● Rejected (0):"]
+        ]
+    },
+    "reminder responses fails": {
+        "calls": [["getReminderResponses", "r1"]],
+        "out": [["err", "  ✗ Get responses failed: getReminderResponses exploded"]]
+    },
+    "reminder edit min": {
+        "calls": [
+            [
+                "editReminder",
+                {
+                    "title": "New",
+                    "topicId": "r1"
+                },
+                "t1",
+                0
+            ]
+        ],
+        "out": [["err", "  ✓ Reminder r1 updated"]]
+    },
+    "reminder edit full": {
+        "calls": [
+            [
+                "editReminder",
+                {
+                    "title": "New",
+                    "topicId": "r1",
+                    "emoji": "E",
+                    "startTime": 1778051280000,
+                    "repeat": 0
+                },
+                "t1",
+                1
+            ]
+        ],
+        "out": [["err", "  ✓ Reminder r1 updated"]]
+    },
+    "reminder edit bad time": {
+        "calls": [],
+        "out": [["err", "  ✗ Invalid time format: \"x\". Use \"YYYY-MM-DD HH:mm\"."]]
+    },
+    "reminder edit bad repeat": {
+        "calls": [],
+        "out": [["err", "  ✗ Invalid repeat mode: \"x\". Valid: none, daily, weekly, monthly"]]
+    },
+    "reminder edit fails": {
+        "calls": [
+            [
+                "editReminder",
+                {
+                    "title": "New",
+                    "topicId": "r1"
+                },
+                "t1",
+                0
+            ]
+        ],
+        "out": [["err", "  ✗ Edit reminder failed: editReminder exploded"]]
+    },
+    "reminder remove": {
+        "calls": [["removeReminder", "r1", "t1", 1]],
+        "out": [["err", "  ✓ Reminder r1 removed"]]
+    },
+    "reminder remove fails": {
+        "calls": [["removeReminder", "r1", "t1", 0]],
+        "out": [["err", "  ✗ Remove reminder failed: removeReminder exploded"]]
+    }
+}

@@ -1,11 +1,16 @@
+# Installed packages and build output
 node_modules/
+dist/
 plans/
+
+# Never commit a Zalo session, an account list or a login QR
+*.credentials.json
 credentials/
 accounts.json
-*.credentials.json
+qr.png
+
+# Local secrets and noise
 .env
 .env.*
-qr.png
 *.log
 .DS_Store
-dist/

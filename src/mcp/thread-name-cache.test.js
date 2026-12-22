@@ -2,203 +2,192 @@ import { describe, it, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { ThreadNameCache } from "./thread-name-cache.js";
 
-/** Create a mock API that returns predictable group/friend data */
-function createMockApi(groups = {}, friends = []) {
+/** Fake zca-js API serving a fixed set of groups (id → info) and friends. */
+function fakeApi(groups = {}, friends = []) {
     return {
-        getAllGroups: async () => ({
-            gridVerMap: Object.fromEntries(Object.keys(groups).map((id) => [id, 1])),
-        }),
-        getGroupInfo: async (ids) => ({
-            gridInfoMap: Object.fromEntries(ids.filter((id) => groups[id]).map((id) => [id, groups[id]])),
-        }),
-        getAllFriends: async () => friends,
+        async getAllGroups() {
+            const gridVerMap = {};
+            for (const id of Object.keys(groups)) gridVerMap[id] = 1;
+            return { gridVerMap };
+        },
+        async getGroupInfo(batch) {
+            const gridInfoMap = {};
+            for (const id of batch) if (groups[id]) gridInfoMap[id] = groups[id];
+            return { gridInfoMap };
+        },
+        async getAllFriends() {
+            return friends;
+        },
     };
 }
 
+const failing = (message) => async () => {
+    throw new Error(message);
+};
+
 describe("ThreadNameCache", () => {
     let cache;
-
     beforeEach(() => {
         cache = new ThreadNameCache();
     });
 
-    it("starts empty and not ready", () => {
+    it("is empty and not ready before init", () => {
         assert.equal(cache.ready, false);
         assert.equal(cache.size, 0);
-        assert.equal(cache.get("any"), null);
-        assert.equal(cache.getName("any"), null);
+        assert.equal(cache.get("x"), null);
+        assert.equal(cache.getName("x"), null);
     });
 
-    it("loads groups and friends on init", async () => {
-        const api = createMockApi(
-            {
-                g1: { name: "Nhóm Chờ Báo Giá", totalMember: 20 },
-                g2: { name: "Soạn hàng Q. Vũ", totalMember: 15 },
-            },
-            [
-                { userId: "u1", displayName: "Viet Anh", zaloName: "VA" },
-                { userId: "u2", zaloName: "Bob" },
-            ],
-        );
-
-        await cache.init(api);
-
-        assert.equal(cache.ready, true);
-        assert.equal(cache.size, 4);
-        assert.deepEqual(cache.get("g1"), { name: "Nhóm Chờ Báo Giá", type: "group", memberCount: 20 });
-        assert.equal(cache.getName("g2"), "Soạn hàng Q. Vũ");
-        assert.deepEqual(cache.get("u1"), { name: "Viet Anh", type: "dm" });
-        assert.equal(cache.getName("u2"), "Bob");
-    });
-
-    it("handles API failures gracefully", async () => {
-        const api = {
-            getAllGroups: async () => {
-                throw new Error("network error");
-            },
-            getAllFriends: async () => {
-                throw new Error("network error");
-            },
+    it("init stores groups with member counts and friends as dm entries", async () => {
+        const groups = {
+            ga: { name: "Khách sỉ Đà Nẵng", totalMember: 42 },
+            gb: { name: "Kho Bình Dương", totalMember: 7 },
         };
-
-        await cache.init(api);
-
+        const friends = [
+            { userId: "fa", displayName: "Chị Hạnh", zaloName: "Hanh" },
+            { userId: "fb", zaloName: "Tuấn" },
+        ];
+        await cache.init(fakeApi(groups, friends));
+        assert.equal(cache.size, 4);
         assert.equal(cache.ready, true);
-        assert.equal(cache.size, 0);
+        assert.equal(cache.getName("gb"), "Kho Bình Dương");
+        assert.deepEqual(cache.get("ga"), { name: "Khách sỉ Đà Nẵng", type: "group", memberCount: 42 });
+        assert.equal(cache.getName("fb"), "Tuấn", "zaloName is used when there is no displayName");
+        assert.deepEqual(cache.get("fa"), { name: "Chị Hạnh", type: "dm" });
+    });
+
+    it("init still finishes when both list calls throw", async () => {
+        await cache.init({ getAllGroups: failing("network error"), getAllFriends: failing("network error") });
+        assert.deepEqual([cache.ready, cache.size], [true, 0]);
     });
 
     describe("search", () => {
-        beforeEach(async () => {
-            const api = createMockApi(
-                {
-                    g1: { name: "Nhóm Chờ Báo Giá", totalMember: 20 },
-                    g2: { name: "Soạn hàng Q. Vũ - QV", totalMember: 15 },
-                    g3: { name: "Soạn hàng kho 2", totalMember: 8 },
-                    g4: { name: "Admin Team", totalMember: 5 },
-                },
-                [{ userId: "u1", displayName: "Soạn Văn", zaloName: "SV" }],
+        const groups = {
+            s1: { name: "Đội Marketing", totalMember: 6 },
+            s2: { name: "Giao hàng tỉnh - GH", totalMember: 11 },
+            s3: { name: "Giao hàng nội thành", totalMember: 4 },
+            s4: { name: "Bếp trung tâm", totalMember: 9 },
+        };
+        const friends = [{ userId: "f1", displayName: "Giao Thị Lan", zaloName: "Lan" }];
+        beforeEach(() => cache.init(fakeApi(groups, friends)));
+
+        it("matches without accents, sorted alphabetically", () => {
+            const names = cache.search("giao hang").map((r) => r.name);
+            assert.deepEqual(names, ["Giao hàng nội thành", "Giao hàng tỉnh - GH"]);
+        });
+
+        it("matches with accents too", () => {
+            const hits = cache.search("Giao hàng");
+            assert.equal(hits.length, 2);
+            assert.ok(hits.every((r) => r.type === "group"));
+        });
+
+        it("can be limited to groups or to private chats", () => {
+            const onlyGroups = cache.search("Giao", "group");
+            assert.ok(onlyGroups.every((r) => r.type === "group"));
+            assert.equal(onlyGroups.length, 2);
+            const onlyDms = cache.search("Giao", "dm");
+            assert.deepEqual(
+                onlyDms.map((r) => r.name),
+                ["Giao Thị Lan"],
             );
-            await cache.init(api);
         });
 
-        it("finds groups by Vietnamese name (accent-insensitive)", () => {
-            const results = cache.search("soan hang");
-            assert.equal(results.length, 2);
-            assert.equal(results[0].name, "Soạn hàng kho 2");
-            assert.equal(results[1].name, "Soạn hàng Q. Vũ - QV");
+        it("honours the limit", () => {
+            assert.equal(cache.search("Giao", "all", 1).length, 1);
         });
 
-        it("finds with exact Vietnamese diacritics", () => {
-            const results = cache.search("Soạn hàng");
-            assert.equal(results.length, 2);
-            assert.ok(results.every((r) => r.type === "group"));
+        it("no match gives an empty list", () => {
+            assert.deepEqual(cache.search("khong-co-ten-nay"), []);
         });
 
-        it("filters by type", () => {
-            const groups = cache.search("Soạn", "group");
-            assert.equal(groups.length, 2);
-            assert.ok(groups.every((r) => r.type === "group"));
-
-            const dms = cache.search("Soạn", "dm");
-            assert.equal(dms.length, 1);
-            assert.equal(dms[0].name, "Soạn Văn");
-        });
-
-        it("respects limit parameter", () => {
-            const results = cache.search("Soạn", "all", 1);
-            assert.equal(results.length, 1);
-        });
-
-        it("returns empty for no match", () => {
-            const results = cache.search("xyz_nonexistent");
-            assert.equal(results.length, 0);
-        });
-
-        it("prioritizes prefix matches", () => {
-            const results = cache.search("Admin");
-            assert.equal(results[0].name, "Admin Team");
+        it("names starting with the query come first", () => {
+            assert.equal(cache.search("doi")[0].name, "Đội Marketing");
+            assert.deepEqual(
+                cache.search("g").map((r) => r.threadId),
+                ["s3", "s2", "f1", "s4", "s1"],
+            );
         });
     });
 
-    describe("set (update)", () => {
-        it("updates existing entry", async () => {
-            const api = createMockApi({ g1: { name: "Old Name", totalMember: 5 } }, []);
-            await cache.init(api);
-
+    describe("set", () => {
+        it("merges into an existing entry", async () => {
+            await cache.init(fakeApi({ g1: { name: "Old Name", totalMember: 5 } }));
             cache.set("g1", { name: "New Name" });
-            assert.equal(cache.getName("g1"), "New Name");
-            assert.equal(cache.get("g1").type, "group");
-            assert.equal(cache.get("g1").memberCount, 5);
+            assert.deepEqual(cache.get("g1"), { name: "New Name", type: "group", memberCount: 5 });
         });
 
-        it("adds new entry", () => {
+        it("creates a missing entry", () => {
             cache.set("new1", { name: "New Group", type: "group", memberCount: 3 });
             assert.deepEqual(cache.get("new1"), { name: "New Group", type: "group", memberCount: 3 });
         });
     });
 
-    // 1.12.0: the cache is built once at start-up, so a group joined later had no name until a restart.
+    // 1.12.0: groups joined after start-up used to stay nameless until a restart.
     describe("ensureGroupName", () => {
-        it("looks an unknown group up once and caches its name", async () => {
-            let calls = 0;
+        it("asks Zalo once for an unknown group, even for a burst, then serves it from the cache", async () => {
+            let asked = 0;
             const api = {
-                getGroupInfo: async (id) => {
-                    calls++;
+                async getGroupInfo(id) {
+                    asked++;
                     return { gridInfoMap: { [id]: { name: "Nhóm 4 Vĩnh Cửu", totalMember: 9 } } };
                 },
             };
             assert.equal(cache.needsName("g9"), true);
-            const [a, b] = await Promise.all([cache.ensureGroupName(api, "g9"), cache.ensureGroupName(api, "g9")]);
-            assert.equal(a, "Nhóm 4 Vĩnh Cửu");
-            assert.equal(b, "Nhóm 4 Vĩnh Cửu");
-            assert.equal(calls, 1, "a burst of messages asks Zalo once");
+            const burst = await Promise.all([cache.ensureGroupName(api, "g9"), cache.ensureGroupName(api, "g9")]);
+            assert.deepEqual(burst, ["Nhóm 4 Vĩnh Cửu", "Nhóm 4 Vĩnh Cửu"]);
+            assert.equal(asked, 1);
             assert.deepEqual(cache.get("g9"), { name: "Nhóm 4 Vĩnh Cửu", type: "group", memberCount: 9 });
             assert.equal(cache.needsName("g9"), false);
             assert.equal(await cache.ensureGroupName(api, "g9"), "Nhóm 4 Vĩnh Cửu");
-            assert.equal(calls, 1, "a known group is not asked again");
+            assert.equal(asked, 1);
         });
 
-        it("treats the '?' placeholder as unknown", async () => {
+        it("a '?' name still counts as unknown", async () => {
             cache.set("g8", { type: "group" });
             assert.equal(cache.getName("g8"), "?");
             assert.equal(cache.needsName("g8"), true);
-            const api = { getGroupInfo: async () => ({ gridInfoMap: { g8: { name: "Kho" } } }) };
-            assert.equal(await cache.ensureGroupName(api, "g8"), "Kho");
+            assert.equal(
+                await cache.ensureGroupName(
+                    { getGroupInfo: async () => ({ gridInfoMap: { g8: { name: "Kho" } } }) },
+                    "g8",
+                ),
+                "Kho",
+            );
         });
 
-        it("never rejects, and backs off after a failure", async () => {
-            let calls = 0;
-            let t = 1000;
+        it("resolves null on failure and waits out the back-off before asking again", async () => {
+            let asked = 0;
+            let clock = 1000;
             const api = {
-                getGroupInfo: async () => {
-                    calls++;
+                async getGroupInfo() {
+                    asked++;
                     throw new Error("rate limited");
                 },
             };
-            const opts = { retryMs: 60000, now: () => t };
+            const opts = { retryMs: 60000, now: () => clock };
             assert.equal(await cache.ensureGroupName(api, "g7", opts), null);
             assert.equal(await cache.ensureGroupName(api, "g7", opts), null);
-            assert.equal(calls, 1, "not asked again inside the back-off");
-            t += 60001;
+            assert.equal(asked, 1);
+            clock += 60001;
             assert.equal(await cache.ensureGroupName(api, "g7", opts), null);
-            assert.equal(calls, 2, "asked again once the back-off is over");
+            assert.equal(asked, 2);
         });
 
-        it("gives up after the timeout", async () => {
+        it("resolves null when Zalo never answers", async () => {
             const api = { getGroupInfo: () => new Promise(() => {}) };
             assert.equal(await cache.ensureGroupName(api, "g6", { timeoutMs: 20 }), null);
             assert.equal(cache.needsName("g6"), true);
         });
 
-        it("a reply without a name is a failure, not an empty name", async () => {
-            const api = { getGroupInfo: async () => ({ gridInfoMap: {} }) };
-            assert.equal(await cache.ensureGroupName(api, "g5"), null);
+        it("a reply that lacks the name stores nothing", async () => {
+            assert.equal(await cache.ensureGroupName({ getGroupInfo: async () => ({ gridInfoMap: {} }) }, "g5"), null);
             assert.equal(cache.get("g5"), null);
         });
     });
 
     describe("noteGroupName", () => {
-        it("stores a name from a live event and ignores an empty one", () => {
+        it("keeps a name from an event and ignores blank names or ids", () => {
             cache.noteGroupName("g4", "Tên mới");
             assert.equal(cache.getName("g4"), "Tên mới");
             cache.noteGroupName("g4", "");

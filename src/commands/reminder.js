@@ -1,195 +1,199 @@
 /**
- * Reminder commands — create, list, info, edit, remove reminders in users/groups.
+ * `reminder` command group: Zalo reminders (create, list, inspect, edit, remove) in a chat with a person or a group.
  */
 
 import { getApi } from "../core/zalo-client.js";
 import { success, error, info, output } from "../utils/output.js";
 
-/** Repeat mode labels matching zca-js ReminderRepeatMode enum. */
-const REPEAT_MODES = { none: 0, daily: 1, weekly: 2, monthly: 3 };
-const REPEAT_LABELS = { 0: "None", 1: "Daily", 2: "Weekly", 3: "Monthly" };
+/** Names accepted by --repeat, in the numbering zca-js uses for ReminderRepeatMode. */
+const REPEAT_NAMES = ["none", "daily", "weekly", "monthly"];
+const REPEAT_TITLES = ["None", "Daily", "Weekly", "Monthly"];
+const BAD_REPEAT = (word) => `Invalid repeat mode: "${word}". Valid: none, daily, weekly, monthly`;
 
-/** Parse a datetime string into Unix timestamp (ms). Accepts ISO or "YYYY-MM-DD HH:mm". */
-function parseTime(str) {
-    // Try "YYYY-MM-DD HH:mm" format
-    const match = str.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})$/);
-    if (match) {
-        const [, y, mo, d, h, mi] = match;
-        return new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi)).getTime();
+/** --repeat word -> zca-js number, or undefined when the word is not one of REPEAT_NAMES. */
+function repeatCode(word) {
+    const at = REPEAT_NAMES.indexOf(word);
+    return at < 0 ? undefined : at;
+}
+
+/** Printed name of a repeat number; unknown or missing numbers read as "None". */
+const repeatTitle = (code) => REPEAT_TITLES[code] || "None";
+
+const LOCAL_MINUTE = /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})$/;
+
+/**
+ * Epoch milliseconds for "YYYY-MM-DD HH:mm" read in local time, or anything Date.parse understands
+ * (ISO strings and the like). Returns null when neither works.
+ */
+function toEpochMs(text) {
+    const m = LOCAL_MINUTE.exec(text);
+    if (m) {
+        const [year, month, day, hour, minute] = m.slice(1).map(Number);
+        return new Date(year, month - 1, day, hour, minute).getTime();
     }
-    // Fallback to Date.parse (ISO, etc.)
-    const ts = Date.parse(str);
-    if (isNaN(ts)) return null;
-    return ts;
+    const parsed = Date.parse(text);
+    return Number.isNaN(parsed) ? null : parsed;
+}
+
+const when = (ms) => new Date(ms).toLocaleString();
+
+/** Runs `body`; a thrown error is printed as "<failText>: <reason>". */
+function guarded(failText, body) {
+    return async (...args) => {
+        try {
+            await body(...args);
+        } catch (e) {
+            error(`${failText}: ${e.message}`);
+        }
+    };
 }
 
 export function registerReminderCommands(program) {
-    const reminder = program.command("reminder").description("Create and manage reminders in users/groups");
+    const asJson = () => program.opts().json;
+    const reminder = program.command("reminder").description("Reminders inside a chat with a person or a group");
+    const typeFlag = ["-t, --type <n>", "0 for a person, 1 for a group", "0"];
 
     reminder
         .command("create <threadId> <title>")
-        .description("Create a reminder")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("--time <datetime>", 'Reminder time: "YYYY-MM-DD HH:mm" (default: now)')
-        .option("--emoji <emoji>", "Emoji icon", "⏰")
-        .option("--repeat <mode>", "Repeat: none, daily, weekly, monthly", "none")
-        .action(async (threadId, title, opts) => {
-            try {
-                const repeatMode = REPEAT_MODES[opts.repeat];
-                if (repeatMode === undefined) {
-                    error(`Invalid repeat mode: "${opts.repeat}". Valid: none, daily, weekly, monthly`);
+        .description("Add a reminder to a chat")
+        .option(...typeFlag)
+        .option("--time <datetime>", 'When it fires, "YYYY-MM-DD HH:mm" (or ISO); right now if left out')
+        .option("--emoji <emoji>", "Icon shown with the reminder", "⏰")
+        .option("--repeat <mode>", "none, daily, weekly or monthly", "none")
+        .action(
+            guarded("Create reminder failed", async (threadId, title, opts) => {
+                const repeat = repeatCode(opts.repeat);
+                if (repeat === undefined) {
+                    error(BAD_REPEAT(opts.repeat));
                     return;
                 }
-                let startTime = Date.now();
-                if (opts.time) {
-                    startTime = parseTime(opts.time);
-                    if (!startTime) {
-                        error(`Invalid time format: "${opts.time}". Use "YYYY-MM-DD HH:mm" or ISO format.`);
-                        return;
-                    }
+                const startTime = opts.time ? toEpochMs(opts.time) : Date.now();
+                if (!startTime) {
+                    error(`Invalid time format: "${opts.time}". Use "YYYY-MM-DD HH:mm" or ISO format.`);
+                    return;
                 }
-                const result = await getApi().createReminder(
-                    { title, emoji: opts.emoji, startTime, repeat: repeatMode },
+                const reply = await getApi().createReminder(
+                    { title, emoji: opts.emoji, startTime, repeat },
                     threadId,
                     Number(opts.type),
                 );
-                output(result, program.opts().json, () => {
+                output(reply, asJson(), () => {
                     success(`Reminder created: "${title}"`);
-                    const id = result.reminderId || result.id || "?";
-                    info(`Reminder ID: ${id}`);
-                    info(`Time: ${new Date(startTime).toLocaleString()}`);
-                    if (repeatMode > 0) info(`Repeat: ${REPEAT_LABELS[repeatMode]}`);
+                    info(`Reminder ID: ${reply.reminderId || reply.id || "?"}`);
+                    info(`Time: ${when(startTime)}`);
+                    if (repeat) info(`Repeat: ${repeatTitle(repeat)}`);
                 });
-            } catch (e) {
-                error(`Create reminder failed: ${e.message}`);
-            }
-        });
+            }),
+        );
 
     reminder
         .command("list <threadId>")
-        .description("List reminders in a thread")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("-n, --count <n>", "Max results", "20")
-        .action(async (threadId, opts) => {
-            try {
-                let result;
+        .description("Show the reminders of a chat")
+        .option(...typeFlag)
+        .option("-n, --count <n>", "Most reminders to return", "20")
+        .action(
+            guarded("List reminders failed", async (threadId, opts) => {
+                // Any failure here (no session included) is shown as a chat with no reminders.
+                let reply = null;
                 try {
-                    result = await getApi().getListReminder({ count: Number(opts.count) }, threadId, Number(opts.type));
+                    reply = await getApi().getListReminder({ count: Number(opts.count) }, threadId, Number(opts.type));
                 } catch {
-                    result = null;
+                    /* keep null */
                 }
-                const items = Array.isArray(result) ? result : [];
-                output(items, program.opts().json, () => {
-                    if (items.length === 0) {
+                const found = Array.isArray(reply) ? reply : [];
+                output(found, asJson(), () => {
+                    if (!found.length) {
                         info("No reminders found.");
                         return;
                     }
-                    info(`${items.length} reminder(s):`);
+                    info(`${found.length} reminder(s):`);
                     console.log();
-                    for (const r of items) {
-                        const id = r.reminderId || r.id || "?";
-                        const title = r.params?.title || "?";
-                        const time = new Date(r.startTime).toLocaleString();
-                        const repeat = REPEAT_LABELS[r.repeat] || "None";
-                        const emoji = r.emoji || "";
-                        console.log(`  ${emoji} [${id}] ${title}`);
-                        console.log(`     Time: ${time} | Repeat: ${repeat}`);
+                    for (const item of found) {
+                        const label = `[${item.reminderId || item.id || "?"}] ${item.params?.title || "?"}`;
+                        console.log(`  ${item.emoji || ""} ${label}`);
+                        console.log(`     Time: ${when(item.startTime)} | Repeat: ${repeatTitle(item.repeat)}`);
                     }
                 });
-            } catch (e) {
-                error(`List reminders failed: ${e.message}`);
-            }
-        });
+            }),
+        );
 
     reminder
         .command("info <reminderId>")
-        .description("View reminder details (group reminders only)")
-        .action(async (reminderId) => {
-            try {
-                const result = await getApi().getReminder(reminderId);
-                output(result, program.opts().json, () => {
-                    const title = result.params?.title || "?";
-                    const id = result.id || reminderId;
-                    info(`Title: ${result.emoji || ""} ${title}`);
-                    info(`Reminder ID: ${id}`);
-                    info(`Created: ${new Date(result.createTime).toLocaleString()}`);
-                    info(`Time: ${new Date(result.startTime).toLocaleString()}`);
-                    info(`Repeat: ${REPEAT_LABELS[result.repeat] || "None"}`);
-                    info(`Creator: ${result.creatorId}`);
-                    if (result.responseMem) {
-                        info(
-                            `Responses: ${result.responseMem.acceptMember} accepted, ${result.responseMem.rejectMember} rejected`,
-                        );
-                    }
+        .description("Show one reminder in full (works for group reminders)")
+        .action(
+            guarded("Get reminder failed", async (reminderId) => {
+                const r = await getApi().getReminder(reminderId);
+                output(r, asJson(), () => {
+                    info(`Title: ${r.emoji || ""} ${r.params?.title || "?"}`);
+                    info(`Reminder ID: ${r.id || reminderId}`);
+                    info(`Created: ${when(r.createTime)}`);
+                    info(`Time: ${when(r.startTime)}`);
+                    info(`Repeat: ${repeatTitle(r.repeat)}`);
+                    info(`Creator: ${r.creatorId}`);
+                    const tally = r.responseMem;
+                    if (tally) info(`Responses: ${tally.acceptMember} accepted, ${tally.rejectMember} rejected`);
                 });
-            } catch (e) {
-                error(`Get reminder failed: ${e.message}`);
-            }
-        });
+            }),
+        );
 
     reminder
         .command("responses <reminderId>")
-        .description("View who accepted/rejected a reminder (group only)")
-        .action(async (reminderId) => {
-            try {
-                const result = await getApi().getReminderResponses(reminderId);
-                output(result, program.opts().json, () => {
-                    const accepted = result.acceptMember || [];
-                    const rejected = result.rejectMember || [];
-                    info(`Accepted (${accepted.length}):`);
-                    accepted.forEach((uid) => console.log(`  ✓ ${uid}`));
-                    info(`Rejected (${rejected.length}):`);
-                    rejected.forEach((uid) => console.log(`  ✗ ${uid}`));
+        .description("Show which members said yes or no to a group reminder")
+        .action(
+            guarded("Get responses failed", async (reminderId) => {
+                const r = await getApi().getReminderResponses(reminderId);
+                output(r, asJson(), () => {
+                    for (const [heading, mark, ids] of [
+                        ["Accepted", "✓", r.acceptMember || []],
+                        ["Rejected", "✗", r.rejectMember || []],
+                    ]) {
+                        info(`${heading} (${ids.length}):`);
+                        for (const uid of ids) console.log(`  ${mark} ${uid}`);
+                    }
                 });
-            } catch (e) {
-                error(`Get responses failed: ${e.message}`);
-            }
-        });
+            }),
+        );
 
     reminder
         .command("edit <reminderId> <threadId> <title>")
-        .description("Edit a reminder")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .option("--time <datetime>", 'New time: "YYYY-MM-DD HH:mm"')
-        .option("--emoji <emoji>", "New emoji icon")
-        .option("--repeat <mode>", "Repeat: none, daily, weekly, monthly")
-        .action(async (reminderId, threadId, title, opts) => {
-            try {
-                const editOpts = { title, topicId: reminderId };
-                if (opts.emoji) editOpts.emoji = opts.emoji;
+        .description("Change a reminder's title and, optionally, its time, icon or repeat")
+        .option(...typeFlag)
+        .option("--time <datetime>", 'Move it to "YYYY-MM-DD HH:mm"')
+        .option("--emoji <emoji>", "Replace the icon")
+        .option("--repeat <mode>", "none, daily, weekly or monthly")
+        .action(
+            guarded("Edit reminder failed", async (reminderId, threadId, title, opts) => {
+                const changes = { title, topicId: reminderId };
+                if (opts.emoji) changes.emoji = opts.emoji;
                 if (opts.time) {
-                    const ts = parseTime(opts.time);
-                    if (!ts) {
+                    const at = toEpochMs(opts.time);
+                    if (!at) {
                         error(`Invalid time format: "${opts.time}". Use "YYYY-MM-DD HH:mm".`);
                         return;
                     }
-                    editOpts.startTime = ts;
+                    changes.startTime = at;
                 }
                 if (opts.repeat) {
-                    const mode = REPEAT_MODES[opts.repeat];
-                    if (mode === undefined) {
-                        error(`Invalid repeat mode: "${opts.repeat}". Valid: none, daily, weekly, monthly`);
+                    const repeat = repeatCode(opts.repeat);
+                    if (repeat === undefined) {
+                        error(BAD_REPEAT(opts.repeat));
                         return;
                     }
-                    editOpts.repeat = mode;
+                    changes.repeat = repeat;
                 }
-                const result = await getApi().editReminder(editOpts, threadId, Number(opts.type));
-                output(result, program.opts().json, () => success(`Reminder ${reminderId} updated`));
-            } catch (e) {
-                error(`Edit reminder failed: ${e.message}`);
-            }
-        });
+                const reply = await getApi().editReminder(changes, threadId, Number(opts.type));
+                output(reply, asJson(), () => success(`Reminder ${reminderId} updated`));
+            }),
+        );
 
     reminder
         .command("remove <reminderId> <threadId>")
-        .description("Remove a reminder")
-        .option("-t, --type <n>", "Thread type: 0=User, 1=Group", "0")
-        .action(async (reminderId, threadId, opts) => {
-            try {
-                const result = await getApi().removeReminder(reminderId, threadId, Number(opts.type));
-                output(result, program.opts().json, () => success(`Reminder ${reminderId} removed`));
-            } catch (e) {
-                error(`Remove reminder failed: ${e.message}`);
-            }
-        });
+        .description("Delete a reminder from a chat")
+        .option(...typeFlag)
+        .action(
+            guarded("Remove reminder failed", async (reminderId, threadId, opts) => {
+                const reply = await getApi().removeReminder(reminderId, threadId, Number(opts.type));
+                output(reply, asJson(), () => success(`Reminder ${reminderId} removed`));
+            }),
+        );
 }

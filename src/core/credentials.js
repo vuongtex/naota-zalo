@@ -1,63 +1,61 @@
 /**
- * Per-account credential storage at ~/.zalo-agent-cli/credentials/
- * All credential files use 0600 permissions (owner read/write only).
+ * Saved Zalo sessions, one JSON file per signed-in account.
+ *
+ * Layout (kept stable so existing users stay signed in after an update):
+ *   ~/.zalo-agent-cli/credentials/cred_<ownId>.json   pretty-printed, owner-only (0600)
  */
 
-import { readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync, chmodSync } from "fs";
-import { join } from "path";
-import { homedir } from "os";
+import fs from "fs";
+import path from "path";
+import os from "os";
 
-export const CONFIG_DIR = join(homedir(), ".zalo-agent-cli");
-export const CREDENTIALS_DIR = join(CONFIG_DIR, "credentials");
+export const CONFIG_DIR = path.join(os.homedir(), ".zalo-agent-cli");
+export const CREDENTIALS_DIR = path.join(CONFIG_DIR, "credentials");
 
-/** Ensure config directories exist. */
-function ensureDirs() {
-    mkdirSync(CREDENTIALS_DIR, { recursive: true });
-}
+const OWNER_ONLY = 0o600;
 
-function credPath(ownId) {
-    return join(CREDENTIALS_DIR, `cred_${ownId}.json`);
-}
+/** Where the session of one account is stored. */
+const fileOf = (ownId) => path.join(CREDENTIALS_DIR, "cred_" + ownId + ".json");
 
 /**
- * Save credentials for a specific account.
- * @param {string} ownId
- * @param {object} creds - {imei, cookie, userAgent, language?}
- * @returns {string} File path
+ * Store the session of an account, replacing any earlier one.
+ * @param {string} ownId Zalo user id of the account
+ * @param {object} creds session fields ({imei, cookie, userAgent, language?})
+ * @returns {string} the file that was written
  */
 export function saveCredentials(ownId, creds) {
-    ensureDirs();
-    const target = credPath(ownId);
-    writeFileSync(target, JSON.stringify(creds, null, 2), "utf-8");
-    chmodSync(target, 0o600);
-    return target;
+    fs.mkdirSync(CREDENTIALS_DIR, { recursive: true });
+    const file = fileOf(ownId);
+    fs.writeFileSync(file, JSON.stringify(creds, null, 2), "utf-8");
+    fs.chmodSync(file, OWNER_ONLY);
+    return file;
 }
 
 /**
- * Load credentials for a specific account.
+ * Read the stored session of an account.
  * @param {string} ownId
- * @returns {object|null}
+ * @returns {object|null} null when nothing is stored or the file cannot be parsed
  */
 export function loadCredentials(ownId) {
-    const target = credPath(ownId);
-    if (!existsSync(target)) return null;
+    const file = fileOf(ownId);
+    if (!fs.existsSync(file)) return null;
+    let parsed = null;
     try {
-        return JSON.parse(readFileSync(target, "utf-8"));
+        parsed = JSON.parse(fs.readFileSync(file, "utf-8"));
     } catch {
-        return null;
+        parsed = null;
     }
+    return parsed;
 }
 
 /**
- * Delete credentials for a specific account.
+ * Forget the stored session of an account.
  * @param {string} ownId
- * @returns {boolean}
+ * @returns {boolean} true when a file existed and was removed
  */
 export function deleteCredentials(ownId) {
-    const target = credPath(ownId);
-    if (existsSync(target)) {
-        unlinkSync(target);
-        return true;
-    }
-    return false;
+    const file = fileOf(ownId);
+    if (!fs.existsSync(file)) return false;
+    fs.unlinkSync(file);
+    return true;
 }
