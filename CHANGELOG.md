@@ -2,6 +2,33 @@
 
 All notable changes to naota-zalo. Newest first.
 
+## [1.13.1] - 2026-12-22
+
+### Fixed
+- **Renaming a group renames it.** `group rename` sent the group id and the new name the wrong way round.
+- **Deleting a chat deletes it.** `conv delete` called something Zalo's library does not have, so it always failed.
+  It now deletes that one chat, up to its newest message known here. When no message of the chat is known, nothing
+  is sent and the error says so.
+- **Messages no longer get lost when the connection drops twice in a row.** If the socket dropped while the names of
+  new groups were being looked up, messages from the outage never reached the live feed although `sync` said it was
+  complete. An outage now counts as covered only once its messages are in the feed.
+- **Declining the sign-in on the phone ends it at once** with a clear message, as does an expired QR code. It used to
+  wait until the time limit.
+- `friend alias-list -c 100 -p 2` asked for page and count `null`. The same mistake is fixed in `group blocked`,
+  `profile avatars`, `catalog list`, `catalog products` and `msg send-video`. A value that is no number is refused.
+- A power cut or full disk while saving can no longer damage the saved accounts and sessions (Official Account too).
+- The server starts again with a very large message history (130,000 or more messages in one chat).
+- These commands always failed and now work: `conv pinned`, `conv archived`, `conv unread`, `conv mute`,
+  `conv unmute`, `friend last-online`, `group join`.
+- `account switch` reports a failed save instead of crashing. One empty group in Zalo's answer no longer breaks
+  `group list`, `conv recent` or `group invite-boxes`.
+- `oa login` ends when the sign-in is done instead of reporting a time-out two minutes later. `oa refresh` keeps the
+  old refresh token when Zalo sends no new one. Text from the redirect is escaped on the result page.
+- `login --qr-port` is respected. `oa listen` handles an event with an odd name such as `toString`.
+
+### Not working yet
+- `msg delete`, `msg forward` and `conv read` still fail: they need message details the commands do not ask for.
+
 ## [1.13.0] - 2026-12-22
 
 ### Changed

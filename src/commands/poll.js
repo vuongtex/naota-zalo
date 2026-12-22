@@ -5,6 +5,7 @@
 
 import { getApi } from "../core/zalo-client.js";
 import { success, error, info, output } from "../utils/output.js";
+import { intOption } from "../utils/int-option.js";
 
 const MINUTE_MS = 60 * 1000;
 const tick = (voted) => (voted ? " ✓" : "");
@@ -36,7 +37,7 @@ export function registerPollCommands(program) {
     group
         .command("create <groupId> <question> <options...>")
         .description("Start a poll in a group; each choice is one argument, so quote choices with spaces")
-        .option("--expire <minutes>", "Close the poll by itself after this many minutes", parseInt)
+        .option("--expire <minutes>", "Close the poll by itself after this many minutes", intOption)
         .option("--hide-preview", "Keep results hidden until a member votes")
         .option("--anonymous", "Do not show who voted for what")
         .option("--add-options", "Let members add their own choices")

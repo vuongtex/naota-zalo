@@ -9,14 +9,33 @@ process.env.TZ = "UTC";
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command } from "commander";
-import { __setSessionForTests, clearSession } from "../core/zalo-client.js";
-import { registerProfileCommands } from "./profile.js";
-import { registerConvCommands } from "./conv.js";
-import { registerReminderCommands } from "./reminder.js";
+
+// `conv delete` reads the saved history, so the home folder is a throwaway one before any src module loads.
+const HOME = mkdtempSync(join(tmpdir(), "nz-human-"));
+process.env.HOME = HOME;
+process.env.USERPROFILE = HOME;
+mkdirSync(join(HOME, ".zalo-agent-cli"));
+const saved = (over) => ({ msgId: "m1", cliMsgId: "c1", threadId: "t1", threadType: "dm", senderId: "u1", ...over });
+writeFileSync(
+    join(HOME, ".zalo-agent-cli", "history.jsonl"),
+    [
+        saved({ timestamp: 1000 }),
+        saved({ msgId: "m2", cliMsgId: "c2", timestamp: 2000 }),
+        saved({ msgId: "g1", cliMsgId: "gc1", threadType: "group", threadId: "g9", timestamp: 3000 }),
+    ]
+        .map((m) => JSON.stringify(m) + "\n")
+        .join(""),
+);
+
+const { __setSessionForTests, clearSession } = await import("../core/zalo-client.js");
+const { registerProfileCommands } = await import("./profile.js");
+const { registerConvCommands } = await import("./conv.js");
+const { registerReminderCommands } = await import("./reminder.js");
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SNAP = join(HERE, "human-output.snap.json");
@@ -180,10 +199,10 @@ const CASES = {
     ],
     "conv recent friends-only": [["conv", "recent", "--friends-only"], { getAllFriends: [] }],
     "conv recent fails": [["conv", "recent"], {}, ["getAllFriends"]],
-    "conv pinned": [["conv", "pinned"], { getPinnedConversations: { conversations: ["x"] } }],
-    "conv pinned fails": [["conv", "pinned"], {}, ["getPinnedConversations"]],
-    "conv archived": [["conv", "archived"], { getArchivedConversations: [] }],
-    "conv archived fails": [["conv", "archived"], {}, ["getArchivedConversations"]],
+    "conv pinned": [["conv", "pinned"], { getPinConversations: { conversations: ["x"] } }],
+    "conv pinned fails": [["conv", "pinned"], {}, ["getPinConversations"]],
+    "conv archived": [["conv", "archived"], { getArchivedChatList: [] }],
+    "conv archived fails": [["conv", "archived"], {}, ["getArchivedChatList"]],
     "conv mute": [["conv", "mute", "t1"], { setMute: {} }],
     "conv mute opts": [["conv", "mute", "t1", "-t", "1", "-d", "3600"], { setMute: {} }],
     "conv mute fails": [["conv", "mute", "t1"], {}, ["setMute"]],
@@ -191,8 +210,8 @@ const CASES = {
     "conv unmute fails": [["conv", "unmute", "t1"], {}, ["setMute"]],
     "conv read": [["conv", "read", "t1"], { sendSeenEvent: {} }],
     "conv read fails": [["conv", "read", "t1"], {}, ["sendSeenEvent"]],
-    "conv unread": [["conv", "unread", "t1", "-t", "1"], { markAsUnread: {} }],
-    "conv unread fails": [["conv", "unread", "t1"], {}, ["markAsUnread"]],
+    "conv unread": [["conv", "unread", "t1", "-t", "1"], { addUnreadMark: {} }],
+    "conv unread fails": [["conv", "unread", "t1"], {}, ["addUnreadMark"]],
     "conv hidden": [["conv", "hidden"], { getHiddenConversations: { pin: "x" } }],
     "conv hidden fails": [["conv", "hidden"], {}, ["getHiddenConversations"]],
     "conv hide": [["conv", "hide", "a", "b", "-t", "1"], { setHiddenConversations: {} }],
@@ -209,9 +228,9 @@ const CASES = {
     "conv auto-delete off": [["conv", "auto-delete", "t1", "off"], { updateAutoDeleteChat: {} }],
     "conv auto-delete bad": [["conv", "auto-delete", "t1", "2d"], {}],
     "conv auto-delete fails": [["conv", "auto-delete", "t1", "1d"], {}, ["updateAutoDeleteChat"]],
-    "conv delete": [["conv", "delete", "t1", "-t", "1"], { deleteConversation: { ok: true } }],
-    "conv delete json": [["--json", "conv", "delete", "t1"], { deleteConversation: { ok: true } }],
-    "conv delete fails": [["conv", "delete", "t1"], {}, ["deleteConversation"]],
+    "conv delete": [["conv", "delete", "g9", "-t", "1"], { deleteChat: { ok: true } }],
+    "conv delete json": [["--json", "conv", "delete", "t1"], { deleteChat: { ok: true } }],
+    "conv delete fails": [["conv", "delete", "t1"], {}, ["deleteChat"]],
 
     "reminder create default": [["reminder", "create", "t1", "Hop"], { createReminder: { reminderId: "r1" } }],
     "reminder create full": [

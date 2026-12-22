@@ -161,18 +161,34 @@ export async function loginWithCredentials(creds, proxyUrl = null) {
     return adopt(await zalo.login(creds));
 }
 
+/** Ways a QR sign-in ends without an account. NAOTA shows this text to the owner as it is. */
+const QR_ENDED = {
+    [LoginQRCallbackEventType.QRCodeDeclined]:
+        "Bạn đã bấm Từ chối trên điện thoại. Bấm thử lại để lấy mã QR mới. (Sign-in was declined on the phone.)",
+    [LoginQRCallbackEventType.QRCodeExpired]: "Mã QR đã hết hạn. Bấm thử lại để lấy mã mới. (The QR code expired.)",
+};
+
 /**
- * Sign in by QR scan.
+ * Sign in by QR scan. Rejects when the phone declines or the code expires.
  * @param {string|null} proxyUrl
  * @param {function|null} onQrGenerated receives the zca-js event each time a QR image is ready
  * @returns {Promise<{api: object, ownId: string|null}>}
  */
 export async function loginWithQR(proxyUrl = null, onQrGenerated = null) {
     const zalo = new Zalo(zaloOptions(proxyUrl));
-    const forwardQr = (event) => {
-        if (onQrGenerated && event.type === LoginQRCallbackEventType.QRCodeGenerated) onQrGenerated(event);
+    let refuse;
+    const refused = new Promise((_, reject) => {
+        refuse = reject;
+    });
+    const onEvent = (event) => {
+        if (event.type === LoginQRCallbackEventType.QRCodeGenerated) onQrGenerated?.(event);
+        const reason = QR_ENDED[event.type];
+        if (!reason) return;
+        // zca-js only reports these two; after a decline its promise would stay pending for good.
+        refuse(new Error(reason));
+        event.actions?.abort?.();
     };
-    return adopt(await zalo.loginQR(null, forwardQr));
+    return adopt(await Promise.race([zalo.loginQR(null, onEvent), refused]));
 }
 
 /**

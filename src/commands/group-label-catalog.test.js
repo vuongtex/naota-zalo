@@ -650,11 +650,11 @@ const EXPECTED = {
         out: ["E   ✗ boom"],
     },
     "group rename": {
-        calls: [["changeGroupName", "g1", "New"]],
+        calls: [["changeGroupName", "New", "g1"]],
         out: ['E   ✓ Group renamed to "New"'],
     },
     "group rename [throw]": {
-        calls: [["changeGroupName", "g1", "New"]],
+        calls: [["changeGroupName", "New", "g1"]],
         out: ["E   ✗ boom"],
     },
     "group avatar": {
@@ -722,11 +722,11 @@ const EXPECTED = {
         out: ["E   ✗ boom"],
     },
     "group join": {
-        calls: [["joinGroup", "https://zalo.me/g/x"]],
+        calls: [["joinGroupLink", "https://zalo.me/g/x"]],
         out: ["E   ✓ Joined group"],
     },
     "group join [throw]": {
-        calls: [["joinGroup", "https://zalo.me/g/x"]],
+        calls: [["joinGroupLink", "https://zalo.me/g/x"]],
         out: ["E   ✗ boom"],
     },
     "group members-info": {
@@ -940,8 +940,8 @@ const EXPECTED = {
             [
                 "getGroupBlockedMember",
                 {
-                    page: null,
-                    count: null,
+                    page: 2,
+                    count: 10,
                 },
                 "g1",
             ],
@@ -953,8 +953,8 @@ const EXPECTED = {
             [
                 "getGroupBlockedMember",
                 {
-                    page: null,
-                    count: null,
+                    page: 2,
+                    count: 10,
                 },
                 "g1",
             ],
@@ -1361,7 +1361,7 @@ const EXPECTED = {
                 "getProductCatalogList",
                 {
                     catalogId: "c1",
-                    limit: null,
+                    limit: 7,
                     page: 1,
                 },
             ],
@@ -1374,7 +1374,7 @@ const EXPECTED = {
                 "getProductCatalogList",
                 {
                     catalogId: "c1",
-                    limit: null,
+                    limit: 7,
                     page: 1,
                 },
             ],

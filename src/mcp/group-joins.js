@@ -126,7 +126,7 @@ export class GroupJoinLog {
         const seen = new Set(this.entries.slice(-500).map((r) => this._key(r)));
         const fresh = (records || []).filter((r) => r && r.groupId && r.userId && !seen.has(this._key(r)));
         if (!fresh.length) return 0;
-        this.entries.push(...fresh);
+        for (const rec of fresh) this.entries.push(rec);
         if (this.filePath) {
             try {
                 mkdirSync(dirname(this.filePath), { recursive: true });

@@ -10,6 +10,7 @@ import http from "node:http";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { once } from "node:events";
 import { startQrServer } from "./qr-http-server.js";
 
 const PNG = Buffer.from(
@@ -90,6 +91,18 @@ describe("startQrServer", () => {
         rec = recordConsole();
         handle = startQrServer(join(dir, "none.png"), undefined, [0]);
         assert.equal(handle.url, "http://localhost:18927/qr");
+    });
+
+    it("a requested port is the one really opened", async () => {
+        const probe = http.createServer().listen(0, "127.0.0.1");
+        await once(probe, "listening");
+        const { port } = probe.address();
+        probe.close();
+        await once(probe, "close");
+        process.env.ZALO_JSON_MODE = "1";
+        rec = recordConsole();
+        handle = startQrServer(join(dir, "none.png"), port);
+        assert.equal(JSON.parse(await waitFor(() => rec.out[0])).port, port);
     });
 
     it("human mode prints the four hint lines on stderr", async () => {

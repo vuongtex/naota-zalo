@@ -167,6 +167,7 @@ async function runServer(opts) {
         reconnects: 0,
         quickCloses: 0, // closes in a row that came before a connection turned healthy
         rivalWarned: false,
+        owedSince: null, // start of what a replay that never finished still owes the live feed
         replayRun: 0, // bumped at each connect; an older replay still running stops at its next check
         stopping: false,
     };
@@ -272,12 +273,16 @@ async function runServer(opts) {
         const run = ++link.replayRun;
         const gap = syncLog.currentGap();
         // Any reconnect feeds the live buffer, not only one long enough to be recorded as a gap.
-        const since = replayFeedFrom({ gapFrom: gap ? gap.from : null, lastDropAt: link.droppedAt });
+        const fresh = replayFeedFrom({ gapFrom: gap ? gap.from : null, lastDropAt: link.droppedAt });
+        // When an earlier replay was cut short, this one has to reach back as far as that one did.
+        const since =
+            link.owedSince === null || fresh === null ? (fresh ?? link.owedSince) : Math.min(fresh, link.owedSince);
+        link.owedSince = since;
+        const connectedAt = syncLog.connectedAt;
         try {
             const dm = await replayType(api, 0, run);
             const group = await replayType(api, 1, run);
             if (run !== link.replayRun || !dm || !group) return;
-            syncLog.onBackfill({ dm, group });
             // Name the groups the replay brought that the cache does not know yet, so a recovered message from
             // a new group is not filed under a bare id. Parallel, each lookup bounded by its own timeout.
             const groupIds = new Set(group.raws.map((item) => String(item?.threadId || "")));
@@ -285,8 +290,12 @@ async function runServer(opts) {
                 .filter((id) => id && nameCache.needsName(id))
                 .slice(0, NAME_LOOKUPS_PER_REPLAY);
             await Promise.all(unnamed.map((id) => nameCache.ensureGroupName(api, id)));
+            // Even when the socket dropped meanwhile: these messages are here, and the next replay may not bring
+            // them again. The buffer skips what it already holds. Only then is the outage marked as covered.
+            const recovered = since === null ? 0 : feedMissed(dm.raws.concat(group.raws), since);
+            syncLog.onBackfill({ dm, group }, { connectedAt, since });
             if (run !== link.replayRun) return;
-            const recovered = since === null ? 0 : feedMissed([...dm.raws, ...group.raws], since);
+            link.owedSince = null;
             say(replaySummary(dm, group, historyStore.threadIds().length, gap, recovered));
         } catch (e) {
             say("[mcp] History backfill failed (non-fatal):", e.message);

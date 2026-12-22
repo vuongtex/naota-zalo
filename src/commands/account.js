@@ -113,11 +113,11 @@ export function registerAccountCommands(program) {
             clearSession();
             try {
                 await loginWithCredentials(saved, target.proxy || null);
+                setActive(id);
             } catch (e) {
                 error(`Switch failed: ${e.message}`);
                 return;
             }
-            setActive(id);
             success(`Switched to ${id}`);
         });
 

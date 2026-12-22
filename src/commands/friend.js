@@ -9,6 +9,7 @@
 
 import { getApi } from "../core/zalo-client.js";
 import { success, error, info, output } from "../utils/output.js";
+import { intOption } from "../utils/int-option.js";
 
 /** First non-empty name field of a Zalo profile-like object, or "?". */
 function nameOf(person, extraKeys = []) {
@@ -246,7 +247,7 @@ export function registerFriendCommands(program) {
         .description("Show when this user was last seen online")
         .action(
             guarded(async (userId) => {
-                output(await getApi().getLastOnline(userId), asJson());
+                output(await getApi().lastOnline(userId), asJson());
             }),
         );
 
@@ -287,8 +288,8 @@ export function registerFriendCommands(program) {
     group
         .command("alias-list")
         .description("Show the nicknames you have given friends")
-        .option("-p, --page <n>", "Which page to fetch", parseInt, 1)
-        .option("-c, --count <n>", "How many per page", parseInt, 100)
+        .option("-p, --page <n>", "Which page to fetch", intOption, 1)
+        .option("-c, --count <n>", "How many per page", intOption, 100)
         .action(
             guarded(
                 async (opts) => {

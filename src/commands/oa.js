@@ -12,6 +12,7 @@ import { registerOAListenCommand } from "./oa-listen.js";
 import { registerOAInitCommand } from "./oa-init.js";
 import * as api from "../core/oa-client.js";
 import { success, error, info, warning, output } from "../utils/output.js";
+import { escapeHtml } from "../utils/html-escape.js";
 
 const OA_FLAG = "--oa-id <id>";
 const KIND_FLAG = "-m, --msg-type <type>";
@@ -105,7 +106,12 @@ export function registerOACommands(program) {
             const reply = await api.refreshAccessToken(saved.refreshToken, saved.appId, saved.secretKey);
             if (reply.error) throw new Error(tokenProblem("Refresh error", reply));
             api.saveOACreds(
-                { accessToken: reply.access_token, refreshToken: reply.refresh_token, expiresIn: reply.expires_in },
+                {
+                    accessToken: reply.access_token,
+                    // Zalo may leave it out; the stored one is then still the only way to refresh again.
+                    refreshToken: reply.refresh_token || saved.refreshToken,
+                    expiresIn: reply.expires_in,
+                },
                 opts.oaId,
             );
             show({ ok: true, expires_in: reply.expires_in }, () =>
@@ -479,6 +485,12 @@ async function startOAuthLogin(opts, asJson) {
         res.end(html);
     };
 
+    // The redirect was handled, one way or the other: stop the two-minute clock with the listener.
+    const settle = () => {
+        clearTimeout(giveUp);
+        listener.close();
+    };
+
     const listener = createServer(async (req, res) => {
         if (!req.url?.startsWith("/callback")) {
             res.writeHead(404);
@@ -491,9 +503,10 @@ async function startOAuthLogin(opts, asJson) {
 
         if (!code) {
             const reason = query.get("error_description") || "No authorization code received";
-            page(res, 400, `<h2>Login failed</h2><p>${reason}</p>`);
+            page(res, 400, `<h2>Login failed</h2><p>${escapeHtml(reason)}</p>`);
             if (!asJson()) error(reason);
-            listener.close();
+            process.exitCode = 1;
+            settle();
             return;
         }
 
@@ -518,10 +531,11 @@ async function startOAuthLogin(opts, asJson) {
                 info(`Token expires in ${lifetimeHours(grant.expires_in)}h — use 'oa refresh' to renew`);
             });
         } catch (problem) {
-            page(res, 500, `<h2>Login failed</h2><p>${problem.message}</p>`);
+            page(res, 500, `<h2>Login failed</h2><p>${escapeHtml(problem.message)}</p>`);
             error(problem.message);
+            process.exitCode = 1;
         } finally {
-            listener.close();
+            settle();
         }
     });
 
@@ -531,7 +545,7 @@ async function startOAuthLogin(opts, asJson) {
         if (!asJson()) info(`Waiting for callback on ${host}:${opts.port}...`);
     });
 
-    setTimeout(() => {
+    const giveUp = setTimeout(() => {
         if (!asJson()) warning("Login timed out (2 min). Try again.");
         listener.close();
         process.exit(1);

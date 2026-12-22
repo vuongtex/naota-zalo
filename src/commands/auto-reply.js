@@ -5,6 +5,7 @@
 
 import { getApi } from "../core/zalo-client.js";
 import { success, error, output } from "../utils/output.js";
+import { intOption } from "../utils/int-option.js";
 
 /**
  * Shared time window / audience flags. `--enable` must be declared before `--no-enable`: commander
@@ -15,9 +16,9 @@ function withRuleFlags(cmd, enableHelp, disableHelp, enableDefault, uidsHelp) {
     else cmd.option("--enable", enableHelp, enableDefault);
     return cmd
         .option("--no-enable", disableHelp)
-        .option("--start <ms>", "When the rule starts, epoch milliseconds", parseInt, 0)
-        .option("--end <ms>", "When the rule stops, epoch milliseconds", parseInt, 0)
-        .option("--scope <n>", "Who gets the reply: 0=all, 1=friends, 2=strangers", parseInt, 0)
+        .option("--start <ms>", "When the rule starts, epoch milliseconds", intOption, 0)
+        .option("--end <ms>", "When the rule stops, epoch milliseconds", intOption, 0)
+        .option("--scope <n>", "Who gets the reply: 0=all, 1=friends, 2=strangers", intOption, 0)
         .option("--uids <ids...>", uidsHelp);
 }
 

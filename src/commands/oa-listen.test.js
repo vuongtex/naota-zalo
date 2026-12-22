@@ -239,6 +239,16 @@ describe("oa listen request handling", () => {
         assert.equal(digest(), "7ec16b296b25d8a34cc26e3a4d8f46eeb14156d0c32d5bea57ad6eb28e8431bc");
     });
 
+    it("treats an event named like an object member as any unknown event", async () => {
+        const h = await startListener(["oa", "listen", "--no-verify"]);
+        for (const name of ["toString", "constructor", "__proto__"]) {
+            trace = [];
+            const r = send(h, { method: "POST", url: "/webhook", body: `{"event_name":"${name}"}` });
+            assert.equal(r.status, 200);
+            assert.ok(trace.some((t) => t[0] === "err" && t[1].includes(`[${name}]`)));
+        }
+    });
+
     it("prints events as JSON with _received_at in --json mode", async () => {
         const h = await startListener(["--json", "oa", "listen", "--no-verify"]);
         trace = [];

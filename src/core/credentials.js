@@ -8,6 +8,7 @@
 import fs from "fs";
 import path from "path";
 import os from "os";
+import { writeFileAtomic } from "../utils/atomic-write.js";
 
 export const CONFIG_DIR = path.join(os.homedir(), ".zalo-agent-cli");
 export const CREDENTIALS_DIR = path.join(CONFIG_DIR, "credentials");
@@ -26,8 +27,7 @@ const fileOf = (ownId) => path.join(CREDENTIALS_DIR, "cred_" + ownId + ".json");
 export function saveCredentials(ownId, creds) {
     fs.mkdirSync(CREDENTIALS_DIR, { recursive: true });
     const file = fileOf(ownId);
-    fs.writeFileSync(file, JSON.stringify(creds, null, 2), "utf-8");
-    fs.chmodSync(file, OWNER_ONLY);
+    writeFileAtomic(file, JSON.stringify(creds, null, 2), { mode: OWNER_ONLY });
     return file;
 }
 

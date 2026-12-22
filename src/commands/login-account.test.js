@@ -11,10 +11,11 @@
 import { test, before, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { register } from "node:module";
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, statSync } from "node:fs";
+import fs from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
+const { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync, statSync } = fs;
 const HOME = mkdtempSync(join(tmpdir(), "nz-login-"));
 process.env.HOME = HOME;
 process.env.USERPROFILE = HOME;
@@ -22,7 +23,7 @@ process.env.FORCE_COLOR = "0";
 delete process.env.ZALO_JSON_MODE;
 
 const FAKE_ZCA = `
-export const LoginQRCallbackEventType = { QRCodeGenerated: 0, QRCodeExpired: 1, QRCodeScanned: 2 };
+export const LoginQRCallbackEventType = { QRCodeGenerated: 0, QRCodeExpired: 1, QRCodeScanned: 2, QRCodeDeclined: 3 };
 export class Zalo {
     constructor(opts) { this.opts = opts; globalThis.__zcaStub.made.push(this); }
     async login(c) { this.loginArg = c; return globalThis.__zcaStub.onLogin(c); }
@@ -268,6 +269,44 @@ test("login QR failure: login_error line in JSON mode, red line otherwise, exit 
     r = await run("login");
     assert.deepEqual(r.err, ["  ● Generating QR code... Scan with Zalo mobile app.", "  ✗ Login failed: declined"]);
     assert.equal(r.exitCode, 1);
+});
+
+test("login --json: a decline on the phone prints one login_error line and exits 1", async () => {
+    stub.onQR = (cb) => {
+        cb({ type: 0, data: { image: PNG_B64 } });
+        cb({ type: 3, actions: {} });
+        return new Promise(() => {});
+    };
+    const r = await Promise.race([run("--json", "login"), new Promise((done) => setTimeout(done, 500, null))]);
+    assert.ok(r, "login still waiting after a decline");
+    const last = JSON.parse(r.out.split("\n").at(-1));
+    assert.equal(last.event, "login_error");
+    assert.match(last.message, /Từ chối/);
+    assert.equal(r.exitCode, 1);
+    assert.equal(stub.servers[0].closed, 1);
+});
+
+test("account switch: a registry that cannot be written is a failed switch, not a crash", async () => {
+    accounts.addAccount("a1", "Alice");
+    credentials.saveCredentials("a1", { imei: "x" });
+    const { renameSync, writeFileSync: write } = fs;
+    const full = () => {
+        throw new Error("disk full");
+    };
+    // Signing in works; saving the choice afterwards does not.
+    stub.onLogin = async () => {
+        fs.renameSync = full;
+        fs.writeFileSync = full;
+        return api("a1");
+    };
+    let r;
+    try {
+        r = await run("account", "switch", "a1");
+    } finally {
+        fs.renameSync = renameSync;
+        fs.writeFileSync = write;
+    }
+    assert.equal(r.err.at(-1), "  ✗ Switch failed: disk full");
 });
 
 // ---------- logout / status / whoami ----------

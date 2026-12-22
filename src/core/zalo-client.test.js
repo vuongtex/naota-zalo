@@ -18,7 +18,7 @@ delete process.env.ZALO_JSON_MODE;
 
 // Stand-in for zca-js. It records every instance and defers behaviour to globalThis.__zcaStub.
 const FAKE_ZCA = `
-export const LoginQRCallbackEventType = { QRCodeGenerated: 0, QRCodeExpired: 1, QRCodeScanned: 2 };
+export const LoginQRCallbackEventType = { QRCodeGenerated: 0, QRCodeExpired: 1, QRCodeScanned: 2, QRCodeDeclined: 3 };
 export class Zalo {
     constructor(opts) { this.opts = opts; globalThis.__zcaStub.made.push(this); }
     async login(c) { this.loginArg = c; return globalThis.__zcaStub.onLogin(c); }
@@ -136,7 +136,7 @@ test("loginWithQR passes null options and forwards only QR-generated events", as
     stub.onQR = async (cb) => {
         cb({ type: 2, data: "scan" });
         cb({ type: 0, data: { image: "AAA" } });
-        cb({ type: 1 });
+        cb({ type: 4 });
         return fakeApi("q9");
     };
     const res = await zc.loginWithQR(null, (e) => seen.push(e));
@@ -151,6 +151,30 @@ test("loginWithQR passes null options and forwards only QR-generated events", as
     };
     await zc.loginWithQR();
     assert.equal(zc.getOwnId(), "q8");
+});
+
+test("a decline on the phone or an expired code ends the QR sign-in instead of waiting for good", async () => {
+    for (const [type, words] of [
+        [3, /Từ chối.*declined/],
+        [1, /hết hạn.*expired/],
+    ]) {
+        let aborted = 0;
+        // zca-js reports the event and then never settles its own promise.
+        stub.onQR = (cb) => {
+            setImmediate(() => cb({ type, actions: { abort: () => aborted++ } }));
+            return new Promise(() => {});
+        };
+        const outcome = await Promise.race([
+            zc.loginWithQR().then(
+                () => "signed in",
+                (e) => e.message,
+            ),
+            new Promise((r) => setTimeout(r, 500, "still waiting")),
+        ]);
+        assert.match(outcome, words);
+        assert.equal(aborted, 1);
+        assert.equal(zc.isLoggedIn(), false);
+    }
 });
 
 test("extractCredentials picks imei, cookie, userAgent and language from the context", () => {

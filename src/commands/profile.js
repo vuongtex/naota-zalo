@@ -6,6 +6,7 @@
 import { resolve } from "path";
 import { getApi } from "../core/zalo-client.js";
 import { success, error, info, output } from "../utils/output.js";
+import { intOption } from "../utils/int-option.js";
 
 const OFF_ON = { 0: "disabled", 1: "enabled" };
 const HIDE_SHOW = { 0: "hidden", 1: "visible" };
@@ -176,8 +177,8 @@ export function registerProfileCommands(program) {
     profile
         .command("avatars")
         .description("List pictures in your avatar gallery")
-        .option("-c, --count <n>", "How many per page", parseInt, 50)
-        .option("-p, --page <n>", "Which page", parseInt, 1)
+        .option("-c, --count <n>", "How many per page", intOption, 50)
+        .option("-p, --page <n>", "Which page", intOption, 1)
         .action(
             guarded("Get avatars failed", async ({ count, page }) => {
                 output(await getApi().getAvatarList(count, page), asJson());

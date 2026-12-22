@@ -21,6 +21,7 @@ import { error, info, output, success } from "../utils/output.js";
 import { maskProxy } from "../utils/proxy-helpers.js";
 import { getQRPath, displayQR } from "../utils/qr-display.js";
 import { startQrServer } from "../utils/qr-http-server.js";
+import { intOption } from "../utils/int-option.js";
 
 const DEFAULT_QR_PORT = 18927;
 
@@ -96,7 +97,7 @@ export function registerLoginCommands(program) {
         .option("-p, --proxy <url>", "Proxy to use (http, https or socks5://[user:pass@]host:port)")
         .option("-n, --name <label>", "Label to remember this account by", "")
         .option("--qr-url", "Serve the QR image on a local web page (headless machines, VPS)")
-        .option("-q, --qr-port <port>", "Port of the local QR page (18927 when not set)", parseInt)
+        .option("-q, --qr-port <port>", "Port of the local QR page (18927 when not set)", intOption)
         .option("--credentials <path>", "Sign in from an exported credentials file instead of a QR scan")
         .action(async (opts) => {
             if (opts.credentials) await loginFromFile(opts);
