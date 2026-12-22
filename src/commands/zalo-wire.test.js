@@ -63,7 +63,7 @@ async function realApi() {
         assert.ok(existsSync(file), `zca-js has no ${name}`);
         base[name] = (await import(pathToFileURL(file).href))[`${name}Factory`](ctx, base);
     }
-    base.getGroupChatHistory = async (id) => groupHistory(id);
+    base.getCloudMessage = async (id) => groupHistory(id);
     return base;
 }
 

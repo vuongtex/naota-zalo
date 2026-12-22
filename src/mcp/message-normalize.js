@@ -100,6 +100,7 @@ export function normalizeMessage(msg, timestamp = Date.now()) {
 export function toHistoryMessage(msg, fallbackTs = Date.now()) {
     const d = msg.data ?? {};
     const body = resolveContent(d.content, d.msgType);
+    const link = (!body.isText && d.content?.href) || null;
     return {
         msgId: d.msgId,
         cliMsgId: idOrNull(d.cliMsgId),
@@ -111,6 +112,8 @@ export function toHistoryMessage(msg, fallbackTs = Date.now()) {
         text: body.text,
         timestamp: has(d.ts) ? Number(d.ts) : fallbackTs,
         type: body.type,
+        // Kept so a picture or file can still be fetched when the live entry is gone.
+        ...(link ? { attachment: { type: d.msgType, url: link, description: d.content.title || null } } : {}),
         replyTo: extractReplyTo(msg),
         mentions: extractMentions(msg),
     };

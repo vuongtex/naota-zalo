@@ -534,7 +534,7 @@
         },
         "all": {
             "argv": "--json conv delete 123 --type 1",
-            "calls": [["getGroupChatHistory", "123", 50]],
+            "calls": [["getCloudMessage", "123"]],
             "out": [
                 [
                     "err",
@@ -1576,18 +1576,24 @@
     "group history": {
         "bare": {
             "argv": "--json group history 123",
-            "calls": [["getGroupChatHistory", "123", 20]],
+            "calls": [["getCloudMessage", "123", null, {}]],
             "out": [
-                ["out", "{\n  \"groupId\": \"123\",\n  \"count\": 0,\n  \"hasMore\": false,\n  \"messages\": []\n}"]
+                [
+                    "err",
+                    "  ✗ Get history failed: Zalo shows none to this sign-in, and no message of this group is saved on this machine yet"
+                ]
             ],
             "exitCode": null,
             "thrown": null
         },
         "all": {
             "argv": "--json group history 123 --count 1",
-            "calls": [["getGroupChatHistory", "123", 1]],
+            "calls": [["getCloudMessage", "123", null, {}]],
             "out": [
-                ["out", "{\n  \"groupId\": \"123\",\n  \"count\": 0,\n  \"hasMore\": false,\n  \"messages\": []\n}"]
+                [
+                    "err",
+                    "  ✗ Get history failed: Zalo shows none to this sign-in, and no message of this group is saved on this machine yet"
+                ]
             ],
             "exitCode": null,
             "thrown": null

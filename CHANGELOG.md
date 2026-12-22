@@ -2,6 +2,26 @@
 
 All notable changes to naota-zalo. Newest first.
 
+## [1.13.2] - 2026-12-23
+
+### Fixed
+- **Reading a group's past messages works again, as far as Zalo allows.** Zalo closed the address behind
+  `group history` in 2026, so the command always failed. It now uses the service Zalo's own web app uses.
+  - Zalo only shows messages sent after this account signed in here. What Zalo leaves out is filled from the
+    messages saved on this machine, pictures included.
+  - The answer says where it came from (`source`: `zalo`, `local` or `both`) and carries `complete`. When messages
+    may be missing, `complete` is false and `note` says why. With nothing to show it is an error, not an empty list.
+  - It never waits more than 25 seconds for Zalo.
+- `msg history -t 1` reads the same way. It no longer opens a second connection, which used to disconnect the running
+  MCP server. For a direct chat, no answer from Zalo is now reported instead of shown as "0 messages".
+- `conv delete` of a group looks up the last message through the same service.
+- **`sync.complete` is stricter.** If Zalo says there is nothing older after an outage, but does not bring back messages
+  this machine already had from before it, the outage is no longer counted as covered.
+
+### Changed
+- Saved messages keep the link of a picture or file (`attachment`), so it can be found after the live entry is gone.
+- zca-js is fixed at 2.4.0. Before, each install took whatever version was newest that day.
+
 ## [1.13.1] - 2026-12-22
 
 ### Fixed

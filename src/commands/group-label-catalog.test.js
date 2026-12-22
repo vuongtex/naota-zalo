@@ -8,10 +8,15 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sep } from "node:path";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, sep } from "node:path";
 import { Command } from "commander";
 
 process.env.TZ = "UTC";
+// Some commands read the saved history: a throwaway home folder, set before any src module loads.
+process.env.HOME = mkdtempSync(join(tmpdir(), "nz-glc-"));
+process.env.USERPROFILE = process.env.HOME;
 
 const { __setSessionForTests, clearSession } = await import("../core/zalo-client.js");
 const { registerGroupCommands } = await import("./group.js");
@@ -36,8 +41,8 @@ const RICH = {
         }
         return { gridInfoMap: map };
     },
-    getGroupChatHistory: () => ({
-        more: 1,
+    getCloudMessage: () => ({
+        hasMore: 1,
         groupMsgs: [
             {
                 isSelf: true,
@@ -54,12 +59,14 @@ const RICH = {
                 },
             },
             {
-                msgId: "m2",
-                uidFrom: "u2",
-                idTo: "g1",
-                msgType: "chat.photo",
-                content: { href: "x" },
-                ts: 1767229200000,
+                data: {
+                    msgId: "m2",
+                    uidFrom: "u2",
+                    idTo: "g1",
+                    msgType: "chat.photo",
+                    content: { href: "x" },
+                    ts: 1767229200000,
+                },
             },
             { data: { msgId: "m3", uidFrom: "u4", content: { a: 1 }, ts: "1767232800000" } },
         ],
@@ -138,8 +145,8 @@ const SCENARIOS = {
     "group list empty": ["group", "list"],
     "group create": ["group", "create", "Team", "u1", "u2"],
     "group info": ["group", "info", "g1"],
-    "group history": ["group", "history", "g1", "-n", "5"],
-    "group history json": ["--json", "group", "history", "g1"],
+    "group history": ["group", "history", "g1", "-n", "3"],
+    "group history json": ["--json", "group", "history", "g1", "-n", "3"],
     "group members": ["group", "members", "1001"],
     "group add-member": ["group", "add-member", "g1", "u1", "u2"],
     "group remove-member": ["group", "remove-member", "g1", "u1"],
@@ -605,7 +612,7 @@ const EXPECTED = {
         out: ["E   ✗ boom"],
     },
     "group history": {
-        calls: [["getGroupChatHistory", "g1", 5]],
+        calls: [["getCloudMessage", "g1", null, {}]],
         out: [
             "E   ● 3 message(s) in group g1",
             "E   ● (more messages available)",
@@ -616,13 +623,15 @@ const EXPECTED = {
         ],
     },
     "group history [throw]": {
-        calls: [["getGroupChatHistory", "g1", 5]],
-        out: ["E   ✗ Get history failed: boom"],
+        calls: [["getCloudMessage", "g1", null, {}]],
+        out: [
+            "E   ✗ Get history failed: Zalo refused (boom), and no message of this group is saved on this machine yet",
+        ],
     },
     "group history json": {
-        calls: [["getGroupChatHistory", "g1", 20]],
+        calls: [["getCloudMessage", "g1", null, {}]],
         out: [
-            'O {\n  "groupId": "g1",\n  "count": 3,\n  "hasMore": true,\n  "messages": [\n    {\n      "msgId": "m1",\n      "cliMsgId": "c1",\n      "fromUid": "u1",\n      "groupId": "g1",\n      "msgType": "webchat",\n      "content": "hello there hello there hello there hello there hello there hello there hello there hello there hello there hello there ",\n      "timestamp": 1767225600000,\n      "isoTime": "2026-01-01T00:00:00.000Z",\n      "isSelf": true,\n      "mentions": [\n        {\n          "uid": "u2"\n        }\n      ],\n      "quote": {\n        "ownerId": "u3",\n        "msg": "q",\n        "msgId": "gm"\n      }\n    },\n    {\n      "msgId": "m2",\n      "fromUid": "u2",\n      "groupId": "g1",\n      "msgType": "chat.photo",\n      "content": {\n        "href": "x"\n      },\n      "timestamp": 1767229200000,\n      "isoTime": "2026-01-01T01:00:00.000Z",\n      "isSelf": false\n    },\n    {\n      "msgId": "m3",\n      "fromUid": "u4",\n      "content": {\n        "a": 1\n      },\n      "timestamp": 1767232800000,\n      "isoTime": "2026-01-01T02:00:00.000Z",\n      "isSelf": false\n    }\n  ]\n}',
+            'O {\n  "groupId": "g1",\n  "count": 3,\n  "hasMore": true,\n  "complete": true,\n  "source": "zalo",\n  "messages": [\n    {\n      "msgId": "m1",\n      "cliMsgId": "c1",\n      "fromUid": "u1",\n      "groupId": "g1",\n      "msgType": "webchat",\n      "content": "hello there hello there hello there hello there hello there hello there hello there hello there hello there hello there ",\n      "timestamp": 1767225600000,\n      "isoTime": "2026-01-01T00:00:00.000Z",\n      "isSelf": true,\n      "mentions": [\n        {\n          "uid": "u2"\n        }\n      ],\n      "quote": {\n        "ownerId": "u3",\n        "msg": "q",\n        "msgId": "gm"\n      }\n    },\n    {\n      "msgId": "m2",\n      "fromUid": "u2",\n      "groupId": "g1",\n      "msgType": "chat.photo",\n      "content": {\n        "href": "x"\n      },\n      "timestamp": 1767229200000,\n      "isoTime": "2026-01-01T01:00:00.000Z",\n      "isSelf": false\n    },\n    {\n      "msgId": "m3",\n      "fromUid": "u4",\n      "content": {\n        "a": 1\n      },\n      "timestamp": 1767232800000,\n      "isoTime": "2026-01-01T02:00:00.000Z",\n      "isSelf": false\n    }\n  ]\n}',
         ],
     },
     "group members": {

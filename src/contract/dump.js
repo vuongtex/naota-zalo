@@ -78,6 +78,8 @@ const NOT_RUN = /^(listen|mcp|login|oa|account|msg history)( |$)/;
 // zca-js keeps one file per API method. The fake answers only to those, so a command calling a method that does
 // not exist fails here the way it does against the real library.
 const ZCA_APIS = join(dirname(fileURLToPath(import.meta.resolve("zca-js"))), "apis");
+// Still in zca-js, but Zalo closed its address: every call answers 404.
+const CLOSED = new Set(["getGroupChatHistory"]);
 const isRealMethod = (name) => existsSync(join(ZCA_APIS, `${name}.js`));
 
 function fakeApi(calls) {
@@ -91,6 +93,7 @@ function fakeApi(calls) {
                 if (!isRealMethod(prop) && !added.has(prop)) return undefined;
                 return async (...args) => {
                     if (prop === "custom") return void added.add(args[0]);
+                    if (CLOSED.has(prop)) throw new Error("Request failed with status code 404");
                     calls.push([prop, ...args.map((a) => (typeof a === "function" ? "<fn>" : a))]);
                     return { fake: prop, data: [], items: [], status: 0 };
                 };

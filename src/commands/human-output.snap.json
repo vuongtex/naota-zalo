@@ -590,7 +590,7 @@
     },
     "conv delete": {
         "calls": [
-            ["getGroupChatHistory", "g9", 50],
+            ["getCloudMessage", "g9"],
             [
                 "deleteChat",
                 {

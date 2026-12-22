@@ -256,6 +256,11 @@ export class HistoryStore {
         return [...this._threads.values()].reduce((sum, msgs) => sum + msgs.length, 0);
     }
 
+    /** The stored lists themselves, one per conversation, oldest first. Read only. */
+    threads() {
+        return this._threads.values();
+    }
+
     /** Conversations that have an entry. */
     threadIds() {
         return [...this._threads.keys()];
