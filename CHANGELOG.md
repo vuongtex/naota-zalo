@@ -2,6 +2,21 @@
 
 All notable changes to naota-zalo. Newest first.
 
+## [1.13.0] - 2026-12-22
+
+### Changed
+- **The code is now NAOTA's own.** Every module and test was rewritten from scratch. Nothing you use
+  changes: the same commands and options, the same MCP tools and inputs, the same messages and JSON,
+  and the same `~/.zalo-agent-cli` folder, so you stay signed in after updating.
+  - A contract test (`src/contract/`) records the commands, what each one sends to Zalo and prints,
+    and every MCP tool schema, and fails if any of it moves.
+  - The earlier releases' MIT notice for zalo-agent-cli is kept in `THIRD_PARTY_NOTICES.md`.
+- Also includes the 1.12.0 fix (groups joined after start-up get their name), which had no release of its own.
+
+### Fixed
+- `oa login` printed nothing and crashed after the 2-minute timeout; it now says "Login timed out" and exits 1.
+- Tests no longer write a QR image into the real home folder on Windows.
+
 ## [1.12.0] - 2026-11-19
 
 ### Fixed

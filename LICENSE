@@ -9,4 +9,7 @@ Hoàng Ngọc Vương công bố tại https://vuong.ai/terms.
 Các thư viện bên thứ ba cài qua package.json (zca-js và các gói khác) giữ giấy phép riêng
 của chúng.
 
+Các bản v1.0.0 tới v1.12.0 dựa trên zalo-agent-cli của Phuc Minh Pham (giấy phép MIT). Thông báo
+MIT đó được giữ trong THIRD_PARTY_NOTICES.md cho các bản cũ. Từ v1.13.0 mã đã được viết lại toàn bộ.
+
 Copyright (c) 2026 Hoang Ngoc Vuong (vuong.ai). All rights reserved.
