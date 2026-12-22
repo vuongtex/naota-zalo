@@ -7,6 +7,8 @@
 import { resolve } from "path";
 import { getApi } from "../core/zalo-client.js";
 import { isListening, needsLiveConfirm, sendAttachments, UPLOAD_CONFIRM_TIMEOUT_MS } from "../core/send-files.js";
+import { readGroupMessages } from "../core/group-messages.js";
+import { storedMessages } from "../core/stored-messages.js";
 import { extractMessageText } from "../utils/extract-message-text.js";
 import { success, error, info, output } from "../utils/output.js";
 import { intOption } from "../utils/int-option.js";
@@ -192,7 +194,7 @@ function startHistoryListener(api) {
     });
 }
 
-/** Ask for one page of older messages; resolves with `[]` when nothing arrives within `waitMs`. */
+/** Ask for one page of older messages; resolves with null when nothing arrives within `waitMs`. */
 function requestPage(api, threadType, beforeId, waitMs) {
     return new Promise((done) => {
         let timer = null;
@@ -203,7 +205,7 @@ function requestPage(api, threadType, beforeId, waitMs) {
         };
         timer = setTimeout(() => {
             api.listener.removeListener("old_messages", onPage);
-            done([]);
+            done(null);
         }, waitMs);
         api.listener.on("old_messages", onPage);
         api.listener.requestOldMessages(threadType, beforeId);
@@ -225,19 +227,35 @@ function historyRow(raw) {
     };
 }
 
+/** The same row for a message taken from the history saved on this machine. */
+const savedRow = ({ msgId, threadId, senderId, senderName, text, timestamp, type }) => ({
+    msgId,
+    threadId,
+    senderId: senderId || null,
+    senderName: senderName || null,
+    text,
+    timestamp,
+    type,
+});
+
 /** Old messages come back for every chat: keep those in the thread or sent by that user id. */
 function belongsTo(raw, threadId) {
     const want = String(threadId);
     return String(raw.threadId || "") === want || String(raw.data?.uidFrom || "") === want;
 }
 
-/** Page backwards until `limit` rows are kept, a page is empty, or the cursor stops moving. */
+/**
+ * Page backwards until `limit` rows are kept, a page is empty, or the cursor stops moving. `answered` is false
+ * when Zalo left a request unanswered, so what is there may stop short.
+ */
 async function collectHistory(api, threadId, threadType, limit, waitMs) {
     const rows = [];
     let cursor = null;
     let more = true;
+    let answered = true;
     while (more && rows.length < limit) {
         const page = await requestPage(api, threadType, cursor, waitMs);
+        if (page === null) answered = false;
         if (!page || page.length === 0) break;
         for (const raw of page) {
             if (rows.length >= limit) break;
@@ -248,7 +266,32 @@ async function collectHistory(api, threadId, threadType, limit, waitMs) {
         if (!next || next === cursor) more = false;
         cursor = next;
     }
-    return rows.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    return { rows: rows.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)), answered };
+}
+
+/** A direct chat, over a WebSocket of its own; what Zalo leaves out is filled from the saved history. */
+async function directHistory(api, threadId, limit, waitMs) {
+    await startHistoryListener(api);
+    const { rows, answered } = await collectHistory(api, threadId, 0, limit, waitMs);
+    api.listener.stop();
+    if (answered && rows.length >= limit) return { messages: rows, complete: true };
+    const seen = new Set(rows.map((r) => String(r.msgId)));
+    const saved = storedMessages(threadId, 0).filter((m) => !seen.has(String(m.msgId)));
+    const merged = rows.concat(saved.map(savedRow));
+    if (!answered && merged.length === 0) {
+        throw new Error("Zalo sent no old messages in time, and none of this chat are saved on this machine yet");
+    }
+    merged.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+    const note = answered
+        ? "Zalo only replays about two weeks, from after this account signed in here; older messages may be missing."
+        : "Zalo did not answer in time; older or missed messages may be missing here.";
+    return { messages: merged.slice(-limit), complete: false, note };
+}
+
+/** A group, through Zalo's cloud message service: no WebSocket, so a running MCP server keeps its connection. */
+async function groupHistory(api, threadId, limit) {
+    const { items, complete, note } = await readGroupMessages(api, threadId, limit);
+    return { messages: items.map((m) => (m.raw ? historyRow(m.raw) : savedRow(m.saved))), complete, note };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -529,34 +572,41 @@ export function registerMsgCommands(program) {
     );
 
     withThreadType(
-        msg.command("history <threadId>").description("Read past messages of a chat or group over the live WebSocket"),
+        msg
+            .command("history <threadId>")
+            .description("Read past messages of a chat (over a WebSocket of its own) or of a group"),
         "Conversation kind: 0=User (DM), 1=Group",
     )
         .option("-n, --limit <n>", "Most messages to return (pages are fetched until this many)", "50")
-        .option("--timeout <ms>", "Milliseconds to wait for each page", "15000")
+        .option("--timeout <ms>", "Milliseconds to wait for each page of a direct chat", "15000")
         .action(async (threadId, opts) => {
             const jsonMode = json();
             const threadType = Number(opts.type);
             const limit = Number(opts.limit);
             try {
+                if (!Number.isInteger(limit) || limit < 1) throw new Error("--limit must be a whole number above 0");
                 if (!jsonMode && limit > 100) {
                     info(
                         `Warning: fetching up to ${limit} messages. Large history may use significant memory and bandwidth.`,
                     );
                 }
                 const api = getApi();
-                await startHistoryListener(api);
-                const messages = await collectHistory(api, threadId, threadType, limit, Number(opts.timeout));
                 const kind = threadType === 0 ? "dm" : "group";
-                output({ threadId, threadType: kind, count: messages.length, messages }, jsonMode, () => {
+                const { messages, complete, note } =
+                    kind === "dm"
+                        ? await directHistory(api, threadId, limit, Number(opts.timeout))
+                        : await groupHistory(api, threadId, limit);
+                const result = { threadId, threadType: kind, count: messages.length, complete };
+                if (note) result.note = note;
+                output({ ...result, messages }, jsonMode, () => {
                     success(`${messages.length} message(s) from ${threadId}`);
+                    if (note) info(note);
                     for (const row of messages) {
                         const when = row.timestamp ? new Date(row.timestamp).toLocaleString() : "?";
                         const who = row.senderName || row.senderId || "?";
                         console.log(`  [${when}] ${who}: ${(row.text || "").slice(0, 200)}`);
                     }
                 });
-                api.listener.stop();
                 process.exit(0);
             } catch (e) {
                 // The listener is left as is here: the process ends on the next line.

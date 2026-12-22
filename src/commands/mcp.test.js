@@ -69,6 +69,7 @@ if (typeof mock.module !== "function") {
         initThrows: false,
         nameGate: null,
         marked: [],
+        stored: [],
     });
 
     const url = (p) => new URL(p, import.meta.url).href;
@@ -152,6 +153,9 @@ if (typeof mock.module !== "function") {
             );
             return msgs.length;
         }
+        threads() {
+            return env.stored;
+        }
         threadIds() {
             return ["t1", "t2", "t3"];
         }
@@ -173,7 +177,7 @@ if (typeof mock.module !== "function") {
             return env.gap;
         }
         onBackfill({ dm, group }, replay) {
-            env.marked.push(replay);
+            env.marked.push({ ...replay, exhausted: [dm.exhausted, group.exhausted] });
             const brief = (r) => ({
                 ingested: r.ingested,
                 oldestTs: r.oldestTs,
@@ -840,6 +844,23 @@ if (typeof mock.module !== "function") {
         const fed = trace.filter((e) => e[0] === "buffer.push").map((e) => e[2].id);
         assert.deepEqual(fed, ["old"]);
         assert.equal(env.marked.at(-1).since, asked);
+    });
+
+    test("groups that Zalo did not replay are not reported as covered", async () => {
+        const api = fakeApi("a");
+        env.api = api;
+        await start();
+        env.gap = { from: T0 - 60_000, to: T0, recovered: false };
+        // Both kinds were busy an hour before the outage; only the direct chats come back.
+        env.stored = [
+            [{ threadType: "dm", timestamp: T0 - 3_600_000 }],
+            [{ threadType: "group", timestamp: T0 - 3_600_000 }],
+        ];
+        api.oldPages[0] = [[raw({}, { msgId: "seen", ts: String(T0 - 3_600_000) })], []];
+        api.oldPages[1] = [[]];
+        api.listener.emit("connected");
+        await settle();
+        assert.deepEqual(env.marked.at(-1).exhausted, [true, false]);
     });
 
     test("listener errors are rate limited", async () => {

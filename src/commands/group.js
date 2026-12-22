@@ -6,6 +6,8 @@
 import { resolve } from "path";
 import { getApi } from "../core/zalo-client.js";
 import { success, error, info, output } from "../utils/output.js";
+import { readGroupMessages } from "../core/group-messages.js";
+import { leaveIfAbandoned } from "../utils/deadline.js";
 import { describeItem, editNote, listBoard, pinActFrom, PIN_ACT } from "../core/group-notes.js";
 import { intOption } from "../utils/int-option.js";
 
@@ -58,6 +60,23 @@ function flattenGroupMessage(entry) {
     if (body.mentions) flat.mentions = body.mentions;
     if (body.quote) flat.quote = { ownerId: body.quote.ownerId, msg: body.quote.msg, msgId: body.quote.globalMsgId };
     return flat;
+}
+
+/** The same flat shape for a message taken from the history saved on this machine. */
+function flattenSaved(m, groupId) {
+    const isText = m.type === "text";
+    const link = m.attachment?.url || (/^https?:/.test(m.text || "") ? m.text : null);
+    return {
+        msgId: m.msgId,
+        cliMsgId: m.cliMsgId,
+        fromUid: m.senderId,
+        groupId,
+        msgType: isText ? "webchat" : m.type,
+        content: isText || !link ? m.text : { href: link, title: m.attachment?.description || "" },
+        timestamp: m.timestamp,
+        isoTime: new Date(m.timestamp).toISOString(),
+        isSelf: m.isSelf === true,
+    };
 }
 
 /** `group settings` flag -> zca-js setting key. An absent flag means "off", as before. */
@@ -120,6 +139,7 @@ export function registerGroupCommands(program) {
             } catch (err) {
                 error(failure ? `${failure}: ${err.message}` : err.message);
             }
+            leaveIfAbandoned();
         });
     };
 
@@ -185,13 +205,17 @@ export function registerGroupCommands(program) {
         failure: "Get history failed",
         setup: (cmd) => cmd.option("-n, --count <n>", "How many recent messages to fetch", "20"),
         call: async (api, groupId, opts) => {
-            const raw = await api.getGroupChatHistory(groupId, Number(opts.count));
-            const messages = (raw?.groupMsgs || []).map(flattenGroupMessage);
-            return { groupId, count: messages.length, hasMore: raw?.more === 1, messages };
+            const page = await readGroupMessages(api, groupId, Number(opts.count));
+            const messages = page.items.map((m) =>
+                m.raw ? flattenGroupMessage(m.raw) : flattenSaved(m.saved, groupId),
+            );
+            const { hasMore, complete, source, note } = page;
+            return { groupId, count: messages.length, hasMore, complete, source, ...(note ? { note } : {}), messages };
         },
         say: (page, groupId) => {
             info(`${page.count} message(s) in group ${groupId}`);
             if (page.hasMore) info("(more messages available)");
+            if (page.note) info(page.note);
             console.log();
             for (const m of page.messages) {
                 const clock = new Date(m.timestamp).toLocaleTimeString();

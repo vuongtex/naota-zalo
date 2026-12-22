@@ -84,6 +84,11 @@ also go to the live feed, flagged `recovered: true`. History is kept in
 `~/.zalo-agent-cli/history.jsonl` (30 days) and the outages in `~/.zalo-agent-cli/sync-state.json`,
 so a restart neither wipes history nor goes unnoticed.
 
+For a group, `group history` and `msg history -t 1` can also ask Zalo. Zalo shows only messages sent after this
+account signed in here, so the answer is filled from the saved history and carries `complete` and `source`;
+`complete: false` means older or missed messages may be missing. `msg history` of a direct chat opens a live
+connection of its own, which disconnects a running `mcp start`.
+
 ### Live push instead of polling
 
 A consumer on the same machine can be told the moment something lands in the live feed, instead of

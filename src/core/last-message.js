@@ -2,18 +2,14 @@
  * Finds the newest known message of one conversation. Zalo erases a conversation "up to and including this
  * message", so deleting needs its three ids (global id, client id, sender).
  *
- * Direct chats: only the history file the MCP server keeps in this account's folder. Asking Zalo would need a
- * second live connection, which evicts the running one. Groups: Zalo's own history request is tried as well.
+ * Direct chats: only the messages the MCP server saved in this account's folder. Asking Zalo would need a second
+ * live connection, which evicts the running one. Groups: Zalo's cloud message service is asked as well.
  */
 
-import { join } from "node:path";
-import { CONFIG_DIR } from "./credentials.js";
-import { HistoryStore } from "../mcp/history-store.js";
-import { threadTypeLabel } from "../mcp/message-normalize.js";
+import { HISTORY_FILE, storedMessages } from "./stored-messages.js";
+import { within } from "../utils/deadline.js";
 
-const GROUP_PAGE = 50;
-// The file is only read here; the MCP server decides what expires.
-const ANY_AGE_DAYS = 36500;
+const ASK_ZALO_MS = 15_000;
 
 const filled = (v) => v !== null && v !== undefined && v !== "" && String(v) !== "0";
 
@@ -24,25 +20,15 @@ function candidate(ownerId, cliMsgId, globalMsgId, ts) {
     return { ts: Number(ts) || 0, ids };
 }
 
-function fromHistoryFile(threadId, type, filePath) {
-    const kind = threadTypeLabel(type);
-    const store = new HistoryStore(Number.MAX_SAFE_INTEGER, { filePath, keepDays: ANY_AGE_DAYS });
-    // Group and personal ids are separate number spaces: a record of the other kind is another conversation.
-    return store
-        .query({ threadId, limit: Number.MAX_SAFE_INTEGER })
-        .messages.filter((m) => String(m.threadId) === threadId && m.threadType === kind)
-        .map((m) => candidate(m.senderId, m.cliMsgId, m.msgId, m.timestamp));
-}
-
-async function fromGroupHistory(api, groupId) {
+async function fromZalo(api, groupId, waitMs) {
     let page;
     try {
-        page = (await api.getGroupChatHistory(groupId, GROUP_PAGE))?.groupMsgs;
+        page = (await within(api.getCloudMessage(groupId), waitMs))?.groupMsgs;
     } catch {
-        return []; // the file may still know the last message
+        return []; // the saved messages may still know the last one
     }
     return (Array.isArray(page) ? page : [])
-        .map((entry) => entry?.data || entry)
+        .map((entry) => entry?.data)
         .filter((d) => d && String(d.idTo) === groupId)
         .map((d) => candidate(d.uidFrom, d.cliMsgId, d.msgId, d.ts));
 }
@@ -51,13 +37,17 @@ async function fromGroupHistory(api, groupId) {
  * @param {object} api - zca-js API
  * @param {string} threadId
  * @param {number} type - 0 person, 1 group
- * @param {string} [filePath] - history file, for tests
+ * @param {object} [opts] - for tests
+ * @param {string} [opts.filePath] - history file
+ * @param {number} [opts.waitMs] - how long Zalo may take
  * @returns {Promise<{ownerId: string, cliMsgId: string, globalMsgId: string}|null>} null when none is known
  */
-export async function findLastMessage(api, threadId, type, filePath = join(CONFIG_DIR, "history.jsonl")) {
+export async function findLastMessage(api, threadId, type, { filePath = HISTORY_FILE, waitMs = ASK_ZALO_MS } = {}) {
     const id = String(threadId);
-    const found = fromHistoryFile(id, type, filePath);
-    if (type === 1) found.push(...(await fromGroupHistory(api, id)));
+    const found = storedMessages(id, type, filePath).map((m) =>
+        candidate(m.senderId, m.cliMsgId, m.msgId, m.timestamp),
+    );
+    if (type === 1) found.push(...(await fromZalo(api, id, waitMs)));
     let newest = null;
     for (const c of found) if (c && (!newest || c.ts >= newest.ts)) newest = c;
     return newest?.ids ?? null;

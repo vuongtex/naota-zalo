@@ -6,6 +6,7 @@
 
 import { getApi } from "../core/zalo-client.js";
 import { findLastMessage } from "../core/last-message.js";
+import { leaveIfAbandoned } from "../utils/deadline.js";
 import { success, error, info, output } from "../utils/output.js";
 
 const THREAD_TYPE_FLAG = ["-t, --type <n>", "0 for a person, 1 for a group", "0"];
@@ -28,6 +29,7 @@ function guarded(failText, body) {
         } catch (e) {
             error(failText ? `${failText}: ${e.message}` : e.message);
         }
+        leaveIfAbandoned();
     };
 }
 

@@ -6,7 +6,7 @@
  */
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { EventEmitter } from "node:events";
@@ -374,17 +374,17 @@ describe("msg history", () => {
         ];
         const listener = historyListener(pages);
         const { api } = recordingApi({}, listener);
-        const { out, exits } = await run(api, ["--json", "msg", "history", "T", "-t", "1"]);
+        const { out, exits } = await run(api, ["--json", "msg", "history", "T", "-n", "3"]);
         assert.deepEqual(listener.startOpts, { retryOnClose: false });
         assert.deepEqual(listener.requests, [
-            [1, null],
-            [1, "a3"],
-            [1, "a4"],
+            [0, null],
+            [0, "a3"],
         ]);
         const res = JSON.parse(out[0][1]);
         assert.equal(res.threadId, "T");
-        assert.equal(res.threadType, "group");
+        assert.equal(res.threadType, "dm");
         assert.equal(res.count, 3);
+        assert.equal(res.complete, true);
         assert.deepEqual(
             res.messages.map((x) => [x.msgId, x.timestamp, x.type, x.senderName]),
             [
@@ -433,13 +433,52 @@ describe("msg history", () => {
         assert.equal(JSON.parse(r2.out[0][1]).count, 2);
     });
 
-    it("a page that never arrives ends the fetch after --timeout", async () => {
+    it("no answer from Zalo is an error, not an empty chat", async () => {
         const listener = historyListener([]);
         const { api } = recordingApi({}, listener);
         const { out, exits } = await run(api, ["--json", "msg", "history", "T", "--timeout", "20"]);
-        assert.equal(JSON.parse(out[0][1]).count, 0);
+        assert.match(out[0][1], /✗ History fetch failed: Zalo sent no old messages in time/);
         assert.equal(listener.listenerCount("old_messages"), 0);
+        assert.deepEqual(exits, [1]);
+    });
+
+    it("a replay that stops short is filled from the saved history and says so", async () => {
+        const file = join(HOME, ".zalo-agent-cli", "history.jsonl");
+        mkdirSync(join(HOME, ".zalo-agent-cli"), { recursive: true });
+        const old = { msgId: "0", threadId: "T", threadType: "dm", senderId: "A", text: "old", type: "text" };
+        writeFileSync(file, JSON.stringify({ ...old, timestamp: 10 }) + "\n");
+        try {
+            const listener = historyListener([[m("T", "A", "1", 300, "new", { actionId: "a1" })]]);
+            const { api } = recordingApi({}, listener);
+            const { out } = await run(api, ["--json", "msg", "history", "T", "--timeout", "20"]);
+            const res = JSON.parse(out[0][1]);
+            assert.deepEqual(
+                res.messages.map((x) => x.text),
+                ["old", "new"],
+            );
+            assert.equal(res.complete, false);
+            assert.match(res.note, /did not answer in time/);
+        } finally {
+            rmSync(file);
+        }
+    });
+
+    it("a group is read without opening a WebSocket", async () => {
+        const listener = historyListener([]);
+        const page = { groupMsgs: [m("7", "A", "1", 300, "hi", { dName: "An" })], hasMore: 0 };
+        const { api, calls } = recordingApi({ getCloudMessage: page }, listener);
+        const { out, exits } = await run(api, ["--json", "msg", "history", "7", "-t", "1", "-n", "1"]);
+        const res = JSON.parse(out[0][1]);
+        assert.equal(listener.startOpts, undefined);
+        assert.equal(calls[0][0], "getCloudMessage");
+        assert.deepEqual([res.threadType, res.complete, res.messages[0].text], ["group", true, "hi"]);
         assert.deepEqual(exits, [0]);
+    });
+
+    it("a limit that is no count is refused", async () => {
+        const { out, exits } = await run(recordingApi().api, ["msg", "history", "T", "-n", "many"]);
+        assert.match(out[0][1], /--limit must be a whole number/);
+        assert.deepEqual(exits, [1]);
     });
 
     it("human mode: big-limit warning, header and one line per message", async () => {
@@ -451,13 +490,14 @@ describe("msg history", () => {
             "  ● Warning: fetching up to 101 messages. Large history may use significant memory and bandwidth.",
         ]);
         assert.deepEqual(out[1], ["err", "  ✓ 1 message(s) from T"]);
-        assert.deepEqual(out[2], ["out", `  [${new Date(5000).toLocaleString()}] A: ${"x".repeat(200)}`]);
+        assert.match(out[2][1], /older messages may be missing/);
+        assert.deepEqual(out[3], ["out", `  [${new Date(5000).toLocaleString()}] A: ${"x".repeat(200)}`]);
     });
 
     it("missing (or zero) timestamp and name show as ?", async () => {
         const listener = historyListener([[{ threadId: "T", data: { msgId: "1", content: "hey", ts: "0" } }], []]);
         const { out } = await run(recordingApi({}, listener).api, ["msg", "history", "T"]);
-        assert.deepEqual(out[1], ["out", "  [?] ?: hey"]);
+        assert.deepEqual(out[2], ["out", "  [?] ?: hey"]);
     });
 
     it("a listener error is reported and exits 1", async () => {

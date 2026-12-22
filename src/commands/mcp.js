@@ -27,6 +27,7 @@ import { normalizeMessage, toHistoryMessage } from "../mcp/message-normalize.js"
 import { ZaloNotifier } from "../mcp/notifier.js";
 import { normalizeReaction } from "../mcp/reactions.js";
 import { reconnectDelay } from "../mcp/reconnect.js";
+import { lastKnownBefore, reachedKnownPast } from "../mcp/replay-reach.js";
 import { guardHandler, listenerErrorLogger, replayFeedFrom } from "../mcp/replay-feed.js";
 import { HEARTBEAT_MS, SyncLog } from "../mcp/sync-log.js";
 import { ThreadFilter } from "../mcp/thread-filter.js";
@@ -279,6 +280,11 @@ async function runServer(opts) {
             link.owedSince === null || fresh === null ? (fresh ?? link.owedSince) : Math.min(fresh, link.owedSince);
         link.owedSince = since;
         const connectedAt = syncLog.connectedAt;
+        // Taken before the replay adds to the store: the last messages known from before the outage.
+        const known = since !== null && {
+            dm: lastKnownBefore(historyStore.threads(), "dm", since),
+            group: lastKnownBefore(historyStore.threads(), "group", since),
+        };
         try {
             const dm = await replayType(api, 0, run);
             const group = await replayType(api, 1, run);
@@ -293,6 +299,9 @@ async function runServer(opts) {
             // Even when the socket dropped meanwhile: these messages are here, and the next replay may not bring
             // them again. The buffer skips what it already holds. Only then is the outage marked as covered.
             const recovered = since === null ? 0 : feedMissed(dm.raws.concat(group.raws), since);
+            // "Nothing older" without reaching a message we already had: Zalo did not replay all of it.
+            if (known && !reachedKnownPast(dm, known.dm)) dm.exhausted = false;
+            if (known && !reachedKnownPast(group, known.group)) group.exhausted = false;
             syncLog.onBackfill({ dm, group }, { connectedAt, since });
             if (run !== link.replayRun) return;
             link.owedSince = null;
