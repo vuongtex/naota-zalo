@@ -242,6 +242,14 @@ export function registerTools(server, api, buffer, filter, config, nameCache, hi
                     .max(MAX_FILES_PER_SEND)
                     .describe("Absolute paths of files in the outbox folder"),
                 caption: z.string().default("").describe("Text that goes with the files"),
+                mentions: z
+                    .array(z.string())
+                    .optional()
+                    .describe(
+                        "Tag people in the caption, each as pos:userId:len (e.g. 0:USER_ID:5); userId -1 tags @All. " +
+                            "Only in a group and with exactly one jpg, png or webp picture; otherwise the files are " +
+                            "sent untagged and the result says tagged: false with a note",
+                    ),
                 threadType: threadKind(),
             },
         },

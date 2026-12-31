@@ -6,11 +6,18 @@
 
 import { resolve } from "path";
 import { getApi } from "../core/zalo-client.js";
-import { isListening, needsLiveConfirm, sendAttachments, UPLOAD_CONFIRM_TIMEOUT_MS } from "../core/send-files.js";
+import {
+    isListening,
+    mentionProblem,
+    needsLiveConfirm,
+    parseMentions,
+    sendAttachments,
+    UPLOAD_CONFIRM_TIMEOUT_MS,
+} from "../core/send-files.js";
 import { readGroupMessages } from "../core/group-messages.js";
 import { storedMessages } from "../core/stored-messages.js";
 import { extractMessageText } from "../utils/extract-message-text.js";
-import { success, error, info, output } from "../utils/output.js";
+import { success, error, info, warning, output } from "../utils/output.js";
 import { intOption } from "../utils/int-option.js";
 
 /** How long `--listen` waits for its own WebSocket to come up, in seconds. */
@@ -106,13 +113,6 @@ function styleSpecsToRanges(specs) {
     return ranges;
 }
 
-/** `--mention pos:uid:len` items (uid -1 = @All). */
-const mentionSpecs = (specs = []) =>
-    specs.map((spec) => {
-        const [pos, uid, len] = spec.split(":");
-        return { pos: Number(pos), uid, len: Number(len) };
-    });
-
 /** What `sendMessage` receives: the bare string, or an object once mentions or styles exist. */
 function messagePayload(text, mentions, styles) {
     if (!mentions.length && !styles.length) return text;
@@ -164,8 +164,13 @@ async function sendLocalFiles(threadId, paths, opts) {
     const openHere = Boolean(opts.listen) && files.some(needsLiveConfirm) && !isListening(api);
     if (openHere) await connectOwnSocket(api);
     try {
+        const mentions = parseMentions(opts.mention);
         const content = { msg: opts.caption, paths: files };
-        return await sendAttachments(api, content, threadId, Number(opts.type), { timeoutMs });
+        const note = mentions.length ? mentionProblem(mentions, content, Number(opts.type)) : null;
+        if (!note) content.mentions = mentions;
+        const result = await sendAttachments(api, content, threadId, Number(opts.type), { timeoutMs });
+        if (mentions.length) Object.assign(result, note ? { tagged: false, note } : { tagged: true });
+        return result;
     } finally {
         if (openHere) api.listener.stop();
     }
@@ -312,7 +317,7 @@ export function registerMsgCommands(program) {
         .option("--react <icon>", `React to the message right after sending it. Codes: ${REACTION_CODES}`)
         .action(
             guarded(null, async (threadId, message, opts) => {
-                const mentions = mentionSpecs(opts.mention);
+                const mentions = parseMentions(opts.mention);
                 const formatted = opts.md ? markdownToStyles(message) : { plain: message, styles: [] };
                 const styles = opts.style ? formatted.styles.concat(styleSpecsToRanges(opts.style)) : formatted.styles;
                 const type = Number(opts.type);
@@ -338,7 +343,10 @@ export function registerMsgCommands(program) {
                     null,
                     async (threadId, paths, opts) => {
                         const result = await sendLocalFiles(threadId, paths, opts);
-                        output(result, json(), () => success(doneText(threadId)));
+                        output(result, json(), () => {
+                            success(doneText(threadId));
+                            if (result.note) warning(result.note);
+                        });
                     },
                     quitShortly,
                 ),
@@ -348,6 +356,10 @@ export function registerMsgCommands(program) {
         "Send one or more pictures",
         "Stop waiting if Zalo has not confirmed a file upload within this many seconds",
         (t) => `Image(s) sent to ${t}`,
+    ).option(
+        "--mention <specs...>",
+        "Tag people in the caption, each as pos:userId:len (userId -1 tags @All). Groups only, one jpg, png or webp " +
+            "picture; with several pictures they are sent untagged and the command says so",
     );
     fileCommand(
         "send-file <threadId> <paths...>",

@@ -6,7 +6,7 @@
  */
 import { after, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
-import { createDecipheriv } from "node:crypto";
+import { createCipheriv, createDecipheriv } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -23,6 +23,7 @@ const { __setSessionForTests, clearSession } = await import("../core/zalo-client
 const { registerConvCommands } = await import("./conv.js");
 const { registerGroupCommands } = await import("./group.js");
 const { registerFriendCommands } = await import("./friend.js");
+const { registerMsgCommands } = await import("./msg.js");
 
 const APIS = join(dirname(fileURLToPath(import.meta.resolve("zca-js"))), "apis");
 const KEY = Buffer.alloc(16, 7);
@@ -36,6 +37,10 @@ function decrypt(text) {
     return JSON.parse(d.update(text, "base64", "utf8") + d.final("utf8"));
 }
 
+/** What Zalo answers to every request: an encrypted, empty success. */
+const cipher = createCipheriv("aes-128-cbc", KEY, Buffer.alloc(16));
+const ANSWER = cipher.update('{"error_code":0,"data":{}}', "utf8", "base64") + cipher.final("base64");
+
 /** An API whose methods are the real zca-js ones; a name zca-js does not have is undefined, as in real life. */
 async function realApi() {
     const ctx = {
@@ -46,6 +51,7 @@ async function realApi() {
         API_TYPE: 30,
         API_VERSION: 685,
         cookie: { getCookieString: async () => "" },
+        settings: { features: { sharefile: { max_file: 50, max_size_share_file_v3: 1024 } } },
         options: {
             logging: false,
             polyfill: async (url, init) => {
@@ -53,23 +59,35 @@ async function realApi() {
                 const params = init.body ? init.body.get("params") : u.searchParams.get("params");
                 requests.push({ path: u.pathname, params: decrypt(params) });
                 // Anything readable will do as an answer; the request is what matters here.
-                return { ok: true, headers: new Headers(), json: async () => ({ error_code: 0, data: "" }) };
+                return { ok: true, headers: new Headers(), json: async () => ({ error_code: 0, data: ANSWER }) };
             },
         },
     };
     const base = { zpwServiceMap: HOSTS };
-    for (const name of ["changeGroupName", "deleteChat", "setMute", "getAliasList", "lastOnline", "addUnreadMark"]) {
+    for (const name of [
+        "changeGroupName",
+        "deleteChat",
+        "setMute",
+        "getAliasList",
+        "lastOnline",
+        "addUnreadMark",
+        "sendMessage",
+    ]) {
         const file = join(APIS, `${name}.js`);
         assert.ok(existsSync(file), `zca-js has no ${name}`);
         base[name] = (await import(pathToFileURL(file).href))[`${name}Factory`](ctx, base);
     }
+    // The upload itself is not under test: every file comes back as an uploaded picture.
+    base.uploadAttachment = async (files) =>
+        files.map((_f, i) => ({ fileType: "image", photoId: i + 1, normalUrl: "n", hdUrl: "h", totalSize: 1 }));
     base.getCloudMessage = async (id) => groupHistory(id);
     return base;
 }
 
 const run = async (...argv) => {
     const program = new Command().option("--json").exitOverride();
-    for (const register of [registerConvCommands, registerGroupCommands, registerFriendCommands]) register(program);
+    const groups = [registerConvCommands, registerGroupCommands, registerFriendCommands, registerMsgCommands];
+    for (const register of groups) register(program);
     __setSessionForTests(await realApi(), "999");
     const errors = [];
     const { error, log } = console;
@@ -181,4 +199,18 @@ test("conv mute, unmute, unread and friend last-online name the right chat", asy
     assert.deepEqual([unmute.toid, unmute.action, unmute.muteType], ["42", 3, 1]);
     assert.match(JSON.stringify(unread), /42/);
     assert.equal(seen.uid, "42");
+});
+
+test("send-image --mention: the tag travels on the single picture of a group", async () => {
+    await run("msg", "send-image", "123", "a.png", "-t", "1", "-m", "@An xem nhé", "--mention", "0:U1:3");
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].params.desc, "@An xem nhé");
+    assert.deepEqual(JSON.parse(requests[0].params.mentionInfo), [{ pos: 0, uid: "U1", len: 3, type: 0 }]);
+});
+
+test("send-image --mention with two pictures: both go out with the caption, untagged", async () => {
+    await run("msg", "send-image", "123", "a.png", "b.png", "-t", "1", "-m", "@An xem nhé", "--mention", "0:U1:3");
+    assert.equal(requests.length, 3);
+    assert.equal(requests[0].params.message, "@An xem nhé");
+    assert.ok(requests.every((r) => r.params.mentionInfo === undefined));
 });

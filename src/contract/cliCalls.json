@@ -2409,7 +2409,7 @@
             "thrown": null
         },
         "all": {
-            "argv": "--json msg send-image 123 1 --listen --timeout 1 --caption 1 --type 1",
+            "argv": "--json msg send-image 123 1 --listen --mention 1 --timeout 1 --caption 1 --type 1",
             "calls": [],
             "out": [["err", "  ✗ api.listener.once is not a function"]],
             "exitCode": null,

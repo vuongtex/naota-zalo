@@ -126,6 +126,12 @@
                     "default": "",
                     "type": "string"
                 },
+                "mentions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "threadType": {
                     "default": 0,
                     "type": "integer",

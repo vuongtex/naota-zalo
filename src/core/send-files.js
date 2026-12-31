@@ -19,6 +19,9 @@ import { CONFIG_DIR } from "./credentials.js";
 /** Extensions zca-js uploads as images or GIFs: their URL comes back in the HTTP reply. */
 const NO_CONFIRM_EXTS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
 
+/** The one kind of attachment whose caption can tag people; zca-js 2.4.0 compares these case-sensitively. */
+const CAPTION_TAG_EXTS = new Set(["jpg", "jpeg", "png", "webp"]);
+
 /** How long to wait for Zalo to confirm a file upload. Callers on a 120 s budget need room to spare. */
 export const UPLOAD_CONFIRM_TIMEOUT_MS = 60_000;
 
@@ -41,6 +44,36 @@ export function needsLiveConfirm(path) {
  */
 export function isListening(api) {
     return api?.listener?.ws?.readyState === 1;
+}
+
+/** `pos:uid:len` items, the syntax of `msg send --mention` (uid -1 = @All). */
+export const parseMentions = (specs) =>
+    (specs ?? []).map((spec) => {
+        const [pos, uid, len] = String(spec).split(":");
+        return { pos: Number(pos), uid, len: Number(len) };
+    });
+
+/**
+ * Why these mentions cannot go out with this send, or null when they can. A picture's caption carries tags only
+ * in a group and only when it is the single attachment; otherwise the files are sent untagged and the caller is told.
+ * @param {Array<{ pos: number, uid: string, len: number }>} mentions
+ * @param {{ msg?: string, paths: string[] }} content
+ * @param {number} type - 0 = user, 1 = group
+ * @returns {string|null}
+ */
+export function mentionProblem(mentions, { msg, paths }, type) {
+    if (type !== 1) return "Nobody was tagged: Zalo only tags people in groups.";
+    if (paths.length !== 1) return "Nobody was tagged: tags only work with exactly one picture per send.";
+    if (!CAPTION_TAG_EXTS.has(extname(String(paths[0])).slice(1))) {
+        return "Nobody was tagged: tags only work with one jpg, jpeg, png or webp picture.";
+    }
+    if (!msg) return "Nobody was tagged: tags need a caption holding the names.";
+    const fits = (m) => m.uid && m.pos >= 0 && m.len > 0 && m.pos + m.len <= msg.length;
+    // zca-js drops a bad tag silently, or refuses the send once the picture is already uploaded.
+    if (!mentions.every(fits) || mentions.reduce((sum, m) => sum + m.len, 0) > msg.length) {
+        return "Nobody was tagged: each tag is pos:userId:len and must lie inside the caption.";
+    }
+    return null;
 }
 
 /**
@@ -101,7 +134,7 @@ function guardUploads(api) {
  * so a caller told "failed" never ends up with the file delivered behind its back.
  *
  * @param {object} api - zca-js API instance
- * @param {{ msg?: string, paths: string[] }} content
+ * @param {{ msg?: string, paths: string[], mentions?: Array<object> }} content - mentions: see mentionProblem
  * @param {string} threadId
  * @param {number} type - 0 = user, 1 = group
  * @param {{ timeoutMs?: number }} [opts]
@@ -113,7 +146,13 @@ export function sendAttachments(api, content, threadId, type, opts = {}) {
     return run;
 }
 
-async function sendOnce(api, { msg = "", paths }, threadId, type, { timeoutMs = UPLOAD_CONFIRM_TIMEOUT_MS } = {}) {
+async function sendOnce(
+    api,
+    { msg = "", paths, mentions },
+    threadId,
+    type,
+    { timeoutMs = UPLOAD_CONFIRM_TIMEOUT_MS } = {},
+) {
     const waiting = paths.filter(needsLiveConfirm);
     if (waiting.length && !isListening(api)) {
         throw new Error(
@@ -127,7 +166,9 @@ async function sendOnce(api, { msg = "", paths }, threadId, type, { timeoutMs = 
     activeSend = send;
 
     let timer;
-    const sending = api.sendMessage({ msg, attachments: paths }, threadId, type);
+    const message = { msg, attachments: paths };
+    if (mentions?.length) message.mentions = mentions;
+    const sending = api.sendMessage(message, threadId, type);
     // The race below may settle first; a late rejection must not crash the process.
     sending.catch(() => {});
     const deadline = new Promise((_, reject) => {

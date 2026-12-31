@@ -4,7 +4,14 @@ import fs from "node:fs";
 import os from "node:os";
 import { join } from "node:path";
 import { EventEmitter } from "node:events";
-import { filesInside, isListening, needsLiveConfirm, sendAttachments } from "./send-files.js";
+import {
+    filesInside,
+    isListening,
+    mentionProblem,
+    needsLiveConfirm,
+    parseMentions,
+    sendAttachments,
+} from "./send-files.js";
 
 /**
  * A fake zca-js API shaped like the real one where it matters: sendMessage calls
@@ -56,6 +63,24 @@ describe("needsLiveConfirm", () => {
     it("every other file waits for the live connection", () => {
         for (const p of ["list.xlsx", "r.pdf", "d.docx", "z.zip", "v.mp4", "x.bmp", "noext"])
             assert.equal(needsLiveConfirm(p), true, p);
+    });
+});
+
+describe("mentionProblem", () => {
+    const why = (specs, msg, paths, type = 1) => mentionProblem(parseMentions(specs), { msg, paths }, type);
+    it("accepts one jpg, png or webp picture with a caption in a group", () => {
+        for (const p of ["a.jpg", "a.jpeg", "a.png", "a.webp"]) assert.equal(why(["0:U1:3"], "@An", [p]), null, p);
+    });
+    it("says why nobody can be tagged", () => {
+        assert.match(why(["0:U1:3"], "@An", ["a.png"], 0), /in groups/);
+        assert.match(why(["0:U1:3"], "@An", ["a.png", "b.png"]), /exactly one picture/);
+        // zca-js sends a GIF, a document and an upper-case .PNG without the tag.
+        for (const p of ["a.gif", "a.pdf", "a.PNG"]) assert.match(why(["0:U1:3"], "@An", [p]), /one jpg/, p);
+        assert.match(why(["0:U1:3"], "", ["a.png"]), /need a caption/);
+        for (const bad of ["x:U1:3", "0:U1", "0::3", "-1:U1:3", "1:U1:3"]) {
+            assert.match(why([bad], "@An", ["a.png"]), /pos:userId:len/, bad);
+        }
+        assert.match(why(["0:U1:3", "0:U2:3"], "@An", ["a.png"]), /pos:userId:len/);
     });
 });
 

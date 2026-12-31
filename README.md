@@ -65,6 +65,10 @@ send any other file on the machine. Zalo confirms a file upload (anything but jp
 only over the live connection, which the MCP server holds; without that confirmation the tool fails
 after 60 seconds and nothing is sent.
 
+To tag people under a picture, pass `mentions` to `zalo_send_file`, or `--mention` to `msg send-image`, written as
+in `msg send`: `pos:userId:len` into the caption, `-1` for @All. It works in a group with exactly one jpg, png or
+webp picture. Anything else is sent as before without the tag, and the answer says so (`tagged: false` and `note`).
+
 The one-shot `msg send-file` command has no live connection of its own, so a file fails at once with
 that explanation. `--listen` opens one for the send, but Zalo keeps one Web connection per account:
 it disconnects any other session, and a running `mcp start` exits. With an MCP server running, send
