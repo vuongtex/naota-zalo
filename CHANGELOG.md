@@ -2,6 +2,18 @@
 
 All notable changes to naota-zalo. Newest first.
 
+## [1.14.0] - 2026-12-31
+
+### Added
+- **Tag people under a picture.** `msg send-image` takes `--mention` and `zalo_send_file` takes `mentions`, written as in
+  `msg send` (`pos:userId:len`, `-1` for @All). It works in a group, with a caption and exactly one jpg, png or webp
+  picture. Anything else is sent as before without the tag, and the answer says so.
+- **Messages taken back while the server is listening.** `zalo_get_messages` with `recalls: true` also returns entries of
+  type `undo` naming the message that was taken back. Without `recalls` the answer is the same as before.
+
+### Fixed
+- A shared location keeps its coordinates when Zalo sends them only in `params`. Only the address used to get through.
+
 ## [1.13.2] - 2026-12-23
 
 ### Fixed
