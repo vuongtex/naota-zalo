@@ -14,6 +14,9 @@ All notable changes to naota-zalo. Newest first.
 
 ### Fixed
 - A shared location keeps its coordinates when Zalo sends them only in `params`. Only the address used to get through.
+- **A send that stops halfway says what arrived.** With a file, or several pictures, the caption goes out first. If the
+  files then failed, the error still said "Nothing was sent", so the caption could be sent twice. Now it says for the
+  caption and for the files whether each was delivered, was not, or is unknown.
 
 ## [1.13.2] - 2026-12-23
 

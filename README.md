@@ -70,7 +70,12 @@ A shared location whose coordinates Zalo sends only in `params` keeps them as
 `zalo_send_file` sends only files placed in `~/.zalo-agent-cli/outbox/`, so a prompt cannot make it
 send any other file on the machine. Zalo confirms a file upload (anything but jpg, png, webp, gif)
 only over the live connection, which the MCP server holds; without that confirmation the tool fails
-after 60 seconds and nothing is sent.
+after 60 seconds and the file is not sent.
+
+A caption goes out first, as a message of its own, except under a single jpg, png or webp picture. When a send stops
+after that, the error starts with "Send aborted halfway" and names each part, for example `Caption: delivered. Files:
+not delivered.` Each is `delivered`, `not delivered` or `unknown`. Send again only what was not delivered, and look in
+the chat first when a part is unknown.
 
 To tag people under a picture, pass `mentions` to `zalo_send_file`, or `--mention` to `msg send-image`, written as
 in `msg send`: `pos:userId:len` into the caption, `-1` for @All. It works in a group, with a caption.

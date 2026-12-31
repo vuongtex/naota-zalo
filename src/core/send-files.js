@@ -12,6 +12,7 @@
  * a deadline that turns a missing confirmation into a clear error.
  */
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import { basename, extname, resolve, sep } from "node:path";
 import { CONFIG_DIR } from "./credentials.js";
@@ -98,34 +99,74 @@ export function filesInside(paths, root) {
     });
 }
 
-// One attachment send at a time per process, so the upload wrapper below knows which send a
-// confirmation belongs to.
+// One attachment send at a time per process.
 let queue = Promise.resolve();
-let activeSend = null;
+// Which send an upload belongs to. It follows the call itself, so an upload that starts late is never taken for a part
+// of the next send.
+const sends = new AsyncLocalStorage();
 const wrapped = new WeakSet();
 
+const LATE = "the deadline had passed; send cancelled";
+
 /**
- * Wrap `api.uploadAttachment` once so an upload confirmed after its send was cancelled throws
- * instead of letting zca-js go on to post the message. sendMessage calls it as a property of
- * `api`, which is the only hook zca-js leaves.
+ * Wrap `api.uploadAttachment` once. sendMessage calls it as a property of `api`, the only hook zca-js leaves: it runs
+ * after a caption sent on its own and before the files are posted. So it tells how far a send got, and it stops a send
+ * whose deadline has passed from going on.
  */
 function guardUploads(api) {
     if (wrapped.has(api)) return;
     const original = api.uploadAttachment;
     api.uploadAttachment = async (...args) => {
-        const send = activeSend;
+        const send = sends.getStore();
+        if (!send) return original.apply(api, args);
+        if (send.cancelled) throw new Error(LATE);
+        send.uploading = true;
         const res = await original.apply(api, args);
-        if (send?.cancelled) throw new Error("upload confirmed after the deadline; send cancelled");
+        if (send.cancelled) throw new Error(LATE);
+        send.uploaded = true;
         return res;
     };
     wrapped.add(api);
 }
 
+/** The pictures zca-js can put a caption under, one at a time. It compares the extension as written. */
+const CAPTION_EXTS = [".jpg", ".jpeg", ".png", ".webp"];
+
+/**
+ * What reached the chat when a send stopped before the end, or null when nothing did (or when the error itself tells
+ * all there is to know: Zalo's answer to the one message sent).
+ *
+ * zca-js sends the caption first, as a message of its own, unless it goes under a single picture. After that it posts
+ * all files at once and reports the first failure, so the other files may be there. GIFs never pass the upload hook,
+ * so with only GIFs nobody knows how far it got.
+ *
+ * NAOTA reads the "Caption: x. Files: y." part, so keep its wording.
+ * @returns {string|null}
+ */
+function partlySent(send, msg, paths, timedOut) {
+    const captionApart = Boolean(msg) && !(paths.length === 1 && CAPTION_EXTS.includes(extname(paths[0])));
+    if (!timedOut && !captionApart && paths.length === 1) return null;
+    const onlyGifs = paths.every((p) => extname(p) === ".gif");
+    const files = onlyGifs || send.uploaded ? "unknown" : "not delivered";
+    let caption = files;
+    if (captionApart) {
+        if (send.uploading) caption = "delivered";
+        else caption = onlyGifs || timedOut ? "unknown" : "not delivered";
+    }
+    if (files === "not delivered" && caption === "not delivered") return null;
+    const next =
+        caption === "delivered" && files === "not delivered"
+            ? "Send only the files again, without the caption."
+            : "Check the chat before sending anything again.";
+    return `Send aborted halfway. ${msg ? `Caption: ${caption}. ` : ""}Files: ${files}. ${next}`;
+}
+
 /**
  * Send files with an optional caption, failing after `timeoutMs` instead of hanging.
  *
- * On timeout the send is cancelled: if Zalo confirms the upload later, the message is NOT sent,
- * so a caller told "failed" never ends up with the file delivered behind its back.
+ * On timeout the send is cancelled: if Zalo confirms the upload later, the files are NOT sent,
+ * so a caller told "failed" never ends up with the file delivered behind its back. When a part did
+ * arrive, or may have, the error says which (see partlySent).
  *
  * @param {object} api - zca-js API instance
  * @param {{ msg?: string, paths: string[], mentions?: Array<object> }} content - mentions: see mentionProblem
@@ -156,23 +197,31 @@ async function sendOnce(
     }
 
     guardUploads(api);
-    const send = { cancelled: false };
-    activeSend = send;
+    const send = { cancelled: false, uploading: false, uploaded: false };
 
     let timer;
     const message = { msg, attachments: paths };
     if (mentions?.length) message.mentions = mentions;
-    const sending = api.sendMessage(message, threadId, type);
+    const sending = sends
+        .run(send, () => api.sendMessage(message, threadId, type))
+        .catch((err) => {
+            const part = partlySent(send, msg, paths, false);
+            throw part ? new Error(`${part} Cause: ${err?.message ?? err}`, { cause: err }) : err;
+        });
     // The race below may settle first; a late rejection must not crash the process.
     sending.catch(() => {});
     const deadline = new Promise((_, reject) => {
         timer = setTimeout(() => {
             send.cancelled = true;
             const names = (waiting.length ? waiting : paths).map((p) => basename(p)).join(", ");
+            const seconds = Math.round(timeoutMs / 1000);
+            const part = partlySent(send, msg, paths, true);
             reject(
                 new Error(
-                    `Zalo did not confirm the upload of ${names} within ${Math.round(timeoutMs / 1000)}s. ` +
-                        "Nothing was sent. Check the connection and try again.",
+                    part
+                        ? `${part} Cause: Zalo did not finish the send of ${names} within ${seconds}s.`
+                        : `Zalo did not confirm the upload of ${names} within ${seconds}s. ` +
+                              "Nothing was sent. Check the connection and try again.",
                 ),
             );
         }, timeoutMs);
@@ -181,6 +230,5 @@ async function sendOnce(
         return await Promise.race([sending, deadline]);
     } finally {
         clearTimeout(timer);
-        if (activeSend === send) activeSend = null;
     }
 }

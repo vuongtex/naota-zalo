@@ -31,6 +31,7 @@ const HOSTS = new Proxy({}, { get: (_t, name) => [`https://${String(name)}.test`
 
 let requests;
 let groupHistory;
+let uploadError;
 
 function decrypt(text) {
     const d = createDecipheriv("aes-128-cbc", KEY, Buffer.alloc(16));
@@ -78,8 +79,10 @@ async function realApi() {
         base[name] = (await import(pathToFileURL(file).href))[`${name}Factory`](ctx, base);
     }
     // The upload itself is not under test: every file comes back as an uploaded picture.
-    base.uploadAttachment = async (files) =>
-        files.map((_f, i) => ({ fileType: "image", photoId: i + 1, normalUrl: "n", hdUrl: "h", totalSize: 1 }));
+    base.uploadAttachment = async (files) => {
+        if (uploadError) throw uploadError;
+        return files.map((_f, i) => ({ fileType: "image", photoId: i + 1, normalUrl: "n", hdUrl: "h", totalSize: 1 }));
+    };
     base.getCloudMessage = async (id) => groupHistory(id);
     return base;
 }
@@ -116,6 +119,7 @@ const row = (threadId, threadType, n, over = {}) => ({
 
 beforeEach(() => {
     requests = [];
+    uploadError = null;
     groupHistory = () => ({ groupMsgs: [] });
     rmSync(join(DATA, "history.jsonl"), { force: true });
 });
@@ -215,4 +219,24 @@ test("send-image --mention with two pictures: the caption goes first and carries
     assert.deepEqual(JSON.parse(requests[0].params.mentionInfo), [{ pos: 0, uid: "U1", len: 3, type: 0 }]);
     for (const picture of requests.slice(1))
         assert.deepEqual([picture.params.desc, picture.params.mentionInfo], ["", undefined]);
+});
+
+test("two pictures whose upload fails: the caption is out, and the error says so", async () => {
+    uploadError = new Error("Upload refused");
+    const errors = await run("msg", "send-image", "123", "a.png", "b.png", "-t", "1", "-m", "Mẫu mới");
+    assert.deepEqual(
+        requests.map((r) => r.params.message),
+        ["Mẫu mới"],
+    );
+    assert.match(
+        errors,
+        /Caption: delivered\. Files: not delivered\. Send only the files again.*Cause: Upload refused/,
+    );
+});
+
+test("one picture whose upload fails: nothing is out, and the error is Zalo's own", async () => {
+    uploadError = new Error("Upload refused");
+    const errors = await run("msg", "send-image", "123", "a.png", "-m", "Mẫu mới");
+    assert.deepEqual(requests, []);
+    assert.equal(errors.trim(), "✗ Upload refused");
 });

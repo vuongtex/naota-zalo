@@ -146,6 +146,105 @@ describe("sendAttachments", () => {
     });
 });
 
+describe("a send that stops halfway", () => {
+    const CAPTION_IN = "Send aborted halfway. Caption: delivered. Files: not delivered. Send only the files again";
+    const PERHAPS = "Check the chat before sending anything again.";
+
+    /** The order zca-js works in: a caption of its own, the upload, then every file at once. */
+    function stagedApi({ caption, upload, post } = {}) {
+        const api = {
+            listener: { ws: { readyState: 1 } },
+            steps: [],
+            async uploadAttachment(paths) {
+                api.steps.push("upload");
+                await upload?.();
+                return paths;
+            },
+            async sendMessage({ msg, attachments }) {
+                const under = attachments.length === 1 && /\.(jpg|jpeg|png|webp)$/.test(attachments[0]);
+                if (msg && !under) {
+                    api.steps.push("caption");
+                    await caption?.();
+                }
+                const uploads = attachments.filter((p) => !p.endsWith(".gif"));
+                if (uploads.length) await api.uploadAttachment(uploads);
+                api.steps.push("files");
+                await post?.();
+                return { message: null, attachment: [] };
+            },
+        };
+        return api;
+    }
+    const fail = (text) => async () => {
+        throw new Error(text);
+    };
+    const failure = async (api, content, timeoutMs = 2000) => {
+        try {
+            await sendAttachments(api, content, "1", 1, { timeoutMs });
+        } catch (err) {
+            return err.message;
+        }
+        return assert.fail("the send should have failed");
+    };
+
+    it("a document whose upload fails after its caption", async () => {
+        const said = await failure(stagedApi({ upload: fail("boom") }), { msg: "Gửi chị", paths: ["/x/a.pdf"] });
+        assert.ok(said.startsWith(CAPTION_IN), said);
+        assert.match(said, /Cause: boom$/);
+    });
+
+    it("a document Zalo never confirms: not 'Nothing was sent' once the caption is out", async () => {
+        let confirm;
+        const api = stagedApi({ upload: () => new Promise((ok) => (confirm = ok)) });
+        const said = await failure(api, { msg: "Gửi chị", paths: ["/x/a.pdf"] }, 30);
+        assert.ok(said.startsWith(CAPTION_IN), said);
+        assert.doesNotMatch(said, /Nothing was sent/);
+        confirm();
+        await tick(10);
+        assert.deepEqual(api.steps, ["caption", "upload"]);
+    });
+
+    it("a caption still on its way at the deadline: unknown, and the files stay behind", async () => {
+        let arrive;
+        const api = stagedApi({ caption: () => new Promise((ok) => (arrive = ok)) });
+        const said = await failure(api, { msg: "Mẫu", paths: ["/x/a.png", "/x/b.png"] }, 30);
+        assert.ok(said.startsWith(`Send aborted halfway. Caption: unknown. Files: not delivered. ${PERHAPS}`), said);
+        // The late caption belongs to the cancelled send even while the next one is under way.
+        const next = sendAttachments(api, { paths: ["/x/c.png"] }, "1", 1);
+        arrive();
+        await next;
+        await tick(10);
+        assert.deepEqual(api.steps, ["caption", "upload", "files"]);
+    });
+
+    it("several files and one of them refused: the others may be there", async () => {
+        const post = fail("refused");
+        const paths = ["/x/a.png", "/x/b.png"];
+        const bare = await failure(stagedApi({ post }), { paths });
+        assert.ok(bare.startsWith(`Send aborted halfway. Files: unknown. ${PERHAPS}`), bare);
+        const worded = await failure(stagedApi({ post }), { msg: "Mẫu", paths });
+        assert.ok(worded.startsWith("Send aborted halfway. Caption: delivered. Files: unknown."), worded);
+    });
+
+    it("the deadline passing while the picture itself is posted: unknown", async () => {
+        const api = stagedApi({ post: () => new Promise(() => {}) });
+        const said = await failure(api, { msg: "Mẫu", paths: ["/x/a.png"] }, 30);
+        assert.ok(said.startsWith("Send aborted halfway. Caption: unknown. Files: unknown."), said);
+    });
+
+    it("a GIF with a caption: nobody knows how far it got", async () => {
+        const said = await failure(stagedApi({ post: fail("refused") }), { msg: "Mẫu", paths: ["/x/a.gif"] });
+        assert.ok(said.startsWith("Send aborted halfway. Caption: unknown. Files: unknown."), said);
+    });
+
+    it("nothing out yet: the error stays Zalo's own", async () => {
+        const two = ["/x/a.png", "/x/b.png"];
+        assert.equal(await failure(stagedApi({ caption: fail("blocked") }), { msg: "Mẫu", paths: two }), "blocked");
+        assert.equal(await failure(stagedApi({ upload: fail("boom") }), { paths: two }), "boom");
+        assert.equal(await failure(stagedApi({ post: fail("refused") }), { msg: "M", paths: ["/x/a.png"] }), "refused");
+    });
+});
+
 describe("filesInside", () => {
     let root;
     let outside;
