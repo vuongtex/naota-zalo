@@ -166,7 +166,7 @@ async function sendLocalFiles(threadId, paths, opts) {
     try {
         const mentions = parseMentions(opts.mention);
         const content = { msg: opts.caption, paths: files };
-        const note = mentions.length ? mentionProblem(mentions, content, Number(opts.type)) : null;
+        const note = mentions.length ? mentionProblem(mentions, opts.caption, Number(opts.type)) : null;
         if (!note) content.mentions = mentions;
         const result = await sendAttachments(api, content, threadId, Number(opts.type), { timeoutMs });
         if (mentions.length) Object.assign(result, note ? { tagged: false, note } : { tagged: true });
@@ -358,8 +358,8 @@ export function registerMsgCommands(program) {
         (t) => `Image(s) sent to ${t}`,
     ).option(
         "--mention <specs...>",
-        "Tag people in the caption, each as pos:userId:len (userId -1 tags @All). Groups only, one jpg, png or webp " +
-            "picture; with several pictures they are sent untagged and the command says so",
+        "Tag people in the caption, each as pos:userId:len (userId -1 tags @All). Groups only; with " +
+            "several pictures the caption goes out first, as a message of its own",
     );
     fileCommand(
         "send-file <threadId> <paths...>",

@@ -6,8 +6,9 @@ All notable changes to naota-zalo. Newest first.
 
 ### Added
 - **Tag people under a picture.** `msg send-image` takes `--mention` and `zalo_send_file` takes `mentions`, written as in
-  `msg send` (`pos:userId:len`, `-1` for @All). It works in a group, with a caption and exactly one jpg, png or webp
-  picture. Anything else is sent as before without the tag, and the answer says so.
+  `msg send` (`pos:userId:len`, `-1` for @All). It works in a group, with a caption. With several
+  pictures the caption goes out first, as a message of its own, and carries the tag. When nobody can be tagged the
+  files are still sent and the answer says so.
 - **Messages taken back while the server is listening.** `zalo_get_messages` with `recalls: true` also returns entries of
   type `undo` naming the message that was taken back. Without `recalls` the answer is the same as before.
 

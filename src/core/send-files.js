@@ -19,9 +19,6 @@ import { CONFIG_DIR } from "./credentials.js";
 /** Extensions zca-js uploads as images or GIFs: their URL comes back in the HTTP reply. */
 const NO_CONFIRM_EXTS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
 
-/** The one kind of attachment whose caption can tag people; zca-js 2.4.0 compares these case-sensitively. */
-const CAPTION_TAG_EXTS = new Set(["jpg", "jpeg", "png", "webp"]);
-
 /** How long to wait for Zalo to confirm a file upload. Callers on a 120 s budget need room to spare. */
 export const UPLOAD_CONFIRM_TIMEOUT_MS = 60_000;
 
@@ -54,19 +51,16 @@ export const parseMentions = (specs) =>
     });
 
 /**
- * Why these mentions cannot go out with this send, or null when they can. A picture's caption carries tags only
- * in a group and only when it is the single attachment; otherwise the files are sent untagged and the caller is told.
+ * Why these mentions cannot go out with this send, or null when they can. One jpg, png or webp picture carries them
+ * under itself; for several pictures, or any other file, zca-js sends the caption first as a message of its own, and
+ * that one carries them. When they cannot go out, the files are sent untagged and the caller is told.
  * @param {Array<{ pos: number, uid: string, len: number }>} mentions
- * @param {{ msg?: string, paths: string[] }} content
+ * @param {string} [msg] - the caption
  * @param {number} type - 0 = user, 1 = group
  * @returns {string|null}
  */
-export function mentionProblem(mentions, { msg, paths }, type) {
+export function mentionProblem(mentions, msg, type) {
     if (type !== 1) return "Nobody was tagged: Zalo only tags people in groups.";
-    if (paths.length !== 1) return "Nobody was tagged: tags only work with exactly one picture per send.";
-    if (!CAPTION_TAG_EXTS.has(extname(String(paths[0])).slice(1))) {
-        return "Nobody was tagged: tags only work with one jpg, jpeg, png or webp picture.";
-    }
     if (!msg) return "Nobody was tagged: tags need a caption holding the names.";
     const fits = (m) => m.uid && m.pos >= 0 && m.len > 0 && m.pos + m.len <= msg.length;
     // zca-js drops a bad tag silently, or refuses the send once the picture is already uploaded.

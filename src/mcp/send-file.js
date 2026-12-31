@@ -36,7 +36,7 @@ export async function sendFileFromOutbox(api, args, opts = {}) {
     if (paths.length > MAX_FILES_PER_SEND) throw new Error(`At most ${MAX_FILES_PER_SEND} files per send`);
     const files = filesInside(paths, opts.outbox ?? OUTBOX_DIR);
     const mentions = parseMentions(args.mentions);
-    const note = mentions.length ? mentionProblem(mentions, { msg: caption, paths: files }, Number(threadType)) : null;
+    const note = mentions.length ? mentionProblem(mentions, caption, Number(threadType)) : null;
     const content = { msg: caption, paths: files, mentions: note ? [] : mentions };
     const result = await sendAttachments(api, content, threadId, Number(threadType), {
         timeoutMs: opts.timeoutMs ?? UPLOAD_CONFIRM_TIMEOUT_MS,

@@ -208,9 +208,11 @@ test("send-image --mention: the tag travels on the single picture of a group", a
     assert.deepEqual(JSON.parse(requests[0].params.mentionInfo), [{ pos: 0, uid: "U1", len: 3, type: 0 }]);
 });
 
-test("send-image --mention with two pictures: both go out with the caption, untagged", async () => {
+test("send-image --mention with two pictures: the caption goes first and carries the tag once", async () => {
     await run("msg", "send-image", "123", "a.png", "b.png", "-t", "1", "-m", "@An xem nhé", "--mention", "0:U1:3");
     assert.equal(requests.length, 3);
     assert.equal(requests[0].params.message, "@An xem nhé");
-    assert.ok(requests.every((r) => r.params.mentionInfo === undefined));
+    assert.deepEqual(JSON.parse(requests[0].params.mentionInfo), [{ pos: 0, uid: "U1", len: 3, type: 0 }]);
+    for (const picture of requests.slice(1))
+        assert.deepEqual([picture.params.desc, picture.params.mentionInfo], ["", undefined]);
 });

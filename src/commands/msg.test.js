@@ -311,7 +311,7 @@ describe("other msg commands", () => {
         assert.deepEqual(out, [["err", "  ✓ Image(s) sent to t1"]]);
     });
 
-    it("send-image --mention tags on one picture and says so when it cannot", async () => {
+    it("send-image --mention tags on one or several pictures and says so when it cannot", async () => {
         const send = async (...rest) => {
             const { api, calls } = recordingApi({ sendMessage: () => ({ attachment: [] }) }, new EventEmitter());
             const { out } = await run(api, ["msg", "send-image", "g1", ...rest, "--mention", "0:U1:3", "4:-1:3"]);
@@ -326,10 +326,14 @@ describe("other msg commands", () => {
 
         const two = await send("a.png", "b.png", "-t", "1", "-m", "@An @All");
         assert.equal(two.content.attachments.length, 2);
-        assert.equal("mentions" in two.content, false);
-        assert.deepEqual(two.out, [
+        assert.deepEqual(two.content.mentions, one.content.mentions);
+        assert.deepEqual(two.out, one.out);
+
+        const person = await send("a.png", "-m", "@An @All");
+        assert.equal("mentions" in person.content, false);
+        assert.deepEqual(person.out, [
             ["err", "  ✓ Image(s) sent to g1"],
-            ["err", "  ⚠ Nobody was tagged: tags only work with exactly one picture per send."],
+            ["err", "  ⚠ Nobody was tagged: Zalo only tags people in groups."],
         ]);
     });
 
