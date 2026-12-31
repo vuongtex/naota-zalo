@@ -2017,6 +2017,12 @@
                 "negate": false
             },
             {
+                "flags": "--mention <specs...>",
+                "default": null,
+                "mandatory": false,
+                "negate": false
+            },
+            {
                 "flags": "--timeout <seconds>",
                 "default": "60",
                 "mandatory": false,

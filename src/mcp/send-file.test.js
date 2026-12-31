@@ -42,6 +42,26 @@ describe("sendFileFromOutbox", () => {
         assert.equal(a.calls[0].content.msg, "Gửi chị");
     });
 
+    it("tags people on one or several pictures, and reports when nobody was tagged", async () => {
+        const [one, two] = ["a.png", "b.png"].map((name) => join(outbox, name));
+        fs.writeFileSync(one, "x");
+        fs.writeFileSync(two, "x");
+        const base = { threadId: "42", threadType: 1, caption: "@An xem", mentions: ["0:U1:3"] };
+        const a = api();
+        const tagged = await sendFileFromOutbox(a, { ...base, paths: [one] }, { outbox });
+        assert.equal(tagged.tagged, true);
+        assert.deepEqual(a.calls[0].content.mentions, [{ pos: 0, uid: "U1", len: 3 }]);
+
+        const both = await sendFileFromOutbox(a, { ...base, paths: [one, two] }, { outbox });
+        assert.deepEqual([both.sent, both.tagged], [2, true]);
+        assert.deepEqual(a.calls[1].content.mentions, a.calls[0].content.mentions);
+
+        const untagged = await sendFileFromOutbox(a, { ...base, threadType: 0, paths: [one] }, { outbox });
+        assert.equal(untagged.tagged, false);
+        assert.match(untagged.note, /in groups/);
+        assert.equal("mentions" in a.calls[2].content, false);
+    });
+
     it("refuses a path outside the outbox before touching Zalo", async () => {
         const a = api();
         await assert.rejects(

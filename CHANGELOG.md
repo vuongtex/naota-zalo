@@ -2,6 +2,22 @@
 
 All notable changes to naota-zalo. Newest first.
 
+## [1.14.0] - 2026-12-31
+
+### Added
+- **Tag people under a picture.** `msg send-image` takes `--mention` and `zalo_send_file` takes `mentions`, written as in
+  `msg send` (`pos:userId:len`, `-1` for @All). It works in a group, with a caption. With several
+  pictures the caption goes out first, as a message of its own, and carries the tag. When nobody can be tagged the
+  files are still sent and the answer says so.
+- **Messages taken back while the server is listening.** `zalo_get_messages` with `recalls: true` also returns entries of
+  type `undo` naming the message that was taken back. Without `recalls` the answer is the same as before.
+
+### Fixed
+- A shared location keeps its coordinates when Zalo sends them only in `params`. Only the address used to get through.
+- **A send that stops halfway says what arrived.** With a file, or several pictures, the caption goes out first. If the
+  files then failed, the error still said "Nothing was sent", so the caption could be sent twice. Now it says for the
+  caption and for the files whether each was delivered, was not, or is unknown.
+
 ## [1.13.2] - 2026-12-23
 
 ### Fixed

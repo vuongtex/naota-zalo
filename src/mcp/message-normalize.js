@@ -30,6 +30,38 @@ export function resolveContent(rawContent, msgType) {
     return { isText: false, text: extractMessageText(rawContent, msgType), type: msgType || "attachment" };
 }
 
+const LATITUDE = ["latitude", "lat"];
+const LONGITUDE = ["longitude", "lng", "lon", "long"];
+
+/**
+ * Coordinates of a shared location that Zalo put in `content.params` (an object or its JSON text). The readable
+ * text shows only the address, so without this the point itself was lost. Goes under Zalo's own field name:
+ * `content: { params: { latitude, longitude } }`.
+ * @param {*} content - the event's data.content
+ * @param {string} [msgType] - the event's data.msgType
+ * @returns {{ content?: { params: { latitude: number, longitude: number } } }} empty for anything else
+ */
+export function locationParams(content, msgType) {
+    if (!String(msgType ?? "").includes("location")) return {};
+    let params = content?.params;
+    if (typeof params === "string") {
+        try {
+            params = JSON.parse(params);
+        } catch {
+            return {};
+        }
+    }
+    const read = (names, limit) => {
+        const raw = names.map((name) => params?.[name]).find((v) => has(v) && v !== "");
+        const value = has(raw) ? Number(raw) : NaN;
+        return Math.abs(value) <= limit ? value : null;
+    };
+    const latitude = read(LATITUDE, 90);
+    const longitude = read(LONGITUDE, 180);
+    if (latitude === null || longitude === null || (latitude === 0 && longitude === 0)) return {};
+    return { content: { params: { latitude, longitude } } };
+}
+
 /**
  * The message this one quotes, if any. When the quoted message is media, `text` holds whatever
  * Zalo stored for it (often a serialized payload, not readable text).
@@ -86,6 +118,7 @@ export function normalizeMessage(msg, timestamp = Date.now()) {
         attachment: media
             ? { type: d.msgType, url: d.content.href || null, description: d.content.title || null }
             : null,
+        ...locationParams(d.content, d.msgType),
         replyTo: extractReplyTo(msg),
     };
 }
@@ -114,6 +147,7 @@ export function toHistoryMessage(msg, fallbackTs = Date.now()) {
         type: body.type,
         // Kept so a picture or file can still be fetched when the live entry is gone.
         ...(link ? { attachment: { type: d.msgType, url: link, description: d.content.title || null } } : {}),
+        ...locationParams(d.content, d.msgType),
         replyTo: extractReplyTo(msg),
         mentions: extractMentions(msg),
     };

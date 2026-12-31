@@ -1220,6 +1220,112 @@
             ["stderr", "[mcp] reaction parse failed: bad frame"]
         ]
     },
+    "recalls": {
+        "trace": [
+            ["setSelfListen", true],
+            ["autoLogin", true],
+            ["stderr", "[mcp] Config loaded: {}"],
+            ["new Buffer", 500, 7200000],
+            ["new Filter", true],
+            [
+                "new History",
+                2000,
+                {
+                    "filePath": "<TMP>/.zalo-agent-cli/history.jsonl",
+                    "keepDays": 30
+                }
+            ],
+            ["new Sync", "<TMP>/.zalo-agent-cli/sync-state.json"],
+            ["new JoinLog", "<TMP>/.zalo-agent-cli/group-joins.jsonl", 5000],
+            ["names.init", "<Api a>"],
+            [
+                "createMCPServer",
+                [
+                    "<Api a>",
+                    "<Buffer>",
+                    "<Filter>",
+                    {
+                        "limits": {},
+                        "media": {}
+                    },
+                    "<Names>",
+                    "<History>",
+                    "<JoinLog>",
+                    "<Sync>"
+                ]
+            ],
+            ["new Notifier", "<Api a>", true],
+            [
+                "createLivePush",
+                null,
+                "9.9.9",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "listener.start",
+                "a",
+                {
+                    "retryOnClose": true
+                }
+            ],
+            ["stderr", "[mcp] Zalo listener started. MCP server ready."],
+            [
+                "push",
+                "ready",
+                {
+                    "cursor": 7,
+                    "connected": false
+                }
+            ],
+            [
+                "buffer.push",
+                "g1",
+                {
+                    "id": "undo-1",
+                    "threadId": "g1",
+                    "threadType": "group",
+                    "senderId": "u3",
+                    "senderName": "Chi",
+                    "isSelf": false,
+                    "text": null,
+                    "timestamp": 1700000000000,
+                    "type": "undo",
+                    "attachment": null,
+                    "replyTo": null,
+                    "undo": {
+                        "targetMsgId": "1",
+                        "targetCliMsgId": "2"
+                    }
+                }
+            ],
+            ["stderr", "[mcp] Buffered recall in group g1"],
+            [
+                "buffer.push",
+                "u1",
+                {
+                    "id": "undo-1",
+                    "threadId": "u1",
+                    "threadType": "dm",
+                    "senderId": "u3",
+                    "senderName": "Chi",
+                    "isSelf": true,
+                    "text": null,
+                    "timestamp": 1700000000000,
+                    "type": "undo",
+                    "attachment": null,
+                    "replyTo": null,
+                    "undo": {
+                        "targetMsgId": "1",
+                        "targetCliMsgId": "2"
+                    }
+                }
+            ],
+            ["stderr", "[mcp] Buffered recall in dm u1"]
+        ]
+    },
     "groupEvents": {
         "trace": [
             ["setSelfListen", true],

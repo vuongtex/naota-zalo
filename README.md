@@ -60,10 +60,28 @@ Reactions contacts put on messages reach `zalo_get_messages` as entries with `ty
 Reacting needs both ids of the target, so every message now carries `cliMsgId`; the tool looks it up
 when the caller passes only `msgId`.
 
+When someone takes a message back while the server is connected, `zalo_get_messages` with `recalls: true` returns an
+entry with `type: "undo"`, `text: null` and `undo: { targetMsgId, targetCliMsgId }` (the message taken back). Without
+`recalls` nothing changes: a reader that does not know these entries never sees one.
+
+A shared location whose coordinates Zalo sends only in `params` keeps them as
+`content: { params: { latitude, longitude } }`, in live messages and in the history.
+
 `zalo_send_file` sends only files placed in `~/.zalo-agent-cli/outbox/`, so a prompt cannot make it
 send any other file on the machine. Zalo confirms a file upload (anything but jpg, png, webp, gif)
 only over the live connection, which the MCP server holds; without that confirmation the tool fails
-after 60 seconds and nothing is sent.
+after 60 seconds and the file is not sent.
+
+A caption goes out first, as a message of its own, except under a single jpg, png or webp picture. When a send stops
+after that, the error starts with "Send aborted halfway" and names each part, for example `Caption: delivered. Files:
+not delivered.` Each is `delivered`, `not delivered` or `unknown`. Send again only what was not delivered, and look in
+the chat first when a part is unknown.
+
+To tag people under a picture, pass `mentions` to `zalo_send_file`, or `--mention` to `msg send-image`, written as
+in `msg send`: `pos:userId:len` into the caption, `-1` for @All. It works in a group, with a caption.
+One jpg, png or webp picture carries the tag under itself; with several pictures the caption goes out first, as a
+message of its own, with the tag. When nobody can be tagged the files are still sent, and the answer says so
+(`tagged: false` and `note`).
 
 The one-shot `msg send-file` command has no live connection of its own, so a file fails at once with
 that explanation. `--listen` opens one for the send, but Zalo keeps one Web connection per account:

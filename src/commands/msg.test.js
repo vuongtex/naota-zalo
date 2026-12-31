@@ -311,6 +311,32 @@ describe("other msg commands", () => {
         assert.deepEqual(out, [["err", "  ✓ Image(s) sent to t1"]]);
     });
 
+    it("send-image --mention tags on one or several pictures and says so when it cannot", async () => {
+        const send = async (...rest) => {
+            const { api, calls } = recordingApi({ sendMessage: () => ({ attachment: [] }) }, new EventEmitter());
+            const { out } = await run(api, ["msg", "send-image", "g1", ...rest, "--mention", "0:U1:3", "4:-1:3"]);
+            return { content: calls[0][1], out };
+        };
+        const one = await send("a.png", "-t", "1", "-m", "@An @All");
+        assert.deepEqual(one.content.mentions, [
+            { pos: 0, uid: "U1", len: 3 },
+            { pos: 4, uid: "-1", len: 3 },
+        ]);
+        assert.deepEqual(one.out, [["err", "  ✓ Image(s) sent to g1"]]);
+
+        const two = await send("a.png", "b.png", "-t", "1", "-m", "@An @All");
+        assert.equal(two.content.attachments.length, 2);
+        assert.deepEqual(two.content.mentions, one.content.mentions);
+        assert.deepEqual(two.out, one.out);
+
+        const person = await send("a.png", "-m", "@An @All");
+        assert.equal("mentions" in person.content, false);
+        assert.deepEqual(person.out, [
+            ["err", "  ✓ Image(s) sent to g1"],
+            ["err", "  ⚠ Nobody was tagged: Zalo only tags people in groups."],
+        ]);
+    });
+
     it("send-file --listen reports a listener that closes instead of connecting", async () => {
         const pdf = join(HOME, "d.pdf");
         writeFileSync(pdf, "x");

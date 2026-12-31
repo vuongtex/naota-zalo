@@ -10,6 +10,8 @@
  * receives a new message.
  */
 
+import { UNDO_TYPE } from "./recalls.js";
+
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 
 /** Compare two ids the way Zalo hands them over: sometimes a number, sometimes a string. */
@@ -103,12 +105,14 @@ export class MessageBuffer {
      * Without a threadId every conversation is searched.
      * `cursor` in the result is the number of the last message returned, or `since` itself
      * when nothing was returned; `hasMore` says whether more were waiting past the limit.
+     * Entries saying a message was taken back are left out unless `recalls` is set (see recalls.js).
      * @param {string} [threadId]
      * @param {number} [since=0] - exclusive lower bound
      * @param {number} [maxCount=20]
+     * @param {{ recalls?: boolean }} [opts]
      * @returns {{ messages: Array, cursor: number, hasMore: boolean }}
      */
-    read(threadId, since = 0, maxCount = 20) {
+    read(threadId, since = 0, maxCount = 20, { recalls = false } = {}) {
         let slots;
         if (threadId) {
             const one = this._threads.get(threadId);
@@ -117,7 +121,8 @@ export class MessageBuffer {
             slots = [...this._threads.values()];
         }
 
-        const fresh = slots.flatMap((slot) => slot.items.filter((item) => item._cursor > since));
+        const wanted = (item) => item._cursor > since && (recalls || item.type !== UNDO_TYPE);
+        const fresh = slots.flatMap((slot) => slot.items.filter(wanted));
         fresh.sort((left, right) => left._cursor - right._cursor);
 
         const page = fresh.slice(0, maxCount);
@@ -154,10 +159,11 @@ export class MessageBuffer {
     getStats(readCursor = 0) {
         const rows = [];
         this._threads.forEach((slot, threadId) => {
-            const total = slot.items.length;
+            const items = slot.items.filter((item) => item.type !== UNDO_TYPE);
+            const total = items.length;
             if (total === 0) return;
             let unread = 0;
-            for (const item of slot.items) {
+            for (const item of items) {
                 if (item._cursor > readCursor) unread += 1;
             }
             rows.push({ threadId, unread, total, lastActivity: slot.touched });
