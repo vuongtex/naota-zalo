@@ -64,6 +64,9 @@ When someone takes a message back while the server is connected, `zalo_get_messa
 entry with `type: "undo"`, `text: null` and `undo: { targetMsgId, targetCliMsgId }` (the message taken back). Without
 `recalls` nothing changes: a reader that does not know these entries never sees one.
 
+A shared location whose coordinates Zalo sends only in `params` keeps them as
+`content: { params: { latitude, longitude } }`, in live messages and in the history.
+
 `zalo_send_file` sends only files placed in `~/.zalo-agent-cli/outbox/`, so a prompt cannot make it
 send any other file on the machine. Zalo confirms a file upload (anything but jpg, png, webp, gif)
 only over the live connection, which the MCP server holds; without that confirmation the tool fails

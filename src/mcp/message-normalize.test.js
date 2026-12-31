@@ -228,3 +228,41 @@ describe("toHistoryMessage (history store)", () => {
         });
     });
 });
+
+describe("a shared location", () => {
+    const POINT = { content: { params: { latitude: 10.7769, longitude: 106.7009 } } };
+    const at = (params, msgType = "chat.location.new") =>
+        norm.locationParams({ title: "12 Nguyễn Huệ", params }, msgType);
+
+    it("keeps coordinates Zalo sent only in params, in the live and the history entry", () => {
+        const content = { title: "12 Nguyễn Huệ", params: '{"latitude":10.7769,"longitude":106.7009}' };
+        const msg = event({ msgType: "chat.location.new", content });
+        for (const entry of [normalizeMessage(msg), toHistoryMessage(msg)]) {
+            assert.equal(entry.text, "12 Nguyễn Huệ");
+            assert.deepEqual(entry.content, POINT.content);
+        }
+    });
+
+    it("reads an object, short names and numbers sent as text", () => {
+        assert.deepEqual(at({ lat: "10.7769", lng: "106.7009" }), POINT);
+        assert.deepEqual(at({ lat: 10.7769, long: 106.7009 }), POINT);
+    });
+
+    it("adds nothing without a usable point, or for another kind of message", () => {
+        const scaled = { latitude: 10776900, longitude: 106700900 };
+        for (const bad of [
+            undefined,
+            null,
+            "",
+            "not json",
+            {},
+            { lat: 1 },
+            { lat: "", lng: "" },
+            { lat: 0, lng: 0 },
+            scaled,
+        ])
+            assert.deepEqual(at(bad), {});
+        assert.deepEqual(at({ lat: 1, lng: 2 }, "chat.photo"), {});
+        assert.equal("content" in normalizeMessage(event()), false);
+    });
+});
