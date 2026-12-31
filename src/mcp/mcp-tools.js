@@ -146,10 +146,19 @@ export function registerTools(server, api, buffer, filter, config, nameCache, hi
                 threadId: z.string().optional().describe("Only this thread; omit to read every watched thread."),
                 since: z.number().int().min(0).default(0).describe("Cursor returned by the previous read"),
                 limit: z.number().int().min(1).max(100).default(pollDefault).describe("Most messages to return"),
+                recalls: z
+                    .boolean()
+                    .optional()
+                    .describe(
+                        'Also return an entry of type "undo" each time someone takes a message back; ' +
+                            "undo.targetMsgId is the message that was taken back",
+                    ),
             },
         },
-        ({ threadId, since, limit }) => {
-            const page = buffer.read(threadId, since, limit);
+        ({ threadId, since, limit, recalls }) => {
+            const page = recalls
+                ? buffer.read(threadId, since, limit, { recalls })
+                : buffer.read(threadId, since, limit);
             page.sync = coverage(null, null);
             nameThreads(page.messages, nameCache);
             return reply(page);

@@ -26,6 +26,7 @@ import { MessageBuffer } from "../mcp/message-buffer.js";
 import { normalizeMessage, toHistoryMessage } from "../mcp/message-normalize.js";
 import { ZaloNotifier } from "../mcp/notifier.js";
 import { normalizeReaction } from "../mcp/reactions.js";
+import { normalizeUndo } from "../mcp/recalls.js";
 import { reconnectDelay } from "../mcp/reconnect.js";
 import { lastKnownBefore, reachedKnownPast } from "../mcp/replay-reach.js";
 import { guardHandler, listenerErrorLogger, replayFeedFrom } from "../mcp/replay-feed.js";
@@ -387,6 +388,15 @@ async function runServer(opts) {
         say(`[mcp] Buffered reaction in ${entry.threadType} ${entry.threadId}`);
     };
 
+    // A message taken back comes as its own event too; only a reader that asked for recalls is shown it.
+    const onUndo = (undo) => {
+        if (undo?.isSelf && !keepOwn) return;
+        const entry = normalizeUndo(undo);
+        if (!entry?.threadId || !filter.shouldWatch(entry.threadId, entry.threadType)) return;
+        buffer.push(entry.threadId, entry);
+        say(`[mcp] Buffered recall in ${entry.threadType} ${entry.threadId}`);
+    };
+
     const onGroupEvent = (api) => (event) => {
         // Most group events carry the current group name: catches renames and groups this account was added to.
         nameCache.noteGroupName(event?.data?.groupId || event?.threadId, event?.data?.groupName);
@@ -495,6 +505,7 @@ async function runServer(opts) {
         // error would drop the rest of the frame. The failed message is still in the history.
         bus.on("message", guardHandler("message", onMessage(api)));
         bus.on("reaction", guardHandler("reaction", onReaction));
+        bus.on("undo", guardHandler("recall", onUndo));
         bus.on("group_event", guardHandler("group event", onGroupEvent(api)));
         bus.on("connected", onConnected(api));
         bus.on("disconnected", (code) => {

@@ -60,6 +60,10 @@ Reactions contacts put on messages reach `zalo_get_messages` as entries with `ty
 Reacting needs both ids of the target, so every message now carries `cliMsgId`; the tool looks it up
 when the caller passes only `msgId`.
 
+When someone takes a message back while the server is connected, `zalo_get_messages` with `recalls: true` returns an
+entry with `type: "undo"`, `text: null` and `undo: { targetMsgId, targetCliMsgId }` (the message taken back). Without
+`recalls` nothing changes: a reader that does not know these entries never sees one.
+
 `zalo_send_file` sends only files placed in `~/.zalo-agent-cli/outbox/`, so a prompt cannot make it
 send any other file on the machine. Zalo confirms a file upload (anything but jpg, png, webp, gif)
 only over the live connection, which the MCP server holds; without that confirmation the tool fails

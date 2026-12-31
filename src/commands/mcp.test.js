@@ -626,6 +626,28 @@ if (typeof mock.module !== "function") {
         record("reactions");
     });
 
+    test("recalls", async () => {
+        const api = fakeApi("a");
+        env.api = api;
+        await start();
+        const L = api.listener;
+        const undo = (over = {}, content = { globalMsgId: 1, cliMsgId: 2, deleteMsg: 1 }) => ({
+            threadId: "g1",
+            isSelf: false,
+            isGroup: true,
+            ...over,
+            data: { msgId: "z1", uidFrom: "u3", dName: "Chi", ts: T0 - 5, content },
+        });
+        L.emit("undo", undo());
+        L.emit("undo", undo({ isSelf: true, isGroup: false, threadId: "u1" }));
+        L.emit("undo", undo({}, {}));
+        env.unwatched.add("g2");
+        L.emit("undo", undo({ threadId: "g2" }));
+        L.emit("undo", null);
+        await settle();
+        record("recalls");
+    });
+
     test("group events: names, joins, join requests", async () => {
         const api = fakeApi("a");
         env.api = api;

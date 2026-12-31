@@ -17,6 +17,9 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 100
+                },
+                "recalls": {
+                    "type": "boolean"
                 }
             },
             "required": ["since", "limit"],
